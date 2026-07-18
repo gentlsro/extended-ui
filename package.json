@@ -1,0 +1,58 @@
+{
+  "name": "@gentl/extended-ui",
+  "type": "module",
+  "private": true,
+  "main": "./nuxt.config.ts",
+  "gentl": {
+    "nuxtLayer": {
+      "name": "extended-ui",
+      "extends": [
+        "ui"
+      ]
+    }
+  },
+  "scripts": {
+    "nuxt:prepare": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "@floating-ui/dom": "1.7.6",
+    "@floating-ui/vue": "2.0.0",
+    "@gentl/ui": "workspace:*",
+    "@tiptap/core": "3.27.3",
+    "@tiptap/extension-code": "3.27.3",
+    "@tiptap/extension-details": "3.27.3",
+    "@tiptap/extension-file-handler": "3.27.3",
+    "@tiptap/extension-heading": "3.27.3",
+    "@tiptap/extension-horizontal-rule": "3.27.3",
+    "@tiptap/extension-image": "3.27.3",
+    "@tiptap/extension-link": "3.27.3",
+    "@tiptap/extension-list": "3.27.3",
+    "@tiptap/extension-placeholder": "3.27.3",
+    "@tiptap/extension-text-align": "3.27.3",
+    "@tiptap/extension-text-style": "3.27.3",
+    "@tiptap/markdown": "3.27.3",
+    "@tiptap/pm": "3.27.3",
+    "@tiptap/starter-kit": "3.27.3",
+    "@tiptap/vue-3": "3.27.3",
+    "klona": "2.0.6",
+    "marked": "18.0.6",
+    "modern-monaco": "0.4.0",
+    "nuxt": "4.4.8",
+    "sortablejs": "1.15.7",
+    "utility-types": "3.11.0",
+    "vue": "3.5.39"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "9.1.0",
+    "@nuxt/eslint": "1.16.0",
+    "@types/sortablejs": "1.15.9",
+    "@unocss/eslint-plugin": "66.7.4",
+    "eslint": "10.6.0",
+    "eslint-plugin-format": "2.0.1",
+    "sass-embedded": "1.100.0",
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.6"
+  }
+}

@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
+
+// Store
+import { useWysiwygStore } from '../stores/wysiwyg.store'
+
+const props = defineProps(nodeViewProps)
+const { node } = props
+
+// Store
+const { editor, mentions, mentionClass, mentionStyle } = useWysiwygStore()
+
+// Layout
+const isEditable = computed(() => editor.value?.isEditable)
+
+const mentionItem = computed(() => {
+  const mentionType = node.attrs.mentionType
+  const setup = mentions.value.find(s => s.type === mentionType)
+
+  return setup
+})
+
+const label = computed(() => {
+  const { resolveFnc } = mentionItem.value ?? {}
+
+  const _label = (mentionItem.value?.char ?? '')
+    + (node.attrs.label ?? node.attrs.id)
+    + (mentionItem.value?.appendChar ?? '')
+
+  if (mentionItem.value?.resolveFnc) {
+    return resolveFnc?.({
+      id: node.attrs.id,
+      label: node.attrs.label,
+      mention: mentionItem.value,
+      resolvedLabel: _label,
+      type: node.attrs.mentionType,
+    }) ?? _label
+  }
+
+  return _label
+})
+</script>
+
+<template>
+  <NodeViewWrapper
+    as="div"
+    data-type="mention"
+    :data-mention-type="node.attrs.mentionType"
+    :data-id="node.attrs.id"
+    :data-label="node.attrs.label"
+    class="wysiwyg-mention"
+    :class="{ 'is-editable': isEditable }"
+    data-drag-handle
+  >
+    <span
+      v-if="!mentionItem?.render?.wysiwygComponent"
+      class="wysiwyg-mention__text"
+      :class="mentionClass"
+      :style="mentionStyle"
+    >
+      {{ label }}
+    </span>
+
+    <Component
+      :is="mentionItem?.render?.wysiwygComponent"
+      v-else
+      :id="node.attrs.id"
+      :label="node.attrs.label"
+      :resolved-label="label"
+      :type="node.attrs.mentionType"
+    />
+  </NodeViewWrapper>
+</template>
+
+<style lang="scss" scoped>
+.wysiwyg-mention {
+  @apply inline-flex items-center align-top;
+
+  &.ProseMirror-selectednode {
+    @apply outline-1 outline-solid outline-secondary rounded-custom outline-offset-2;
+  }
+
+  &.is-editable {
+    @apply cursor-move;
+  }
+
+  &__text {
+    @apply rounded-custom p-x-1.5 p-y-px italic text-nowrap;
+  }
+}
+</style>

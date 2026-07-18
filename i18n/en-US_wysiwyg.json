@@ -1,0 +1,63 @@
+{
+  "wysiwyg": {
+    "h1": "H1",
+    "h2": "H2",
+    "h3": "H3",
+    "text": "Text",
+    "cancelLink": "Cancel link",
+    "fileDeleted": "File has been deleted",
+    "chooseLanguage": "Choose language",
+    "addTemplateVariableHint": "You can use one of the dynamic values",
+    "content": "Value",
+    "addImage": "Add image",
+    "addColumnBefore": "Add column before",
+    "addColumnAfter": "Add column after",
+    "removeColumn": "Remove column",
+    "addRowBefore": "Add row before",
+    "addRowAfter": "Add row after",
+    "removeRow": "Remove row",
+    "mergeCells": "Merge cells",
+    "splitCells": "Split cells",
+    "fixTable": "Fix table",
+    "toggleHeaderRow": "Header",
+    "toggleHeaderColumn": "Highlight column",
+    "paragraph": "Paragraph",
+    "headings": "Headings",
+    "lineHeight": "Line height",
+    "table": {
+      "separatorBoth": "Both",
+      "separatorRows": "Rows",
+      "separatorColumns": "Columns",
+      "separatorNone": "None"
+    },
+    "tableSeparator": "Table separator",
+    "node": {
+      "paragraph": "Text",
+      "heading": "Heading",
+      "table": "Table",
+      "tableCell": "Cell",
+      "tableRow": "Row",
+      "image": "Image",
+      "bulletList": "List (bullet)",
+      "orderedList": "List (numbered)",
+      "taskList": "Task list",
+      "listItem": "Bullet",
+      "taskItem": "Task",
+      "details": "Details",
+      "detailsSummary": "Detail (summary)",
+      "detailsContent": "Detail - content",
+      "emailButton": "Button",
+      "link": "Link",
+      "body": "Body"
+    },
+    "useUploadedFile": "Use available files",
+    "visuals": "Visuals",
+    "codeBlock": {
+      "selectLanguage": "Select language"
+    },
+    "selectImage": "Select an image",
+    "selectImageSubtitle": "Select already uploaded file",
+    "uploadNewImage": "Upload new image",
+    "useSlashCommand": "Start typing or use / to show commands"
+  }
+}
