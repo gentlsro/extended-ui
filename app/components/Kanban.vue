@@ -73,8 +73,8 @@ syncRef(toRef(props, 'itemKey'), itemKey, { direction: 'ltr' })
 syncRef(toRef(props, 'mapKeyOrFnc'), mapKeyOrFnc, { direction: 'ltr' })
 syncRef(toRef(props, 'columnKey'), columnKey, { direction: 'ltr' })
 syncRef(toRef(props, 'selection', []), selectionStore, { direction: 'both' })
-syncRef(toRef(mergedProps.value, 'selectionConfig'), selectionConfig, { direction: 'ltr' })
-syncRef(toRef(mergedProps.value, 'columnsConfig'), columnsConfig, { direction: 'ltr' })
+syncRef(toRef(() => mergedProps.value.selectionConfig), selectionConfig, { direction: 'ltr' })
+syncRef(toRef(() => mergedProps.value.columnsConfig), columnsConfig, { direction: 'ltr' })
 syncRef(toRef(props, 'disabledColumnIds', []), disabledColumnIds, { direction: 'ltr' })
 
 watch(draggedItem, item => {
