@@ -35,4 +35,7 @@ export type IMonacoEditorProps = {
    * Custom snippet abbreviations shown in the completion widget
    */
   abbreviations?: IMonacoAbbreviation[]
+
+  /** Stable URI used to attach this editor to a reusable virtual model. */
+  modelUri?: string
 }

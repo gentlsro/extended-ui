@@ -1,373 +1,247 @@
 <script setup lang="ts">
-import { init, Workspace } from 'modern-monaco'
-import { InMemoryFileSystem } from '../functions/in-memory-file-system'
-
-// Types
+import type { IMonacoAbbreviation } from '../types/monaco-abbreviation.type'
+import type { IMonacoDiagnostic, IMonacoEditorEmits } from '../types/monaco-editor-emits.type'
 import type { IMonacoEditorProps } from '../types/monaco-editor-props.type'
-import type { IMonacoEditorEmits } from '../types/monaco-editor-emits.type'
+import type * as Monaco from 'monaco-editor'
 
-// Functions
-import { createDeclarationFiles } from '../functions/create-declarations'
+import { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../functions/monaco-themes.client'
 
 const props = defineProps<IMonacoEditorProps>()
 const emits = defineEmits<IMonacoEditorEmits>()
-
-/** Monaco cancels in-flight tokenizer work on setModel and sometimes leaks `Canceled` as an unhandled rejection; suppress only that case. */
-let monacoCanceledTrapRefCount = 0
-let monacoCanceledTrapHandler: ((ev: PromiseRejectionEvent) => void) | undefined
-
-function isMonacoCanceledReason(reason: unknown): boolean {
-  if (reason && typeof reason === 'object' && 'name' in reason) {
-    return (reason as { name: string }).name === 'Canceled'
-  }
-
-  return reason instanceof Error && reason.message === 'Canceled'
-}
-
-function registerMonacoCanceledTrap() {
-  if (monacoCanceledTrapRefCount++ === 0) {
-    monacoCanceledTrapHandler = (ev: PromiseRejectionEvent) => {
-      if (isMonacoCanceledReason(ev.reason)) {
-        ev.preventDefault()
-      }
-    }
-    window.addEventListener('unhandledrejection', monacoCanceledTrapHandler)
-  }
-}
-
-function unregisterMonacoCanceledTrap() {
-  if (monacoCanceledTrapRefCount === 0) {
-    return
-  }
-  if (--monacoCanceledTrapRefCount === 0 && monacoCanceledTrapHandler) {
-    window.removeEventListener('unhandledrejection', monacoCanceledTrapHandler)
-    monacoCanceledTrapHandler = undefined
-  }
-}
-
-type IMonaco = Awaited<ReturnType<typeof init>>
-type IEditorInstance = ReturnType<IMonaco['editor']['create']>
-
-function getLanguageFileExtension(language?: string) {
-  const fileExtensionByLanguage: Record<string, string> = {
-    typescript: 'ts',
-    javascript: 'js',
-    json: 'json',
-    jsonc: 'jsonc',
-    yaml: 'yaml',
-    css: 'css',
-    html: 'html',
-  }
-
-  return fileExtensionByLanguage[language ?? ''] ?? 'txt'
-}
-
+const modelValue = defineModel<string>()
 const { isDark } = useTheme()
 
+const el = ref<HTMLDivElement>()
 const isLoaded = ref(false)
-const model = defineModel<string>()
-/** Ignore content callbacks during programmatic setModel / setValue so parent `v-model` is not overwritten and `watch(model)` is not skipped. */
-const applyingFromParent = ref(false)
+const monacoInstance = shallowRef<typeof Monaco>()
+const monacoEditor = shallowRef<Monaco.editor.IStandaloneCodeEditor>()
+const monacoEditorModel = shallowRef<Monaco.editor.ITextModel>()
+let releaseProject: (() => void) | undefined
+let abbreviationDisposable: Monaco.IDisposable | undefined
+let markerDisposable: Monaco.IDisposable | undefined
+let contentDisposable: Monaco.IDisposable | undefined
+let focusDisposable: Monaco.IDisposable | undefined
+let blurDisposable: Monaco.IDisposable | undefined
+let applyingValue = false
+let mountGeneration = 0
 
-const monacoEl = ref<HTMLDivElement>()
-const monaco = shallowRef<IMonaco>()
-const editorInstance = shallowRef<IEditorInstance>()
-const editorModel = shallowRef<ReturnType<IMonaco['editor']['createModel']>>()
-
-const editorId = generateUUID()
-const declarationsFileName = `global-declarations-${editorId}.d.ts`
-
-function entryPathForLanguage(language: string) {
-  return `editor-source-${editorId}.${getLanguageFileExtension(language)}`
-}
-
-function uriPathToWorkspaceKey(path: string) {
-  return path.startsWith('/') ? path.slice(1) : path
-}
-
-/** Initial workspace key; when `language` later needs a different extension, we migrate to a new file so URI language matches the buffer. */
-const editorSourceFileName = entryPathForLanguage(props.language ?? 'typescript')
-
-const workspaceRef = shallowRef<InstanceType<typeof Workspace>>()
-
-/**
- * Resolved declarations — one merged global declarations file so the LSP worker
- * watches a single `.d.ts` and picks up changes incrementally (no destroy+recreate
- * needed, avoids the module-level LSP worker singleton issue).
- */
-const declarationData = computed(() =>
-  createDeclarationFiles(props.declarations ?? []),
-)
-
-/** Track workspace files written in the previous sync so we can delete stale ones. */
-const workspaceFileNames = ref<Set<string>>(new Set())
-
-async function syncDeclarationFiles() {
-  const workspace = workspaceRef.value
-  const monacoInst = monaco.value
-  if (!workspace || !monacoInst) {
-    return
-  }
-
-  const currentFiles = declarationData.value.files
-  const currentNames = new Set(Object.keys(currentFiles))
-
-  // Remove workspace files that are no longer in the declarations
-  for (const fileName of workspaceFileNames.value) {
-    if (!currentNames.has(fileName)) {
-      workspace.fs.delete(fileName).catch(() => {})
-      monacoInst.editor.getModel(monacoInst.Uri.file(`/${fileName}`))?.dispose()
-    }
-  }
-  workspaceFileNames.value = currentNames
-
-  // Write/update workspace files (bundled .d.ts for module resolution)
-  for (const [fileName, fileContent] of Object.entries(currentFiles)) {
-    await workspace.fs.writeFile(fileName, fileContent)
-    const uri = monacoInst.Uri.file(`/${fileName}`)
-    const mod = monacoInst.editor.getModel(uri)
-
-    if (mod) {
-      if (mod.getValue() !== fileContent) {
-        mod.setValue(fileContent)
-      }
-    } else {
-      monacoInst.editor.createModel(fileContent, 'typescript', uri)
-    }
-  }
-
-  // Write merged global declarations — the LSP watches this file and re-checks
-  // types when it changes.
-  const mergedDeclarations = declarationData.value.declarations
-    .flatMap(d => d ?? [])
-    .join('\n')
-
-  const globalContent = `declare global {\n${mergedDeclarations}\n}\n\nexport {}\n`
-  const declarationsUri = monacoInst.Uri.file(`/${declarationsFileName}`)
-
-  // Delete then re-create the declarations file so the LSP watcher sees
-  // 'remove' (typesStore.remove, purges all old types) then 'create'
-  // (typesStore.add, registers only current types).  A bare 'modify' can
-  // leave stale type entries dangling in the worker.
-  await workspace.fs.delete(declarationsFileName).catch(() => {})
-  monacoInst.editor.getModel(declarationsUri)?.dispose()
-
-  await workspace.fs.writeFile(declarationsFileName, globalContent)
-  const newDeclarationsModel = monacoInst.editor.getModel(declarationsUri)
-
-  if (newDeclarationsModel) {
-    if (newDeclarationsModel.getValue() !== globalContent) {
-      newDeclarationsModel.setValue(globalContent)
-    }
-  } else {
-    monacoInst.editor.createModel(globalContent, 'typescript', declarationsUri)
-  }
-}
-
-async function migrateEntryToLanguage(language: string) {
-  const workspace = workspaceRef.value
-  const monacoInst = monaco.value
-  const editor = editorInstance.value
-  const currentModel = editorModel.value
-  if (!workspace || !monacoInst || !editor || !currentModel) {
-    return
-  }
-
-  const nextKey = entryPathForLanguage(language)
-  const currentKey = uriPathToWorkspaceKey(currentModel.uri.path)
-  if (currentKey === nextKey) {
-    applyingFromParent.value = true
-    monacoInst.editor.setModelLanguage(currentModel, language)
-    queueMicrotask(() => {
-      applyingFromParent.value = false
-    })
-
-    return
-  }
-
-  await nextTick()
-  await nextTick()
-
-  applyingFromParent.value = true
-  const oldModel = editorModel.value
-  if (!oldModel) {
-    applyingFromParent.value = false
-
-    return
-  }
-
-  const snapshotText = () => model.value ?? editorModel.value?.getValue() ?? ''
-
-  try {
-    let text = snapshotText()
-    await workspace.fs.writeFile(nextKey, text)
-    text = snapshotText()
-
-    const uri = monacoInst.Uri.file(`/${nextKey}`)
-    let newModel = monacoInst.editor.getModel(uri)
-    if (!newModel) {
-      newModel = monacoInst.editor.createModel(text, undefined, uri)
-    } else if (newModel.getValue() !== text) {
-      newModel.setValue(text)
-    }
-
-    monacoInst.editor.setModelLanguage(newModel, language)
-    editor.setModel(newModel)
-    editor.updateOptions({ readOnly: props.readonly ?? false })
-    editorModel.value = newModel
-  } finally {
-    queueMicrotask(() => {
-      applyingFromParent.value = false
-    })
-  }
-
-  requestAnimationFrame(() => {
-    if (!oldModel.isDisposed()) {
-      oldModel.dispose()
-    }
-    workspace.fs.delete(currentKey).catch(() => {})
-  })
-}
+const defaultModelUri = `file:///monaco-editor/${generateUUID()}/source.${getExtension(props.language)}`
+const modelUri = computed(() => props.modelUri ?? defaultModelUri)
 
 defineExpose({
-  getMonaco: () => monaco.value,
-  getEditorInstance: () => editorInstance.value,
+  getMonaco: () => monacoInstance.value,
+  getEditorInstance: () => monacoEditor.value,
+  getWorkspace: () => undefined,
+  getMonacoInstance: () => monacoInstance.value,
+  getMonacoEditor: () => monacoEditor.value,
+  getMonacoEditorModel: () => monacoEditorModel.value,
 })
 
-// Watchers
-watch(isDark, val => {
-  monaco.value?.editor.setTheme(val ? 'one-dark-pro' : 'one-light')
+watch(isDark, value => {
+  monacoInstance.value?.editor.setTheme(value ? MONACO_DARK_THEME : MONACO_LIGHT_THEME)
 })
 
-watch(() => props.readonly, val => {
-  editorInstance.value?.updateOptions({ readOnly: val ?? false })
+watch(() => props.readonly, value => {
+  monacoEditor.value?.updateOptions({ readOnly: value ?? false })
 })
 
-watch(() => props.language, val => {
-  if (!val || !editorInstance.value || !workspaceRef.value || !monaco.value) {
+watch(() => props.language, language => {
+  if (language && monacoInstance.value && monacoEditorModel.value) {
+    monacoInstance.value.editor.setModelLanguage(monacoEditorModel.value, language)
+    registerAbbreviations(props.abbreviations ?? [])
+  }
+})
+
+watch(() => props.abbreviations, value => registerAbbreviations(value ?? []), { deep: true })
+
+watch(modelValue, value => {
+  const editorModel = monacoEditorModel.value
+  const nextValue = value ?? ''
+  if (!editorModel || editorModel.getValue() === nextValue) {
     return
   }
-  void migrateEntryToLanguage(val)
+  applyingValue = true
+  editorModel.setValue(nextValue)
+  applyingValue = false
 })
 
-watch(declarationData, () => {
-  void syncDeclarationFiles()
-}, { deep: true })
+watch(() => props.declarations, () => void mountProject(), { deep: true })
+watch(modelUri, () => void mountProject())
 
-watch(model, val => {
-  if (!editorModel.value) {
+onMounted(() => void mountProject())
+onUnmounted(disposeEditor)
+
+async function mountProject() {
+  if (!el.value || import.meta.server) {
     return
   }
 
-  const next = val ?? ''
-  if (editorModel.value.getValue() === next) {
+  const generation = ++mountGeneration
+  const {
+    acquireMonacoProject,
+    refreshMonacoModelDiagnostics,
+  } = await import('../functions/monaco-virtual-project.client')
+  const project = await acquireMonacoProject({
+    uri: modelUri.value,
+    language: props.language ?? 'typescript',
+    value: modelValue.value ?? '',
+    declarations: props.declarations,
+  })
+  if (generation !== mountGeneration || !el.value) {
+    project.release()
+
     return
   }
 
-  applyingFromParent.value = true
-  editorModel.value.setValue(next)
-  queueMicrotask(() => {
-    applyingFromParent.value = false
-  })
-})
+  const previousRelease = releaseProject
+  releaseProject = project.release
+  monacoInstance.value = project.monaco
+  monacoEditorModel.value = project.model
 
-// Lifecycle
-onMounted(async () => {
-  await nextTick()
-
-  const { importMap, files } = declarationData.value
-
-  const memFS = new InMemoryFileSystem()
-  // Pre-write all files so the LSP worker finds them during init.
-  // The declarations file MUST exist before init() or typesStore.load
-  // fails silently and the LSP never watches it.
-  await memFS.writeFile(editorSourceFileName, model.value ?? '')
-  await memFS.writeFile(declarationsFileName, '')
-  for (const [fileName, fileContent] of Object.entries(files)) {
-    await memFS.writeFile(fileName, fileContent)
-  }
-
-  const workspace = new Workspace({
-    name: `editor-${editorId}`,
-    customFS: memFS,
-    entryFile: editorSourceFileName,
-  })
-  workspaceRef.value = workspace
-
-  monaco.value = await init({
-    workspace,
-    langs: ['html', 'javascript', 'typescript', 'yaml', 'json', 'jsonc', 'css'],
-    themes: ['one-light', 'one-dark-pro'],
-    lsp: {
-      typescript: {
-        importMap: { imports: importMap, scopes: {} },
-        compilerOptions: {
-          types: [declarationsFileName],
-        },
-      },
-    },
-  })
-
-  monaco.value.editor.setTheme(isDark.value ? 'one-dark-pro' : 'one-light')
-
-  await syncDeclarationFiles()
-
-  editorInstance.value = monaco.value.editor.create(
-    monacoEl.value as HTMLDivElement,
-    {
-      minimap: { enabled: true },
+  if (!monacoEditor.value) {
+    monacoEditor.value = project.monaco.editor.create(el.value, {
       automaticLayout: true,
+      fixedOverflowWidgets: true,
       fontSize: 14,
       lineNumbers: 'on',
+      minimap: { enabled: true },
+      model: project.model,
       readOnly: props.readonly ?? false,
-      model: null,
-    },
-  )
-
-  await workspace.fs.writeFile(editorSourceFileName, model.value ?? '')
-
-  editorModel.value = await workspace.openTextDocument(editorSourceFileName, undefined, editorInstance.value)
-  monaco.value.editor.setModelLanguage(editorModel.value, props.language ?? 'typescript')
-  editorInstance.value.updateOptions({ readOnly: props.readonly ?? false })
-
-  editorInstance.value.onDidChangeModelContent(() => {
-    if (applyingFromParent.value) {
-      return
+      theme: isDark.value ? MONACO_DARK_THEME : MONACO_LIGHT_THEME,
+    })
+    registerEvents()
+  } else {
+    monacoEditor.value.setModel(project.model)
+  }
+  setTimeout(() => {
+    if (generation === mountGeneration && !project.model.isDisposed()) {
+      void refreshMonacoModelDiagnostics(project.monaco, project.model, props.language ?? 'typescript')
     }
-    if (props.emitOnBlur) {
-      return
-    }
+  }, 0)
+  previousRelease?.()
 
-    model.value = editorInstance.value!.getValue()
+  registerAbbreviations(props.abbreviations ?? [])
+  emitDiagnostics()
+  isLoaded.value = true
+}
+
+function registerEvents() {
+  const editor = monacoEditor.value
+  const monaco = monacoInstance.value
+  if (!editor || !monaco) {
+    return
+  }
+
+  contentDisposable = editor.onDidChangeModelContent(() => {
+    if (!applyingValue && !props.emitOnBlur) {
+      modelValue.value = editor.getValue()
+    }
   })
-
-  editorInstance.value.onDidFocusEditorWidget(() => emits('focus'))
-  editorInstance.value.onDidBlurEditorWidget(() => {
-    if (props.emitOnBlur && editorInstance.value) {
-      const next = editorInstance.value.getValue()
-      if (next !== (model.value ?? '')) {
-        model.value = next
-      }
+  focusDisposable = editor.onDidFocusEditorWidget(() => emits('focus'))
+  blurDisposable = editor.onDidBlurEditorWidget(() => {
+    if (props.emitOnBlur) {
+      modelValue.value = editor.getValue()
     }
     emits('blur')
   })
+  markerDisposable = monaco.editor.onDidChangeMarkers(uris => {
+    if (monacoEditorModel.value && uris.some(uri => uri.toString() === monacoEditorModel.value?.uri.toString())) {
+      emitDiagnostics()
+    }
+  })
+}
 
-  registerMonacoCanceledTrap()
-  isLoaded.value = true
-})
+function registerAbbreviations(abbreviations: IMonacoAbbreviation[]) {
+  abbreviationDisposable?.dispose()
+  const monaco = monacoInstance.value
+  const editorModel = monacoEditorModel.value
+  if (!monaco || !editorModel || abbreviations.length === 0) {
+    return
+  }
 
-onUnmounted(() => {
-  unregisterMonacoCanceledTrap()
-  editorModel.value?.dispose()
-  editorInstance.value?.dispose()
-})
+  const uri = editorModel.uri.toString()
+  abbreviationDisposable = monaco.languages.registerCompletionItemProvider(editorModel.getLanguageId(), {
+    provideCompletionItems(model, position) {
+      if (model.uri.toString() !== uri) {
+        return { suggestions: [] }
+      }
+      const word = model.getWordUntilPosition(position)
+
+      return {
+        suggestions: abbreviations
+          .filter(abbreviation => abbreviation.trigger.startsWith(word.word))
+          .map(abbreviation => ({
+            filterText: abbreviation.trigger,
+            insertText: abbreviation.expansion,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: abbreviation.label ?? abbreviation.trigger,
+            range: {
+              endColumn: word.endColumn,
+              endLineNumber: position.lineNumber,
+              startColumn: word.startColumn,
+              startLineNumber: position.lineNumber,
+            },
+          })),
+      }
+    },
+  })
+}
+
+function emitDiagnostics() {
+  const monaco = monacoInstance.value
+  const editorModel = monacoEditorModel.value
+  if (!monaco || !editorModel) {
+    return
+  }
+
+  emits('diagnostics', monaco.editor.getModelMarkers({ resource: editorModel.uri })
+    .filter(marker => String(marker.code) !== '2307')
+    .map(marker => normalizeMarker(monaco, marker)))
+}
+
+function normalizeMarker(monaco: typeof Monaco, marker: Monaco.editor.IMarker): IMonacoDiagnostic {
+  const severityByValue: Record<number, IMonacoDiagnostic['severity']> = {
+    [monaco.MarkerSeverity.Error]: 'error',
+    [monaco.MarkerSeverity.Warning]: 'warning',
+    [monaco.MarkerSeverity.Info]: 'info',
+    [monaco.MarkerSeverity.Hint]: 'hint',
+  }
+
+  return {
+    code: marker.code?.toString(),
+    message: marker.message,
+    severity: severityByValue[marker.severity] ?? 'info',
+    startLineNumber: marker.startLineNumber,
+    startColumn: marker.startColumn,
+    endLineNumber: marker.endLineNumber,
+    endColumn: marker.endColumn,
+  }
+}
+
+function disposeEditor() {
+  mountGeneration++
+  abbreviationDisposable?.dispose()
+  markerDisposable?.dispose()
+  contentDisposable?.dispose()
+  focusDisposable?.dispose()
+  blurDisposable?.dispose()
+  monacoEditor.value?.dispose()
+  releaseProject?.()
+}
+
+function getExtension(language?: string) {
+  return ({ javascript: 'js', typescript: 'ts', json: 'json', jsonc: 'jsonc', yaml: 'yaml', css: 'css', html: 'html' } as Record<string, string>)[language ?? 'typescript'] ?? 'txt'
+}
 </script>
 
 <template>
   <div
-    ref="monacoEl"
+    ref="el"
     class="monaco-editor"
+    tabindex="0"
     :class="{ 'is-loaded': isLoaded }"
+    @focus="monacoEditor?.focus()"
   >
     <LoaderBlock
       v-if="!isLoaded"

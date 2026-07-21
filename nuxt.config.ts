@@ -1,12 +1,7 @@
 // @unocss-include
+import { resolve } from 'pathe'
 
-const monacoImportMap = {
-  imports: {
-    'modern-monaco/editor-core': 'https://esm.sh/modern-monaco@0.4.0/editor-core?deps=typescript@6.0.3&target=es2022',
-    'modern-monaco/lsp': 'https://esm.sh/modern-monaco@0.4.0/lsp?deps=typescript@6.0.3&target=es2022',
-    'typescript': 'https://esm.sh/typescript@6.0.3?target=es2022',
-  },
-}
+const monacoEsmPath = resolve(import.meta.dirname, 'node_modules/monaco-editor/esm/vs')
 
 export default defineNuxtConfig({
   extends: ['@gentl/ui'],
@@ -21,23 +16,18 @@ export default defineNuxtConfig({
     ],
   },
 
-  app: {
-    head: {
-      script: [{
-        id: 'monaco-cdn-import-map',
-        type: 'importmap',
-        innerHTML: JSON.stringify(monacoImportMap),
-        tagPosition: 'head',
-      }],
-    },
-  },
-
   future: {
     compatibilityVersion: 5,
   },
 
   vite: {
+    resolve: {
+      alias: {
+        'monaco-editor/esm/vs': monacoEsmPath,
+      },
+    },
     optimizeDeps: {
+      exclude: ['monaco-editor', 'monaco-yaml'],
       include: [
         '@floating-ui/dom',
         '@floating-ui/vue',
@@ -57,8 +47,7 @@ export default defineNuxtConfig({
         '@tiptap/pm/state',
         '@tiptap/starter-kit',
         '@tiptap/vue-3',
-        'modern-monaco',
-        'modern-monaco/workspace',
+        '@gentl/extended-ui > @typescript/ata',
         'sortablejs',
       ],
     },

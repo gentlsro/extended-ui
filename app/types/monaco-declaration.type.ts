@@ -1,8 +1,11 @@
 export type IMonacoDeclaration = {
   /**
-   * The import map of the declaration
+   * Exact npm packages whose declarations should be acquired in the browser.
    */
-  importMap?: Record<string, string>
+  typePackages?: Array<{
+    name: string
+    version: string
+  }>
 
   /**
    * The declarations of the declaration
