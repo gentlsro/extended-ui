@@ -108,6 +108,8 @@ async function mountProject() {
       model: project.model,
       readOnly: props.readonly ?? false,
       theme: isDark.value ? MONACO_DARK_THEME : MONACO_LIGHT_THEME,
+      formatOnPaste: true,
+      formatOnType: true,
     })
     registerEvents()
   } else {
@@ -233,6 +235,14 @@ function disposeEditor() {
 function getExtension(language?: string) {
   return ({ javascript: 'js', typescript: 'ts', json: 'json', jsonc: 'jsonc', yaml: 'yaml', css: 'css', html: 'html' } as Record<string, string>)[language ?? 'typescript'] ?? 'txt'
 }
+
+async function formatCode() {
+  await monacoEditor.value
+    ?.getAction('editor.action.formatDocument')
+    ?.run()
+
+  modelValue.value = monacoEditor.value?.getValue() ?? ''
+}
 </script>
 
 <template>
@@ -246,6 +256,14 @@ function getExtension(language?: string) {
     <LoaderBlock
       v-if="!isLoaded"
       size="lg"
+    />
+
+    <Btn
+      class="absolute! top-0.5 right-32 z-100"
+      icon="i-material-symbols:format-ink-highlighter-rounded"
+      size="sm"
+      :label="$t('monaco.format')"
+      @click="formatCode"
     />
   </div>
 </template>

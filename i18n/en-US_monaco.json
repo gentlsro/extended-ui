@@ -1,5 +1,6 @@
 {
   "monaco": {
-    "formattingError": "Formatting error"
+    "formattingError": "Formatting error",
+    "format": "Format"
   }
 }

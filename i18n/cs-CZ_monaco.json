@@ -1,5 +1,6 @@
 {
   "monaco": {
-    "formattingError": "Nesprávný formát"
+    "formattingError": "Nesprávný formát",
+    "format": "Formátovat"
   }
 }
