@@ -6,7 +6,9 @@ import type * as Monaco from 'monaco-editor'
 
 import { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../functions/monaco-themes.client'
 
-const props = defineProps<IMonacoEditorProps>()
+const props = withDefaults(defineProps<IMonacoEditorProps>(), {
+  transformTw: true,
+})
 const emits = defineEmits<IMonacoEditorEmits>()
 const modelValue = defineModel<string>()
 const { isDark } = useTheme()
@@ -22,8 +24,14 @@ let markerDisposable: Monaco.IDisposable | undefined
 let contentDisposable: Monaco.IDisposable | undefined
 let focusDisposable: Monaco.IDisposable | undefined
 let blurDisposable: Monaco.IDisposable | undefined
+let cursorDisposable: Monaco.IDisposable | undefined
 let applyingValue = false
+let transformingTwColors = false
 let mountGeneration = 0
+let previousCursorLineNumber: number | undefined
+const dirtyLineNumbers = new Set<number>()
+const TW_LIKE_COLOR_LITERAL = /(['"])([a-z][a-z0-9]*[.-](?:\d{1,3}|DEFAULT))\1/gi
+const { getColor } = useColors()
 
 const defaultModelUri = `file:///monaco-editor/${generateUUID()}/source.${getExtension(props.language)}`
 const modelUri = computed(() => props.modelUri ?? defaultModelUri)
@@ -115,6 +123,8 @@ async function mountProject() {
   } else {
     monacoEditor.value.setModel(project.model)
   }
+  previousCursorLineNumber = monacoEditor.value.getPosition()?.lineNumber
+  dirtyLineNumbers.clear()
   setTimeout(() => {
     if (generation === mountGeneration && !project.model.isDisposed()) {
       void refreshMonacoModelDiagnostics(project.monaco, project.model, props.language ?? 'typescript')
@@ -134,23 +144,105 @@ function registerEvents() {
     return
   }
 
-  contentDisposable = editor.onDidChangeModelContent(() => {
+  contentDisposable = editor.onDidChangeModelContent(event => {
+    if (!applyingValue && !transformingTwColors && props.transformTw) {
+      event.changes.forEach(change => {
+        const insertedLineCount = change.text.split('\n').length
+        for (
+          let lineNumber = change.range.startLineNumber;
+          lineNumber < change.range.startLineNumber + insertedLineCount;
+          lineNumber++
+        ) {
+          dirtyLineNumbers.add(lineNumber)
+        }
+      })
+    }
     if (!applyingValue && !props.emitOnBlur) {
       modelValue.value = editor.getValue()
     }
   })
   focusDisposable = editor.onDidFocusEditorWidget(() => emits('focus'))
   blurDisposable = editor.onDidBlurEditorWidget(() => {
+    transformDirtyTwColors()
     if (props.emitOnBlur) {
       modelValue.value = editor.getValue()
     }
     emits('blur')
+  })
+  cursorDisposable = editor.onDidChangeCursorPosition(event => {
+    const lineNumber = event.position.lineNumber
+    if (previousCursorLineNumber !== lineNumber) {
+      transformTwColorsOnLine(previousCursorLineNumber)
+    }
+    previousCursorLineNumber = lineNumber
   })
   markerDisposable = monaco.editor.onDidChangeMarkers(uris => {
     if (monacoEditorModel.value && uris.some(uri => uri.toString() === monacoEditorModel.value?.uri.toString())) {
       emitDiagnostics()
     }
   })
+}
+
+function transformDirtyTwColors() {
+  Array.from(dirtyLineNumbers)
+    .sort((a, b) => a - b)
+    .forEach(transformTwColorsOnLine)
+}
+
+function transformTwColorsOnLine(lineNumber?: number) {
+  const editor = monacoEditor.value
+  const editorModel = monacoEditorModel.value
+  const monaco = monacoInstance.value
+  if (
+    !props.transformTw
+    || !lineNumber
+    || !dirtyLineNumbers.delete(lineNumber)
+    || !editor
+    || !editorModel
+    || !monaco
+    || lineNumber > editorModel.getLineCount()
+  ) {
+    return
+  }
+
+  const line = editorModel.getLineContent(lineNumber)
+  const edits: Monaco.editor.IIdentifiedSingleEditOperation[] = []
+
+  for (const match of line.matchAll(TW_LIKE_COLOR_LITERAL)) {
+    const [literal, quote, token] = match
+    if (match.index === undefined || !quote || !token) {
+      continue
+    }
+
+    const hex = getColor(token.replaceAll('-', '.'), undefined, true)
+    if (typeof hex !== 'string') {
+      continue
+    }
+
+    const startColumn = match.index + 1
+    edits.push({
+      range: new monaco.Range(
+        lineNumber,
+        startColumn,
+        lineNumber,
+        startColumn + literal.length,
+      ),
+      text: `${quote}${hex}${quote}`,
+    })
+  }
+
+  if (edits.length === 0) {
+    return
+  }
+
+  transformingTwColors = true
+  try {
+    editor.pushUndoStop()
+    editor.executeEdits('transform-tw-colors', edits)
+    editor.pushUndoStop()
+  } finally {
+    transformingTwColors = false
+  }
 }
 
 function registerAbbreviations(abbreviations: IMonacoAbbreviation[]) {
@@ -228,6 +320,7 @@ function disposeEditor() {
   contentDisposable?.dispose()
   focusDisposable?.dispose()
   blurDisposable?.dispose()
+  cursorDisposable?.dispose()
   monacoEditor.value?.dispose()
   releaseProject?.()
 }

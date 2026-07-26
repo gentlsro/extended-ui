@@ -36,6 +36,11 @@ export type IMonacoEditorProps = {
    */
   abbreviations?: IMonacoAbbreviation[]
 
+  /**
+   * Transform Tailwind/Uno color tokens in string literals to HEX when leaving a changed line
+   */
+  transformTw?: boolean
+
   /** Stable URI used to attach this editor to a reusable virtual model. */
   modelUri?: string
 }
