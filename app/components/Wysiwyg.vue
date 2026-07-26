@@ -112,7 +112,11 @@ defineExpose({
     <slot name="sink">
       <WysiwygSink
         v-bind="sinkProps"
-      />
+      >
+        <template #prepend>
+          <slot name="sink-prepend" />
+        </template>
+      </WysiwygSink>
     </slot>
   </div>
 </template>
