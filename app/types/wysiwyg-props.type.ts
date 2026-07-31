@@ -13,6 +13,7 @@ import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
 // Constants
 import type { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
+import type { FileHandlerOptions } from '@tiptap/extension-file-handler'
 
 export type IWysiwygProps = {
   /**
@@ -44,6 +45,11 @@ export type IWysiwygProps = {
    * Files
    */
   files?: Array<File | IFile | FileModel> | null
+
+  /**
+   * Whether to allow files to be uploaded/dropped in the editor
+   */
+  allowFiles?: boolean
 
   /**
    * Either simple boolean to enable/disable the image extension,

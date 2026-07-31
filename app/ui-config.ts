@@ -47,6 +47,7 @@ export default extendUIConfig({
     props: {
       contentType: 'markdown',
       image: true,
+      allowFiles: true,
       commandBtnProps: {
         size: 'xm',
         class: 'color-ca bg-white/90 dark:bg-black/90',

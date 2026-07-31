@@ -38,6 +38,12 @@ const fieldProps = getFieldProps(props)
 
 // Drawer
 const isDrawerOpen = ref(false)
+
+defineExpose({
+  focus: () => {
+    el.value?.focus()
+  },
+})
 </script>
 
 <template>

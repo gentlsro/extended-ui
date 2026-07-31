@@ -63,7 +63,7 @@ function handleSelection(item: IItem) {
 }
 
 // Floating UI
-const middleware = ref([offset(4), flip(), shift()])
+const middleware = ref([offset(4), flip({ fallbackPlacements: ['bottom'] }), shift()])
 
 const virtualEl = computed(() => {
   return { getBoundingClientRect: mentionRect.value! }
@@ -72,7 +72,7 @@ const virtualEl = computed(() => {
 const { floatingStyles, placement } = useFloating(
   virtualEl,
   mentionEl,
-  { placement: 'bottom-start', middleware },
+  { placement: 'bottom-start', middleware, strategy: 'fixed' },
 )
 </script>
 

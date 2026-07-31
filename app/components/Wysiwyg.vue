@@ -18,7 +18,6 @@ const props = withDefaults(defineProps<IWysiwygProps>(), {
   ...getComponentProps('wysiwyg'),
 })
 const emits = defineEmits<IWysiwygEmits>()
-
 const mergedProps = computed(() => {
   return getComponentMergedProps('wysiwyg', props) as IWysiwygProps
 })

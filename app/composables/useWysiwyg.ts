@@ -70,7 +70,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         : []),
 
       // Files
-      fileHandler({ getStore: () => payload.getWysiwygStore() }),
+      ...(payload.allowFiles
+        ? [fileHandler({ getStore: () => payload.getWysiwygStore() })]
+        : []),
       fileNode(),
 
       // Submit
@@ -129,7 +131,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     onUpdate: ({ editor }) => {
       const value = getCurrentContent(editor as any)
       const isEmpty = !value
-      const emptyValue = payload?.emptyValue ?? ''
+      const emptyValue = payload?.emptyValue
 
       payload.model.value = isEmpty ? emptyValue : value
     },
