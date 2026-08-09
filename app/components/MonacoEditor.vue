@@ -352,7 +352,7 @@ async function formatCode() {
     />
 
     <Btn
-      class="absolute! top-0.5 right-32 z-100"
+      class="absolute! top-0.5 right-36 z-100 border-1 border-ca backdrop-blur-sm"
       icon="i-material-symbols:format-ink-highlighter-rounded"
       size="sm"
       :label="$t('monaco.format')"
