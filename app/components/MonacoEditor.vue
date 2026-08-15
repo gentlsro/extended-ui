@@ -25,6 +25,7 @@ let contentDisposable: Monaco.IDisposable | undefined
 let focusDisposable: Monaco.IDisposable | undefined
 let blurDisposable: Monaco.IDisposable | undefined
 let cursorDisposable: Monaco.IDisposable | undefined
+let overflowWidgetsEl: HTMLDivElement | undefined
 let applyingValue = false
 let transformingTwColors = false
 let mountGeneration = 0
@@ -47,6 +48,7 @@ defineExpose({
 
 watch(isDark, value => {
   monacoInstance.value?.editor.setTheme(value ? MONACO_DARK_THEME : MONACO_LIGHT_THEME)
+  syncOverflowWidgetsTheme()
 })
 
 watch(() => props.readonly, value => {
@@ -107,6 +109,7 @@ async function mountProject() {
   monacoEditorModel.value = project.model
 
   if (!monacoEditor.value) {
+    overflowWidgetsEl = createOverflowWidgetsHost()
     monacoEditor.value = project.monaco.editor.create(el.value, {
       automaticLayout: true,
       fixedOverflowWidgets: true,
@@ -114,6 +117,7 @@ async function mountProject() {
       lineNumbers: 'on',
       minimap: { enabled: true },
       model: project.model,
+      overflowWidgetsDomNode: overflowWidgetsEl,
       readOnly: props.readonly ?? false,
       theme: isDark.value ? MONACO_DARK_THEME : MONACO_LIGHT_THEME,
       formatOnPaste: true,
@@ -135,6 +139,28 @@ async function mountProject() {
   registerAbbreviations(props.abbreviations ?? [])
   emitDiagnostics()
   isLoaded.value = true
+}
+
+function createOverflowWidgetsHost() {
+  // Filters and transforms on dialogs redefine the containing block for fixed descendants.
+  // A body-level host keeps Monaco's viewport coordinates correct while allowing widgets to overflow.
+  const host = document.createElement('div')
+  host.classList.add('monaco-editor', 'monaco-overflow-widgets')
+  host.style.position = 'fixed'
+  host.style.top = '0'
+  host.style.left = '0'
+  host.style.width = '0'
+  host.style.height = '0'
+  host.style.zIndex = 'var(--zMax)'
+  document.body.append(host)
+  syncOverflowWidgetsTheme(host)
+
+  return host
+}
+
+function syncOverflowWidgetsTheme(host = overflowWidgetsEl) {
+  host?.classList.toggle('vs', !isDark.value)
+  host?.classList.toggle('vs-dark', isDark.value)
 }
 
 function registerEvents() {
@@ -322,6 +348,8 @@ function disposeEditor() {
   blurDisposable?.dispose()
   cursorDisposable?.dispose()
   monacoEditor.value?.dispose()
+  overflowWidgetsEl?.remove()
+  overflowWidgetsEl = undefined
   releaseProject?.()
 }
 
