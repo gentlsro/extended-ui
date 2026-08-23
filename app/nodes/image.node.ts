@@ -1,4 +1,7 @@
-import { mergeAttributes, Node, VueNodeViewRenderer } from '@tiptap/vue-3'
+import { mergeAttributes, Node } from '@tiptap/vue-3'
+
+// Functions
+import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 
 // Components
 import WysiwygImageComponent from '../components/WysiwygImage.vue'
@@ -36,6 +39,7 @@ export function wysiwygImageNode() {
             if (!attributes.width) {
               return {}
             }
+
             return { width: attributes.width }
           },
         },
@@ -46,6 +50,7 @@ export function wysiwygImageNode() {
             if (!attributes.height) {
               return {}
             }
+
             return { height: attributes.height }
           },
         },
@@ -84,6 +89,7 @@ export function wysiwygImageNode() {
             if (!attributes.objectFit) {
               return {}
             }
+
             return { 'data-object-fit': attributes.objectFit }
           },
         },
@@ -118,7 +124,7 @@ export function wysiwygImageNode() {
     },
 
     addNodeView() {
-      return VueNodeViewRenderer(WysiwygImageComponent)
+      return createVueNodeViewRenderer(WysiwygImageComponent)
     },
   })
 }

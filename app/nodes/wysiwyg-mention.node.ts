@@ -1,6 +1,5 @@
-import type { ChainedCommands, Editor } from '@tiptap/core'
+import type { ChainedCommands } from '@tiptap/core'
 import { mergeAttributes, Node } from '@tiptap/core'
-import { VueNodeViewRenderer } from '@tiptap/vue-3'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorState } from '@tiptap/pm/state'
@@ -9,6 +8,7 @@ import type { EditorState } from '@tiptap/pm/state'
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
 // Functions
+import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 import { replaceElement } from '../functions/replace-node-element'
 
 // Stores
@@ -47,9 +47,8 @@ export function wysiwygMentionNode(payload: {
 
   return Node.create({
     name: 'mention',
-    inline: true, // Ensures the node is inline
+    inline: true,
     group: 'inline',
-    content: 'inline*', // Allows the node to contain inline content
     selectable: true,
     atom: true,
     draggable: true,
@@ -103,7 +102,7 @@ export function wysiwygMentionNode(payload: {
       ]
     },
 
-    renderHTML({ HTMLAttributes }) {
+    renderHTML({ HTMLAttributes, node }) {
       return [
         'span',
         mergeAttributes(
@@ -111,7 +110,7 @@ export function wysiwygMentionNode(payload: {
           HTMLAttributes,
           { 'data-type': 'mention' },
         ),
-        0, // Content placeholder
+        node.attrs.label ?? node.attrs.id ?? '',
       ]
     },
 
@@ -127,7 +126,7 @@ export function wysiwygMentionNode(payload: {
     },
 
     addNodeView() {
-      return VueNodeViewRenderer(WysiwygMentionComponent)
+      return createVueNodeViewRenderer(WysiwygMentionComponent)
     },
 
     addCommands() {
@@ -146,7 +145,6 @@ export function wysiwygMentionNode(payload: {
                   label: attrs.label,
                   mentionType: attrs.mentionType,
                 },
-                content: [{ type: 'text', text: attrs.displayText }],
               })
               .run()
           }
@@ -179,7 +177,6 @@ export function wysiwygMentionNode(payload: {
                   label: attrs.label,
                   mentionType: attrs.mentionType,
                 },
-                content: [{ type: 'text', text: attrs.displayText }],
               },
             )
             .run()

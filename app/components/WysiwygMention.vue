@@ -43,7 +43,7 @@ const label = computed(() => {
 
 <template>
   <NodeViewWrapper
-    as="div"
+    as="span"
     data-type="mention"
     :data-mention-type="node.attrs.mentionType"
     :data-id="node.attrs.id"

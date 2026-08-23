@@ -1,4 +1,7 @@
-import { mergeAttributes, Node, VueNodeViewRenderer } from '@tiptap/vue-3'
+import { mergeAttributes, Node } from '@tiptap/vue-3'
+
+// Functions
+import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 
 // Components
 import WysiwygFileComponent from '../components/WysiwygFile.vue'
@@ -43,7 +46,7 @@ export function fileNode() {
     },
 
     addNodeView() {
-      return VueNodeViewRenderer(WysiwygFileComponent)
+      return createVueNodeViewRenderer(WysiwygFileComponent)
     },
   })
 }

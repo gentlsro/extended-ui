@@ -102,7 +102,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <NodeViewWrapper class="wysiwyg-file">
+  <NodeViewWrapper
+    as="span"
+    class="wysiwyg-file"
+  >
     <!-- File preview -->
     <FilePreview2
       v-if="file"
