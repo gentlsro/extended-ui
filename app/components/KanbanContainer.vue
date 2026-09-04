@@ -51,6 +51,7 @@ onMounted(() => {
   const _el = unrefElement(el.value) as HTMLElement
 
   sortable.value = new Sortable(_el, {
+    disabled: isDisabled.value,
     scroll: false,
     revertOnSpill: false,
     delay: 75,
