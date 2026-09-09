@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Sortable from 'sortablejs'
+import Sortable from '../constants/kanban-sortable'
 
 // Types
 import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
