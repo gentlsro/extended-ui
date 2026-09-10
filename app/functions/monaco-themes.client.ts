@@ -1,9 +1,9 @@
 import oneDarkPro from '@shikijs/themes/one-dark-pro'
 import oneLight from '@shikijs/themes/one-light'
 import type * as Monaco from 'monaco-editor'
+import { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../constants/monaco-theme-names.constant'
 
-export const MONACO_LIGHT_THEME = 'one-light'
-export const MONACO_DARK_THEME = 'one-dark-pro'
+export { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../constants/monaco-theme-names.constant'
 
 export function registerMonacoThemes(monaco: typeof Monaco) {
   monaco.editor.defineTheme(MONACO_LIGHT_THEME, {

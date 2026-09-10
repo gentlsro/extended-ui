@@ -4,7 +4,7 @@ import type { IMonacoDiagnostic, IMonacoEditorEmits } from '../types/monaco-edit
 import type { IMonacoEditorProps } from '../types/monaco-editor-props.type'
 import type * as Monaco from 'monaco-editor'
 
-import { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../functions/monaco-themes.client'
+import { MONACO_DARK_THEME, MONACO_LIGHT_THEME } from '../constants/monaco-theme-names.constant'
 
 const props = withDefaults(defineProps<IMonacoEditorProps>(), {
   transformTw: true,
