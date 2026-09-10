@@ -54,14 +54,14 @@ export type IKanbanProps = {
       /**
        * A function that returns the actual `columnId`
        */
-      getter: (item: IItem, columns: IItem[]) => string | number
+      getter: (item: unknown, columns: IItem[]) => string | number | null | undefined
 
       /**
        * A function that sets the actual `columnId`
        *
        * The function must return the updated item
        */
-      setter: (item: IItem, column: IItem, newPosition: number) => IItem
+      setter: (item: unknown, column: unknown, newPosition: number) => IItem
     }
 
   /**
