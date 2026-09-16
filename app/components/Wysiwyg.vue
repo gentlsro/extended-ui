@@ -115,6 +115,10 @@ defineExpose({
         <template #prepend>
           <slot name="sink-prepend" />
         </template>
+
+        <template #append>
+          <slot name="sink-append" />
+        </template>
       </WysiwygSink>
     </slot>
   </div>
