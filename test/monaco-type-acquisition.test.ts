@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it } from 'vitest'
 
 import { isNodeBuiltinTypesRequest } from '../app/functions/monaco-type-acquisition.client'
 
-describe('Monaco type acquisition', () => {
+describe('monaco type acquisition', () => {
   it('skips invalid DefinitelyTyped lookups for Node built-ins', () => {
     expect(isNodeBuiltinTypesRequest(
       'https://data.jsdelivr.com/v1/package/resolve/npm/@types/stream@latest',
