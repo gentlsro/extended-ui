@@ -67,6 +67,9 @@ export default class SortableRevertPlugin {
         return false
       }
 
+      // Detach first so `oldIndex` is not skewed when reverting within one list
+      item.remove()
+
       const children = fromList.children
       if (oldIndex >= children.length) {
         fromList.appendChild(item)

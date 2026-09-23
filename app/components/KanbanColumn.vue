@@ -40,7 +40,10 @@ const isDisabled = computed(() => {
 
 const items = computed(() => {
   return (itemsByColumnId.value[get(column.value, columnKey.value)] ?? [])
-    .toSorted((a, b) => a.position - b.position)
+    .toSorted((a, b) => {
+      return a.position - b.position
+        || String(get(a, itemKey.value)).localeCompare(String(get(b, itemKey.value)))
+    })
 })
 
 const sortableOptions = computed(() => {
