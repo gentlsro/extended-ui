@@ -69,13 +69,13 @@ const sortableOptions: Sortable.Options = {
 
 syncRef(items, storeItems, { direction: 'both' })
 syncRef(columns, storeColumns, { direction: 'both' })
-syncRef(toRef(props, 'itemKey'), itemKey, { direction: 'ltr' })
-syncRef(toRef(props, 'mapKeyOrFnc'), mapKeyOrFnc, { direction: 'ltr' })
-syncRef(toRef(props, 'columnKey'), columnKey, { direction: 'ltr' })
+syncRefs(toRef(props, 'itemKey'), itemKey)
+syncRefs(toRef(props, 'mapKeyOrFnc'), mapKeyOrFnc)
+syncRefs(toRef(props, 'columnKey'), columnKey)
 syncRef(toRef(props, 'selection', []), selectionStore, { direction: 'both' })
-syncRef(toRef(() => mergedProps.value.selectionConfig), selectionConfig, { direction: 'ltr' })
-syncRef(toRef(() => mergedProps.value.columnsConfig), columnsConfig, { direction: 'ltr' })
-syncRef(toRef(props, 'disabledColumnIds', []), disabledColumnIds, { direction: 'ltr' })
+syncRefs(toRef(() => mergedProps.value.selectionConfig), selectionConfig)
+syncRefs(toRef(() => mergedProps.value.columnsConfig), columnsConfig)
+syncRefs(toRef(props, 'disabledColumnIds', []), disabledColumnIds)
 
 watch(draggedItem, item => {
   const columns = columnEls.value.map(col => col.getKanbanColumn())

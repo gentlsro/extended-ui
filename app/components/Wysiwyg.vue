@@ -78,8 +78,8 @@ const mentionStyle = computed(() => {
   return mergedProps.value?.ui?.mentionStyle?.()
 })
 
-syncRef(mentionClass, mentionClassStore, { direction: 'ltr' })
-syncRef(mentionStyle, mentionStyleStore, { direction: 'ltr' })
+syncRefs(mentionClass, mentionClassStore)
+syncRefs(mentionStyle, mentionStyleStore)
 
 defineExpose({
   getEditor: () => editor.value,
