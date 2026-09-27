@@ -53,11 +53,19 @@
     "useUploadedFile": "Use available files",
     "visuals": "Visuals",
     "codeBlock": {
+      "plainText": "Plain text",
       "selectLanguage": "Select language"
     },
     "selectImage": "Select an image",
     "selectImageSubtitle": "Select already uploaded file",
     "uploadNewImage": "Upload new image",
     "useSlashCommand": "Start typing or use / to show commands"
+  },
+  "imageZoom": {
+    "preview": "Image preview",
+    "open": "Open image preview",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetZoom": "Reset zoom"
   }
 }

@@ -111,6 +111,8 @@ const containerClasses = computed(() => {
 
       <WysiwygCommandsList />
 
+      <WysiwygCommandsIndentation />
+
       <div flex="~ gap-px">
         <WysiwygCommandsLink />
         <WysiwygCommandsFile />
@@ -119,6 +121,7 @@ const containerClasses = computed(() => {
 
       <div flex="~ gap-px">
         <WysiwygCommandsDetails />
+        <WysiwygCommandsCodeBlock />
         <WysiwygCommandsHorizontalRule />
       </div>
     </HorizontalScroller>

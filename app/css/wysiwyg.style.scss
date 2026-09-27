@@ -125,12 +125,12 @@
     list-style-type: none;
   }
 
-  ol li {
+  ol > li {
     display: block;
     position: relative;
   }
 
-  ol li::before {
+  ol > li::before {
     content: counters(item, '.') '. ';
     counter-increment: item;
     position: absolute;
@@ -183,6 +183,60 @@
     tab-size: inherit;
 
     @apply bg-transparent border-0;
+  }
+
+  // Code block node view (`WysiwygCodeBlock`): the language picker and copy button overlay the block's
+  // top-right corner and stay in view while a tall block scrolls by
+  .wysiwyg-code-block {
+    position: relative;
+    margin: 16px 0;
+
+    &:first-child {
+      margin-top: 0;
+    }
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    > pre {
+      margin: 0;
+    }
+
+    // Sticky within the block, its height taken back by the negative margin so it overlays the code;
+    // only the buttons take clicks, the first line of code under the strip stays selectable
+    &__header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 4px;
+      height: 32px;
+      margin-bottom: -32px;
+      padding: 4px;
+      pointer-events: none;
+
+      > * {
+        pointer-events: auto;
+      }
+    }
+
+    // The code block's background, so code scrolled under them does not show through (`CopyBtn` has its own)
+    &__language-picker,
+    &__language {
+      @apply rounded-custom bg-slate-100 dark:bg-darker;
+    }
+
+    &__language {
+      @apply block p-x-2 font-rem-12 leading-5 color-neutral-6 dark:color-neutral-4;
+    }
+  }
+
+  // Shiki tokens carry the light color inline and the dark one in `--shiki-dark`
+  @at-root html.dark & .shiki {
+    color: var(--shiki-dark) !important;
   }
 
   // Blockquotes
@@ -314,8 +368,10 @@
   }
 }
 
-// Task list
-ul[data-type='taskList'] {
+// Task list (`<ul>` or numbered `<ol>`)
+:is(ul, ol)[data-type='taskList'] {
+  --task-list-indent: 24px;
+
   list-style: none;
   padding: 0;
 
@@ -323,19 +379,34 @@ ul[data-type='taskList'] {
     margin: 0;
   }
 
+  // Row: [number] [checkbox] [text], nested content (subtasks, ...) wraps onto its own rows
   li {
-    @apply flex;
+    @apply flex flex-wrap;
+    margin: 2px 0;
 
     > label {
-      @apply shrink-0 select-none m-r-2 m-t-2px;
+      // Keeps the row as tall as a line of text
+      @apply flex items-center shrink-0 select-none m-r-2 h-1.6em;
 
       input {
-        @apply min-w-4;
+        @apply min-w-4 m-0;
       }
     }
 
+    // Content DOM, its children join the row
     > div {
-      flex: 1 1 auto;
+      display: contents;
+
+      > * {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      // Indented by a fixed amount from the parent task, whatever its number and checkbox take
+      > :not(:first-child) {
+        flex-basis: 100%;
+        padding-left: var(--task-list-indent);
+      }
     }
 
     ul li,
@@ -343,8 +414,84 @@ ul[data-type='taskList'] {
       display: list-item;
     }
 
-    ul[data-type='taskList'] > li {
-      display: flex;
+    :is(ul, ol)[data-type='taskList'] {
+      margin: 0;
+
+      > li {
+        display: flex;
+      }
+    }
+  }
+}
+
+// Numbered task list - the number (`1.`, `1.1.`) sits before the checkbox
+ol[data-type='taskList'] > li::before {
+  position: static;
+  flex-shrink: 0;
+  margin-right: 0.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+// List item drag grips (list items are draggable, see `extensions/list.ts`), only while editing.
+// A grip reaches the item, so hovering anywhere between the two shows the item's grip, not its parent's
+$list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' fill='%239ca3af'%3E%3Ccircle cx='2' cy='2' r='1'/%3E%3Ccircle cx='6' cy='2' r='1'/%3E%3Ccircle cx='2' cy='6' r='1'/%3E%3Ccircle cx='6' cy='6' r='1'/%3E%3Ccircle cx='2' cy='10' r='1'/%3E%3Ccircle cx='6' cy='10' r='1'/%3E%3C/svg%3E");
+
+.ProseMirror[contenteditable='true'] {
+  // Outermost lists get a gutter for the grips
+  :is(ul, ol):not([data-type='taskList']):not(li *) {
+    padding-left: 40px;
+  }
+
+  // Only the innermost hovered item shows its grip (every item resets it, so it is not inherited)
+  li {
+    --list-grip: none;
+
+    position: relative;
+
+    &:hover:not(:has(li:hover)) {
+      --list-grip: #{$list-grip};
+    }
+  }
+
+  // Bullet list - the grip sits left of the bullet
+  ul:not([data-type='taskList']) > li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 100%;
+    width: 32px;
+    height: 1.6em;
+    cursor: grab;
+    background: var(--list-grip) no-repeat left center / 8px 12px;
+  }
+
+  // Numbered list - the number carries the grip on its left, whatever the number's width
+  ol:not([data-type='taskList']) > li::before {
+    right: 100%;
+    padding: 0 0.5em 0 16px;
+    cursor: grab;
+    background: var(--list-grip) no-repeat left center / 8px 12px;
+  }
+
+  // Task list - the number and checkbox are inside the item, the grip fills the gutter left of it
+  :is(ul, ol)[data-type='taskList'] {
+    --task-grip-gutter: var(--task-list-indent);
+
+    &:not([data-type='taskList'] *) {
+      --task-grip-gutter: 16px;
+
+      padding-left: var(--task-grip-gutter);
+    }
+
+    > li::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: calc(-1 * var(--task-grip-gutter));
+      width: var(--task-grip-gutter);
+      height: 1.6em;
+      cursor: grab;
+      background: var(--list-grip) no-repeat calc(var(--task-grip-gutter) - 14px) center / 8px 12px;
     }
   }
 }

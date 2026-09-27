@@ -25,6 +25,7 @@ import { details } from '../extensions/details'
 
 // Nodes
 import { fileNode } from '../nodes/file.node'
+import { wysiwygCodeBlockNode } from '../nodes/code-block.node'
 import { wysiwygImageNode } from '../nodes/image.node'
 import { wysiwygMentionNode } from '../nodes/wysiwyg-mention.node'
 import { wysiwygPreMentionNode } from '../nodes/wysiwyg-pre-mention.node'
@@ -52,11 +53,12 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       starterKit(),
       wysiwygLinkNode(),
       code(),
+      wysiwygCodeBlockNode(),
       horizontalLine(),
       ...textStyle(),
       fontSize(),
       textAlignment(),
-      list(),
+      ...list(),
       ...(payload?.placeholder ? [placeholder(payload?.placeholder)] : []),
 
       ...(payload?.image ? [wysiwygImageNode()] : []),

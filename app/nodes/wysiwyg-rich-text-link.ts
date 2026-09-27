@@ -104,6 +104,7 @@ const WysiwygRichTextLink = Link.extend<WysiwygRichTextLinkOptions>({
   },
   addPasteRules() {
     return [
+      // Before tiptap's plain URL rule, so the URL in `[text](url)` is not linked on its own
       linkPasteRule({
         find: pasteRegex,
         type: this.type,
@@ -118,6 +119,9 @@ const WysiwygRichTextLink = Link.extend<WysiwygRichTextLinkOptions>({
           }
         },
       }),
+
+      // Links plain URLs in pasted text
+      ...(this.parent?.() ?? []),
     ]
   },
 })

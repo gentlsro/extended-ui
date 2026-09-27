@@ -51,6 +51,7 @@
     "useUploadedFile": "Využít dostupné soubory",
     "visuals": "Vizuál",
     "codeBlock": {
+      "plainText": "Prostý text",
       "selectLanguage": "Zvol jazyk"
     },
     "headings": "Nadpisy",
@@ -60,5 +61,12 @@
     "uploadNewImage": "Nahrát nový obrázek",
     "useSlashCommand": "Začněte psát text nebo použijte / pro zobrazení příkazů",
     "setH1": "Nadpis 1"
+  },
+  "imageZoom": {
+    "preview": "Náhled obrázku",
+    "open": "Otevřít náhled obrázku",
+    "zoomIn": "Přiblížit",
+    "zoomOut": "Oddálit",
+    "resetZoom": "Resetovat zoom"
   }
 }

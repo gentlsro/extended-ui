@@ -87,6 +87,19 @@ const fileSrc = computed(() => {
   return undefined
 })
 
+// Zoom: the preview carries Swiper, so it is loaded the first time it is opened
+const isPreviewOpen = ref(false)
+const isPreviewRequested = ref(false)
+
+function openPreview() {
+  if (!fileSrc.value) {
+    return
+  }
+
+  isPreviewRequested.value = true
+  isPreviewOpen.value = true
+}
+
 // Image options
 const isImageOptionsOpen = ref(false)
 
@@ -184,7 +197,27 @@ function handleRemove() {
       :src="fileSrc"
       :style="[node.attrs.style, { objectFit }]"
       class="wysiwyg-image"
+      @dblclick.stop.prevent="openPreview"
     >
+
+    <!-- Zoom -->
+    <Btn
+      class="zoom-btn"
+      icon="i-mingcute:fullscreen-line"
+      size="xs"
+      round
+      :aria-label="$t('imageZoom.open')"
+      :tooltip="{ label: $t('imageZoom.open') }"
+      @mousedown.stop.prevent
+      @click.stop.prevent="openPreview"
+    />
+
+    <LazyImageZoomPreview
+      v-if="isPreviewRequested"
+      v-model="isPreviewOpen"
+      :src="fileSrc ?? ''"
+      :alt="node.attrs.alt"
+    />
 
     <!-- Image options -->
     <div
@@ -240,7 +273,7 @@ function handleRemove() {
           <Separator />
           <Btn
             size="xm"
-            :label="$t('general.cancel')"
+            :label="$t('general.reset')"
             @click="setObjectFit(null)"
           />
         </Menu>
@@ -283,6 +316,10 @@ function handleRemove() {
       bg-white/60 dark:bg-black/60 rounded-custom;
   }
 
+  .zoom-btn {
+    @apply absolute hidden! z-1 top-2 right-2 bg-white/80 dark:bg-black/80;
+  }
+
   .float-menu {
     @apply absolute hidden top-2 left-1/2 -translate-x-1/2 z-1 gap-px
       bg-white/90 dark:bg-black/90 rounded-custom backdrop-blur-3px;
@@ -299,6 +336,10 @@ function handleRemove() {
   @include hover.on-desktop {
     .resize-handle {
       @apply block;
+    }
+
+    .zoom-btn {
+      @apply flex!;
     }
   }
 }
