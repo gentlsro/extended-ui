@@ -1,8 +1,14 @@
-import type { ChainedCommands } from '@tiptap/core'
-import { mergeAttributes, Node } from '@tiptap/core'
-import { Plugin, PluginKey } from '@tiptap/pm/state'
+import type { ChainedCommands, Range } from '@tiptap/core'
+import {
+  combineTransactionSteps,
+  findChildrenInRange,
+  getChangedRanges,
+  mergeAttributes,
+  Node,
+} from '@tiptap/core'
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import type { EditorState } from '@tiptap/pm/state'
+import type { EditorState, Transaction } from '@tiptap/pm/state'
 
 // Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
@@ -10,6 +16,12 @@ import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 // Functions
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 import { replaceElement } from '../functions/replace-node-element'
+import {
+  createWysiwygMentionNode,
+  findWysiwygMentionTextMatches,
+  getWysiwygMentionStoredText,
+} from '../functions/wysiwyg-mention-text'
+import type { IWysiwygMentionNodeAttrs } from '../functions/wysiwyg-mention-text'
 
 // Stores
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
@@ -22,6 +34,76 @@ export type MentionAttrs = {
   label: string
   mentionType: string
   displayText: string
+
+  /**
+   * Stored text of the mention, for mention types with a `text` config
+   */
+  source?: string
+}
+
+const MENTION_TEXT_META = 'wysiwygMentionText'
+
+/**
+ * Replaces text matching a mention type's `text.pattern` with mention nodes
+ * inside the given ranges (the whole document when omitted)
+ */
+function convertMentionText(payload: {
+  state: EditorState
+  mentions: IWysiwygMention[]
+  ranges?: Range[]
+}): Transaction | undefined {
+  const { state, mentions, ranges = [{ from: 0, to: state.doc.content.size }] } = payload
+  const mentionType = state.schema.nodes.mention
+
+  if (!mentionType || !mentions.some(mention => mention.text)) {
+    return
+  }
+
+  const replacements: Array<{ from: number, to: number, node: ProseMirrorNode }> = []
+  const visitedTextblocks = new Set<number>()
+
+  ranges.forEach(range => {
+    const textblocks = findChildrenInRange(state.doc, range, node => node.isTextblock)
+
+    textblocks.forEach(({ node: textblock, pos }) => {
+      if (visitedTextblocks.has(pos) || textblock.type.spec.code) {
+        return
+      }
+
+      visitedTextblocks.add(pos)
+
+      textblock.forEach((child, offset) => {
+        const isCode = child.marks.some(mark => mark.type.spec.code)
+
+        if (!child.isText || !child.text || isCode) {
+          return
+        }
+
+        const childPos = pos + 1 + offset
+
+        findWysiwygMentionTextMatches(child.text, mentions).forEach(match => {
+          replacements.push({
+            from: childPos + match.from,
+            to: childPos + match.to,
+            node: mentionType.create(createWysiwygMentionNode(match).attrs),
+          })
+        })
+      })
+    })
+  })
+
+  if (!replacements.length) {
+    return
+  }
+
+  const tr = state.tr
+
+  // From the end, so earlier positions stay valid
+  replacements
+    .sort((a, b) => b.from - a.from)
+    .forEach(({ from, to, node }) => tr.replaceWith(from, to, node))
+
+  return tr.setMeta(MENTION_TEXT_META, true)
 }
 
 declare module '@tiptap/core' {
@@ -36,6 +118,10 @@ declare module '@tiptap/core' {
        * Replace the pre-mention node with plain text (used for `replace` mode)
        */
       replacePreMentionWithText: (text: string) => ReturnType
+      /**
+       * Close the mention picker, keeping what was typed (trigger and search) as plain text
+       */
+      dismissPreMention: () => ReturnType
     }
   }
 }
@@ -44,6 +130,10 @@ export function wysiwygMentionNode(payload: {
   getWysiwygStore: () => ReturnType<typeof useWysiwygStore>
 }) {
   const { getWysiwygStore } = payload
+
+  function getMentionText(node: { attrs?: IWysiwygMentionNodeAttrs }) {
+    return getWysiwygMentionStoredText(node.attrs ?? {}, getWysiwygStore().mentions.value ?? [])
+  }
 
   return Node.create({
     name: 'mention',
@@ -81,6 +171,19 @@ export function wysiwygMentionNode(payload: {
           },
         },
 
+        // Stored text (for mention types with a `text` config)
+        source: {
+          default: null,
+          parseHTML: element => {
+            return element.getAttribute('data-source')
+          },
+          renderHTML: attributes => {
+            return {
+              ...(attributes.source && { 'data-source': attributes.source }),
+            }
+          },
+        },
+
         // Mention type
         mentionType: {
           default: null,
@@ -114,8 +217,18 @@ export function wysiwygMentionNode(payload: {
       ]
     },
 
+    renderText({ node }) {
+      return getMentionText(node) ?? ''
+    },
+
     // Markdown serialization - renders mention as HTML span that can be parsed back
     renderMarkdown(node, helpers) {
+      const text = getMentionText(node)
+
+      if (text !== undefined) {
+        return text
+      }
+
       const id = node.attrs?.id ?? ''
       const label = node.attrs?.label ?? id
       const mentionType = node.attrs?.mentionType ?? ''
@@ -144,6 +257,7 @@ export function wysiwygMentionNode(payload: {
                   id: attrs.id,
                   label: attrs.label,
                   mentionType: attrs.mentionType,
+                  source: attrs.source,
                 },
               })
               .run()
@@ -176,10 +290,48 @@ export function wysiwygMentionNode(payload: {
                   id: attrs.id,
                   label: attrs.label,
                   mentionType: attrs.mentionType,
+                  source: attrs.source,
                 },
               },
             )
             .run()
+        },
+
+        dismissPreMention: () => ({ tr, dispatch }: { tr: Transaction, dispatch?: (tr: Transaction) => void }) => {
+          const { preMentionId, mentionActive } = getWysiwygStore()
+          const mentionId = preMentionId.value
+
+          mentionActive.value = undefined
+          preMentionId.value = undefined
+
+          if (!mentionId) {
+            return false
+          }
+
+          let target: { pos: number, node: ProseMirrorNode } | undefined
+
+          tr.doc.descendants((node, pos) => {
+            if (node.type.name === 'pre-mention-span' && node.attrs.id === mentionId) {
+              target = { pos, node }
+
+              return false
+            }
+          })
+
+          if (!target) {
+            return false
+          }
+
+          if (dispatch) {
+            const { pos, node } = target
+            const text = node.textContent
+
+            text
+              ? tr.replaceWith(pos, pos + node.nodeSize, tr.doc.type.schema.text(text))
+              : tr.delete(pos, pos + node.nodeSize)
+          }
+
+          return true
         },
 
         replacePreMentionWithText: (text: string) => ({ chain, state }: { chain: () => ChainedCommands, state: EditorState }) => {
@@ -214,6 +366,19 @@ export function wysiwygMentionNode(payload: {
             )
             .run()
         },
+      }
+    },
+
+    // Turn stored mention text of the initial content into mentions
+    onCreate() {
+      const tr = convertMentionText({
+        state: this.editor.state,
+        mentions: getWysiwygStore().mentions.value ?? [],
+      })
+
+      // Loading is not an edit: no history entry, no update event
+      if (tr) {
+        this.editor.view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
       }
     },
 
@@ -253,6 +418,27 @@ export function wysiwygMentionNode(payload: {
     // Handle key down
     addProseMirrorPlugins() {
       return [
+        // Turn typed, pasted or set mention text into mentions
+        new Plugin({
+          key: new PluginKey('mentionText'),
+          appendTransaction: (transactions, oldState, newState) => {
+            const isRelevant = transactions.some(tr => tr.docChanged && !tr.getMeta(MENTION_TEXT_META))
+
+            if (!isRelevant) {
+              return
+            }
+
+            const ranges = getChangedRanges(combineTransactionSteps(oldState.doc, [...transactions]))
+              .map(({ newRange }) => newRange)
+
+            return convertMentionText({
+              state: newState,
+              mentions: getWysiwygStore().mentions.value ?? [],
+              ranges,
+            })
+          },
+        }),
+
         new Plugin({
           key: new PluginKey('mention'),
           props: {
@@ -351,7 +537,26 @@ export function wysiwygMentionNode(payload: {
 
                   chain
                     .insertContent(`<span data-type="pre-mention" data-id="${uuid}">${matchedTrigger}</span>`)
-                    .setTextSelection(this.editor.state.selection.to + 2) // Idk...
+                    // Caret after the trigger, inside the pre-mention, so typing searches; found in the new document
+                    // because a trigger typed over a selection moves positions. Same transaction, or the
+                    // selection update would close the picker.
+                    .command(({ tr }) => {
+                      let preMentionEnd: number | undefined
+
+                      tr.doc.descendants((node, pos) => {
+                        if (node.type.name === 'pre-mention-span' && node.attrs.id === uuid) {
+                          preMentionEnd = pos + node.nodeSize - 1
+
+                          return false
+                        }
+                      })
+
+                      if (preMentionEnd !== undefined) {
+                        tr.setSelection(TextSelection.create(tr.doc, preMentionEnd))
+                      }
+
+                      return true
+                    })
                     .run()
                 })
 

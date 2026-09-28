@@ -36,7 +36,7 @@ function handleSelection(item: IItem) {
   }
 
   const { replace, onReplace } = mentionsConfig.value
-  const { char, appendChar, type, resolveFnc } = mentionActive.value
+  const { char, appendChar, type, resolveFnc, text } = mentionActive.value
 
   const displayText = char + (item.label ?? item.id) + (appendChar ?? '')
 
@@ -58,12 +58,14 @@ function handleSelection(item: IItem) {
       label: item.label ?? item.id,
       mentionType: type,
       displayText,
+      source: text?.serialize({ id: item.id, label: item.label ?? item.id }),
     })
   }
 }
 
 // Floating UI
-const middleware = ref([offset(4), flip({ fallbackPlacements: ['bottom'] }), shift()])
+// Opens above the caret when there is no room below (e.g. an editor at the bottom of the window)
+const middleware = ref([offset(4), flip({ fallbackPlacements: ['top-start', 'bottom'] }), shift()])
 
 const virtualEl = computed(() => {
   return { getBoundingClientRect: mentionRect.value! }
@@ -77,35 +79,40 @@ const { floatingStyles, placement } = useFloating(
 </script>
 
 <template>
-  <div
-    v-if="mentionActive"
-    ref="mentionEl"
-    :style="{ ...floatingStyles, width: '320px', maxWidth: '320px' }"
-    :placement
-    class="mention-items"
-  >
-    <List
-      ref="mentionListEl"
-      v-model:search="mentionSearch"
-      no-autofocus
-      :search-config="{ enabled: true, hidden: true, focusFirstOnSearch: 'always' }"
-      :selection-config="{ enabled: true }"
-      :load-data="mentionActive?.loadData"
-      :scroller-config="{ rowHeight: 32 }"
-      v-bind="mentionActive.listProps"
-      @select:item="handleSelection"
+  <!-- In `body`, so later siblings of the editor's container cannot paint over it;
+       `mousedown.prevent` keeps the focus in the editor while picking -->
+  <Teleport to="body">
+    <div
+      v-if="mentionActive"
+      ref="mentionEl"
+      :style="{ ...floatingStyles, width: '320px', maxWidth: '320px' }"
+      :placement
+      class="mention-items"
+      @mousedown.prevent
     >
-      <template
-        v-if="MentionItemComponent"
-        #option="{ item }"
+      <List
+        ref="mentionListEl"
+        v-model:search="mentionSearch"
+        no-autofocus
+        :search-config="{ enabled: true, hidden: true, focusFirstOnSearch: 'always' }"
+        :selection-config="{ enabled: true }"
+        :load-data="mentionActive?.loadData"
+        :scroller-config="{ rowHeight: 32 }"
+        v-bind="mentionActive.listProps"
+        @select:item="handleSelection"
       >
-        <Component
-          :is="MentionItemComponent"
-          v-bind="item"
-        />
-      </template>
-    </List>
-  </div>
+        <template
+          v-if="MentionItemComponent"
+          #option="{ item }"
+        >
+          <Component
+            :is="MentionItemComponent"
+            v-bind="item"
+          />
+        </template>
+      </List>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped lang="scss">

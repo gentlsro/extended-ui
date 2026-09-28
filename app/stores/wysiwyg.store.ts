@@ -121,10 +121,11 @@ function createStore(injectionKey?: string) {
         model,
         getWysiwygStore: () => returnedData,
         onSubmit: () => emits.value.submit({ content: model.value }),
+        onBlur: () => emits.value.blur(),
       } as IUseWysiwygPayload
     })
 
-    const { editor } = useWysiwyg(wysiwygPayload.value)
+    const { editor, commit } = useWysiwyg(wysiwygPayload.value)
 
     watch(readonly, newVal => {
       if (editor.value) {
@@ -135,6 +136,7 @@ function createStore(injectionKey?: string) {
     // Emits
     const emits = ref<IWysiwygEmitsFncs>({
       submit: _ => {},
+      blur: () => {},
     })
 
     const returnedData = {
@@ -164,6 +166,7 @@ function createStore(injectionKey?: string) {
 
       // Editor
       editor,
+      commit,
 
       // Emits
       emits,

@@ -1,5 +1,6 @@
 import type { AllowedComponentProps, CSSProperties } from 'vue'
 import type { Extension } from '@tiptap/vue-3'
+import type { FocusPosition } from '@tiptap/core'
 import type { ImageOptions } from '@tiptap/extension-image'
 import type { PlaceholderOptions } from '@tiptap/extension-placeholder'
 
@@ -13,7 +14,6 @@ import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
 // Constants
 import type { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
-import type { FileHandlerOptions } from '@tiptap/extension-file-handler'
 
 export type IWysiwygProps = {
   /**
@@ -28,8 +28,35 @@ export type IWysiwygProps = {
 
   /**
    * The content type of the editor
+   *
+   * `text` stores plain text: newlines for line breaks and mentions in their `text` form
    */
-  contentType?: 'markdown' | 'json' | 'html'
+  contentType?: 'markdown' | 'json' | 'html' | 'text'
+
+  /**
+   * The editing features
+   *
+   * - `full` - rich text with blocks, lists, marks, ...
+   * - `inline` - one paragraph of plain text with line breaks and mentions
+   *
+   * @default 'full'
+   */
+  preset?: 'full' | 'inline'
+
+  /**
+   * Update the model on blur instead of on every change
+   */
+  emitOnBlur?: boolean
+
+  /**
+   * Prevent line breaks (`inline` preset only)
+   */
+  singleLine?: boolean
+
+  /**
+   * Focus the editor when it is created
+   */
+  autofocus?: FocusPosition
 
   /**
    * Additional extensions to be added to the editor

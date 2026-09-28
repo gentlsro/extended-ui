@@ -43,6 +43,30 @@ export type IWysiwygMention = {
   }) => string
 
   /**
+   * Plain-text form of the mention
+   *
+   * When set, the mention is stored as text (e.g. `{{ user.value.name }}`) instead of a `<span>`,
+   * and text matching `pattern` becomes a mention when it is loaded, typed or pasted.
+   * Parsed mentions keep their original text, so an unedited value is saved unchanged.
+   */
+  text?: {
+    /**
+     * Matches the stored form of the mention
+     */
+    pattern: RegExp
+
+    /**
+     * Maps a match to the mention; return `undefined` to keep the match as plain text
+     */
+    parse: (match: RegExpExecArray) => { id: string | number, label?: string } | undefined
+
+    /**
+     * The stored form of a mention inserted from the picker
+     */
+    serialize: (payload: { id: string | number, label: string }) => string
+  }
+
+  /**
    * The components to use for rendering the item in the list
    */
   render?: {
