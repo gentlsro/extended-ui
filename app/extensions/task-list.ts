@@ -1,4 +1,4 @@
-import { findParentNode, mergeAttributes, parseIndentedBlocks } from '@tiptap/core'
+import { findParentNode, mergeAttributes } from '@tiptap/core'
 import type { MarkdownLexerConfiguration, MarkdownToken } from '@tiptap/core'
 import { TaskList } from '@tiptap/extension-list'
 import type { TaskListOptions } from '@tiptap/extension-list'
@@ -8,45 +8,117 @@ import type { TaskListOptions } from '@tiptap/extension-list'
  */
 const TASK_ITEM_MARKDOWN_REGEX = /^(\s*)([-+*]|\d+[.)])\s+\[([ x])\]\s(.*)$/i
 
+/**
+ * Lines that start a block of their own: a list item, heading, quote, code fence, HTML block or rule
+ */
+const BLOCK_START_MARKDOWN_REGEX = /^\s*(?:(?:[-+*]|\d+[.)])(?:\s|$)|#{1,6}(?:\s|$)|>|```|~~~|<|(?:[-*_][ \t]*){3,}$)/
+
+/**
+ * Nested content is indented by this much past its item
+ */
+const NESTED_INDENT_SIZE = 2
+
 type ITaskListToken = MarkdownToken & { numeric: boolean }
 
-function tokenizeTaskList(src: string, lexer: MarkdownLexerConfiguration): ITaskListToken | undefined {
-  const result = parseIndentedBlocks(
-    src,
-    {
-      itemPattern: TASK_ITEM_MARKDOWN_REGEX,
-      extractItemData: match => ({
-        indentLevel: match[1]!.length,
-        mainContent: match[4]!.trimStart(),
-        checked: match[3]!.toLowerCase() === 'x',
-        numeric: /\d/.test(match[2]!),
-      }),
-      createToken: (data, nestedTokens) => ({
-        type: 'taskItem',
-        raw: '',
-        mainContent: data.mainContent,
-        indentLevel: data.indentLevel,
-        checked: data.checked,
-        numeric: data.numeric,
-        text: data.mainContent,
-        tokens: lexer.inlineTokens(data.mainContent),
-        nestedTokens,
-      }),
-      customNestedParser: content => {
-        const nestedList = tokenizeTaskList(content, lexer)
+function getIndent(line: string) {
+  return line.match(/^\s*/)![0].length
+}
 
-        if (!nestedList) {
-          return lexer.blockTokens(content)
+/**
+ * Splits task items off the start of `src`. Lines right after an item that do not start a block continue
+ * its text, as `Shift + Enter` writes them (`text  ` + newline + the rest at column 0). Lines indented
+ * past the item, and blank lines followed by such lines, are its nested content.
+ */
+function parseTaskItems(src: string, lexer: MarkdownLexerConfiguration) {
+  const lines = src.split('\n')
+  const items: MarkdownToken[] = []
+  let raw = ''
+  let index = 0
+
+  function consume() {
+    raw += `${lines[index]}\n`
+    index++
+  }
+
+  while (index < lines.length) {
+    const match = lines[index]!.match(TASK_ITEM_MARKDOWN_REGEX)
+
+    if (!match) {
+      if (items.length) {
+        break
+      }
+
+      if (lines[index]!.trim()) {
+        return undefined
+      }
+
+      consume()
+      continue
+    }
+
+    const indentLevel = match[1]!.length
+    const contentLines = [match[4]!.trimStart()]
+
+    consume()
+
+    while (index < lines.length && lines[index]!.trim() && !BLOCK_START_MARKDOWN_REGEX.test(lines[index]!)) {
+      contentLines.push(lines[index]!.trimStart())
+      consume()
+    }
+
+    const nestedLines: string[] = []
+
+    while (index < lines.length) {
+      const line = lines[index]!
+
+      if (!line.trim()) {
+        const nextLine = lines.slice(index + 1).find(next => next.trim())
+
+        if (!nextLine || getIndent(nextLine) <= indentLevel) {
+          break
         }
+      } else if (getIndent(line) <= indentLevel) {
+        break
+      }
 
-        // Only checkbox items are consumed, keep the rest (plain bullets, ...) as siblings
-        const remainder = content.slice(nestedList.raw!.length)
+      nestedLines.push(line.slice(indentLevel + NESTED_INDENT_SIZE))
+      consume()
+    }
 
-        return remainder.trim() ? [nestedList, ...lexer.blockTokens(remainder)] : [nestedList]
-      },
-    },
-    lexer,
-  )
+    const mainContent = contentLines.join('\n')
+    const nestedContent = nestedLines.join('\n')
+
+    items.push({
+      type: 'taskItem',
+      raw: '',
+      mainContent,
+      indentLevel,
+      checked: match[3]!.toLowerCase() === 'x',
+      numeric: /\d/.test(match[2]!),
+      text: mainContent,
+      tokens: lexer.inlineTokens(mainContent),
+      nestedTokens: nestedContent.trim() ? parseNestedContent(nestedContent, lexer) : undefined,
+    })
+  }
+
+  return items.length ? { items, raw } : undefined
+}
+
+function parseNestedContent(content: string, lexer: MarkdownLexerConfiguration) {
+  const nestedList = tokenizeTaskList(content, lexer)
+
+  if (!nestedList) {
+    return lexer.blockTokens(content)
+  }
+
+  // Only checkbox items are consumed, keep the rest (plain bullets, ...) as siblings
+  const remainder = content.slice(nestedList.raw!.length)
+
+  return remainder.trim() ? [nestedList, ...lexer.blockTokens(remainder)] : [nestedList]
+}
+
+function tokenizeTaskList(src: string, lexer: MarkdownLexerConfiguration): ITaskListToken | undefined {
+  const result = parseTaskItems(src, lexer)
 
   if (!result) {
     return undefined
