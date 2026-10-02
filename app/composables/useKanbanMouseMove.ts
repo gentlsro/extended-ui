@@ -10,9 +10,11 @@ export function useKanbanMouseMove() {
   function handleMouseDown(ev: MouseEvent) {
     lastX = ev.clientX
 
+    // Items in a column start their own drag. They are matched as `dnd-item` in a
+    // column, whatever their `itemClass`; the columns are `dnd-item`s of the board
     const elements = document.elementsFromPoint(ev.clientX, ev.clientY)
     const isClickInContainer = elements.some(el => el.classList.contains('kanban-container'))
-      && !elements.some(el => el.classList.contains('kanban-item') || (el.classList.contains('handle')))
+      && !elements.some(el => el.matches('.kanban-item, .direction--vertical .dnd-item, .handle'))
 
     if (!isClickInContainer) {
       return
