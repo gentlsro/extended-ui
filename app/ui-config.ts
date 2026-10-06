@@ -18,6 +18,7 @@ export default extendUIConfig({
       positionKey: 'position',
       positionGap: 1000,
       columnConfiguration: {
+        animationMaxItems: 100,
         sortableOptions: {
           animation: 150,
           swapThreshold: 0.75,

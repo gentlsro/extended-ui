@@ -47,6 +47,17 @@ watch(isDisabled, isDisabled => {
   sortable.value?.option('disabled', isDisabled)
 })
 
+// Long lists drop the animation, see `animationMaxItems`
+const animation = computed(() => {
+  const isLong = !isNil(props.animationMaxItems) && items.value.length > props.animationMaxItems
+
+  return isLong ? 0 : props.sortableOptions.animation
+})
+
+watch([sortable, animation], ([sortable, animation]) => {
+  sortable?.option('animation', animation ?? 0)
+})
+
 onMounted(() => {
   const _el = unrefElement(el.value) as HTMLElement
 

@@ -8,6 +8,12 @@ export type IKanbanContainerProps = {
   direction: 'horizontal' | 'vertical'
 
   /**
+   * Sortable animation is turned off while the container holds more items than this. Each animation measures
+   * every item of the container, which freezes long lists
+   */
+  animationMaxItems?: number
+
+  /**
    * Whether the container is disabled for interactions
    */
   disabled?: boolean

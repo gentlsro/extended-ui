@@ -20,6 +20,9 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
   const items = useVModel(props, 'items')
   const draggedItem = ref<IItem>()
 
+  // Scroll containers on the page with the ancestors that clip them, collected when a drag starts
+  let scrollers: Array<{ el: Element, clippers: Element[] }> = []
+
   const { resume, pause } = useRafFn(scrollContainers, { immediate: false })
 
   /**
@@ -34,6 +37,8 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
     // Start containers scrolling
     lastX = x.value
     lastY = y.value
+    scrollers = [...document.getElementsByClassName(props.scrollSelector ?? 'kanban-container')]
+      .map(el => ({ el, clippers: getClippingAncestors(el) }))
 
     resume()
   }
@@ -43,6 +48,7 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
    */
   async function onEnd(ev: SortableEvent) {
     pause()
+    scrollers = []
 
     // We are using the `CancelSortPlugin` which may modify the dragEnd event,
     // for that case, we make sure to ignore the first event
@@ -99,8 +105,7 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
    */
   function scrollContainers() {
     const THRESHOLD = 120
-    const elements = document.elementsFromPoint(x.value, y.value)
-    const containers = elements.filter(el => el.classList.contains(props.scrollSelector ?? 'kanban-container'))
+    const containers = getContainersAtPointer()
 
     // Track horizontal direction movement
     if (x.value > lastX) {
@@ -169,6 +174,41 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
 
     lastX = x.value
     lastY = y.value
+  }
+
+  /**
+   * Ancestors whose overflow can hide part of the element
+   */
+  function getClippingAncestors(el: Element) {
+    const clippers: Element[] = []
+
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(parent)
+
+      if (overflowX !== 'visible' || overflowY !== 'visible') {
+        clippers.push(parent)
+      }
+    }
+
+    return clippers
+  }
+
+  function isPointerInside(el: Element) {
+    const rect = el.getBoundingClientRect()
+
+    return x.value >= rect.left && x.value <= rect.right
+      && y.value >= rect.top && y.value <= rect.bottom
+  }
+
+  /**
+   * The scroll containers whose visible part is under the pointer. Compares
+   * rectangles because `document.elementsFromPoint` hit-tests the whole page,
+   * which is slow every frame on large boards
+   */
+  function getContainersAtPointer() {
+    return scrollers
+      .filter(({ el, clippers }) => isPointerInside(el) && clippers.every(isPointerInside))
+      .map(({ el }) => el)
   }
 
   /**

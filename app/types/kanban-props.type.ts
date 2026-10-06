@@ -82,7 +82,7 @@ export type IKanbanProps = {
   /**
    * Configuration for the kanban column content
    */
-  columnConfiguration?: Pick<IKanbanContainerProps, 'sortableOptions' | 'ui'>
+  columnConfiguration?: Pick<IKanbanContainerProps, 'sortableOptions' | 'ui' | 'animationMaxItems'>
 
   /**
    * Selected items on the Kanban

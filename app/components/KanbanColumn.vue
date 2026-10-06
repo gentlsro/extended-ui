@@ -46,6 +46,11 @@ const items = computed(() => {
     })
 })
 
+// Defined once: a new function on every render would re-render each item of the column
+function isItemSelected(item: IItem) {
+  return !!selectionByKey.value[get(item, itemKey.value)]
+}
+
 const sortableOptions = computed(() => {
   return {
     ...props.columnConfiguration?.sortableOptions,
@@ -194,7 +199,8 @@ defineExpose({
           :items
           :item-key
           :disabled="isDisabled"
-          :item-selected="item => !!selectionByKey[get(item, itemKey)]"
+          :item-selected="isItemSelected"
+          :animation-max-items="columnConfiguration?.animationMaxItems"
           direction="vertical"
           scroll-selector="kanban-container"
           class="kanban__column-content"
