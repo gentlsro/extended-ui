@@ -93,6 +93,7 @@ const { handleMouseDown } = useKanbanMouseMove()
 <template>
   <HorizontalScroller
     ref="kanbanHorizontalEl"
+    no-wheel-scroll
     :ui="{ contentClass: ({ defaults }) => `${defaults.all} kanban-container direction--horizontal` }"
   >
     <KanbanContainer
