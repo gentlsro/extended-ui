@@ -113,9 +113,19 @@ async function mountProject() {
     monacoEditor.value = project.monaco.editor.create(el.value, {
       automaticLayout: true,
       fixedOverflowWidgets: true,
-      fontSize: 14,
+      fontFamily: '\'JetBrains Mono\', ui-monospace, \'SF Mono\', Menlo, Consolas, monospace',
+      fontSize: 13,
+      lineHeight: 20,
       lineNumbers: 'on',
-      minimap: { enabled: true },
+      lineNumbersMinChars: 3,
+      glyphMargin: false,
+      minimap: { enabled: false },
+      overviewRulerLanes: 0,
+      hideCursorInOverviewRuler: true,
+      renderLineHighlight: 'line',
+      guides: { bracketPairs: 'active', indentation: true },
+      scrollbar: { useShadows: false, verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+      padding: { top: 8, bottom: 8 },
       model: project.model,
       overflowWidgetsDomNode: overflowWidgetsEl,
       readOnly: props.readonly ?? false,
@@ -369,7 +379,7 @@ async function formatCode() {
 <template>
   <div
     ref="el"
-    class="monaco-editor"
+    class="monaco-editor group"
     tabindex="0"
     :class="{ 'is-loaded': isLoaded }"
     @focus="monacoEditor?.focus()"
@@ -380,7 +390,7 @@ async function formatCode() {
     />
 
     <Btn
-      class="absolute! top-0.5 right-36 z-10 border-1 border-ca backdrop-blur-sm"
+      class="absolute! top-1 right-4 z-10 border-1 border-ca bg-white/80 dark:bg-dark-950/80 backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
       icon="i-material-symbols:format-ink-highlighter-rounded"
       size="sm"
       :label="$t('monaco.format')"
@@ -391,7 +401,7 @@ async function formatCode() {
 
 <style scoped lang="scss">
 .monaco-editor {
-  @apply rounded-custom overflow-auto p-y-4;
+  @apply rounded-custom overflow-auto;
 
   &:not(.is-loaded) {
     @apply flex flex-center grow;
