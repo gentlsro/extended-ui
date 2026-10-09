@@ -123,6 +123,11 @@ defineExpose({
     @apply m-0;
   }
 
+  // A stored line break of a single-line editor, shown in the line
+  :deep(.wysiwyg-line-break) {
+    @apply text-caption p-x-0.5;
+  }
+
   // Mention node views are top-aligned by default; on a text line they belong on the baseline
   :deep(.wysiwyg-mention) {
     @apply align-baseline;

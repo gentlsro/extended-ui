@@ -5,7 +5,9 @@ import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 const props = defineProps(nodeViewProps)
-const { node } = props
+
+// Read from the props each time: ProseMirror reuses the view for an updated node (e.g. a paste over it)
+const node = computed(() => props.node)
 
 // Store
 const { editor, mentions, mentionClass, mentionStyle } = useWysiwygStore()
@@ -14,7 +16,7 @@ const { editor, mentions, mentionClass, mentionStyle } = useWysiwygStore()
 const isEditable = computed(() => editor.value?.isEditable)
 
 const mentionItem = computed(() => {
-  const mentionType = node.attrs.mentionType
+  const mentionType = node.value.attrs.mentionType
   const setup = mentions.value.find(s => s.type === mentionType)
 
   return setup
@@ -24,16 +26,16 @@ const label = computed(() => {
   const { resolveFnc } = mentionItem.value ?? {}
 
   const _label = (mentionItem.value?.char ?? '')
-    + (node.attrs.label ?? node.attrs.id)
+    + (node.value.attrs.label ?? node.value.attrs.id)
     + (mentionItem.value?.appendChar ?? '')
 
   if (mentionItem.value?.resolveFnc) {
     return resolveFnc?.({
-      id: node.attrs.id,
-      label: node.attrs.label,
+      id: node.value.attrs.id,
+      label: node.value.attrs.label,
       mention: mentionItem.value,
       resolvedLabel: _label,
-      type: node.attrs.mentionType,
+      type: node.value.attrs.mentionType,
     }) ?? _label
   }
 

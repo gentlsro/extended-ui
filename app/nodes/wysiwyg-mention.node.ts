@@ -442,6 +442,22 @@ export function wysiwygMentionNode(payload: {
         new Plugin({
           key: new PluginKey('mention'),
           props: {
+            // A click on a mention puts the caret beside it (the nearer side), like a click on a word; selecting it
+            // would make the next key replace it. Shift+Arrow, a drag or a double click still select it
+            handleClickOn: (view, _pos, node, nodePos, event, direct) => {
+              if (!direct || node.type.name !== this.name || event.shiftKey || event.detail > 1) {
+                return false
+              }
+
+              const rect = (view.nodeDOM(nodePos) as HTMLElement | null)?.getBoundingClientRect()
+              const isAfter = !rect || event.clientX > rect.left + rect.width / 2
+              const pos = isAfter ? nodePos + node.nodeSize : nodePos
+
+              view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)))
+
+              return true
+            },
+
             handleKeyDown: (view, event) => {
               const {
                 editor,
@@ -502,17 +518,17 @@ export function wysiwygMentionNode(payload: {
               }
 
               if (shouldOpenMentions && matchedMention) {
-                // Set virtual element
+                // Set virtual element: the caret's line, so a picker above it does not cover the text being typed
                 const rect = view.coordsAtPos(view.state.selection.from)
                 mentionRect.value = () => ({
-                  height: 0,
+                  height: rect.bottom - rect.top,
                   width: 0,
                   bottom: rect.bottom,
                   right: rect.right,
                   left: rect.left,
                   x: rect.left,
-                  top: rect.bottom,
-                  y: rect.bottom,
+                  top: rect.top,
+                  y: rect.top,
                 })
 
                 // Set active mention setup
@@ -573,6 +589,33 @@ export function wysiwygMentionNode(payload: {
                 'ArrowUp',
                 'Enter',
               ]
+
+              // Enter and Tab pick the highlighted row; with none highlighted (the rows were just rebuilt), the first
+              if (event.key === 'Enter' || event.key === 'Tab') {
+                const listStore = mentionListEl.value?.store()
+
+                if (listStore && !listStore.itemFocused.value) {
+                  listStore.itemFocusedIdx.value = listStore.listItems.value.findIndex(item => !('isGroup' in item))
+                }
+
+                // Tab with nothing to pick, or with a modifier (Shift+Tab goes back), does what it does without the
+                // picker (moves the focus, or e.g. indents a list item); the picker closes first, keeping what was typed
+                if (event.key === 'Tab') {
+                  const isPicking = !!listStore?.itemFocused.value
+                    && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
+
+                  if (!isPicking) {
+                    this.editor.commands.dismissPreMention()
+
+                    return false
+                  }
+
+                  event.preventDefault()
+                  listStore.handleSelect(listStore.itemFocused.value)
+
+                  return true
+                }
+              }
 
               if (PICKER_KEYS.includes(event.key)) {
                 mentionListEl.value?.handleKey(event, { force: true })

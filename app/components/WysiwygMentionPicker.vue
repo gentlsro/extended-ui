@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { VirtualElement } from '@floating-ui/dom'
 import {
+  autoUpdate,
   flip,
   offset,
   shift,
 } from '@floating-ui/dom'
 
 import { useFloating } from '@floating-ui/vue'
+import type { CSSProperties } from 'vue'
 
 // Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
@@ -65,17 +67,71 @@ function handleSelection(item: IItem) {
 
 // Floating UI
 // Opens above the caret when there is no room below (e.g. an editor at the bottom of the window)
-const middleware = ref([offset(4), flip({ fallbackPlacements: ['top-start', 'bottom'] }), shift()])
+const OFFSET = 4
+const middleware = ref([offset(OFFSET), flip({ fallbackPlacements: ['top-start', 'bottom'] }), shift()])
 
 const virtualEl = computed(() => {
   return { getBoundingClientRect: mentionRect.value! }
 })
 
-const { floatingStyles, placement } = useFloating(
+// Follows the picker's own size as its rows change, so a picker above the caret keeps its bottom edge there instead
+// of growing over the line being typed
+const { floatingStyles, placement, x } = useFloating(
   virtualEl,
   mentionEl,
-  { placement: 'bottom-start', middleware, strategy: 'fixed' },
+  { placement: 'bottom-start', middleware, strategy: 'fixed', whileElementsMounted: autoUpdate },
 )
+
+const { height: windowHeight } = useWindowSize()
+
+// Above the caret, pinned by its bottom edge: rows that come and go while typing grow and shrink the picker upwards
+// in the same frame, instead of a frame at the old position until it is measured again
+const pickerStyle = computed((): CSSProperties => {
+  const rect = mentionRect.value?.()
+
+  if (!rect || !placement.value.startsWith('top')) {
+    return floatingStyles.value
+  }
+
+  return {
+    position: 'fixed',
+    left: `${x.value}px`,
+    bottom: `${windowHeight.value - rect.top + OFFSET}px`,
+  }
+})
+
+// Typing
+// While typing, rows resize and move under a resting pointer: the hover highlight (rows set it on enter, the list
+// clears it on leave) waits until the pointer really moves; clicks and taps work throughout
+const isTyping = ref(false)
+
+function handleHoverWhileTyping(event: MouseEvent) {
+  if (isTyping.value) {
+    event.stopPropagation()
+  }
+}
+
+// Each search starts from the first row, not from whatever index the previous rows had
+watch(mentionSearch, () => {
+  const listStore = mentionListEl.value?.store()
+
+  if (listStore) {
+    listStore.itemFocusedIdx.value = -1
+  }
+
+  isTyping.value = true
+})
+
+// A list that reloads on search shows the loaded rows only, instead of first filtering the previous ones locally and
+// then swapping in the loaded ones
+const searchConfig = computed(() => {
+  return {
+    enabled: true,
+    hidden: true,
+    focusFirstOnSearch: 'always' as const,
+    syncWithLoad: !!mentionActive.value?.loadData?.onSearch,
+  }
+})
 </script>
 
 <template>
@@ -85,16 +141,19 @@ const { floatingStyles, placement } = useFloating(
     <div
       v-if="mentionActive"
       ref="mentionEl"
-      :style="{ ...floatingStyles, width: '320px', maxWidth: '320px' }"
+      :style="{ ...pickerStyle, width: '320px', maxWidth: '320px' }"
       :placement
       class="mention-items"
       @mousedown.prevent
+      @mousemove="isTyping = false"
+      @mouseenter.capture="handleHoverWhileTyping"
+      @mouseleave.capture="handleHoverWhileTyping"
     >
       <List
         ref="mentionListEl"
         v-model:search="mentionSearch"
         no-autofocus
-        :search-config="{ enabled: true, hidden: true, focusFirstOnSearch: 'always' }"
+        :search-config
         :selection-config="{ enabled: true }"
         :load-data="mentionActive?.loadData"
         :scroller-config="{ rowHeight: 32 }"
