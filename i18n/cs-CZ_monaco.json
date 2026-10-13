@@ -1,6 +1,7 @@
 {
   "monaco": {
     "formattingError": "Nesprávný formát",
-    "format": "Formátovat"
+    "format": "Formátovat",
+    "formatHint": "Formátovat dokument (Shift+Alt+F)"
   }
 }

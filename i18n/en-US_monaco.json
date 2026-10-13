@@ -1,6 +1,7 @@
 {
   "monaco": {
     "formattingError": "Formatting error",
-    "format": "Format"
+    "format": "Format",
+    "formatHint": "Format document (Shift+Alt+F)"
   }
 }

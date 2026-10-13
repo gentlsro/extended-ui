@@ -389,11 +389,14 @@ async function formatCode() {
       size="lg"
     />
 
+    <!-- Format: a small corner button, out of the way of the code; read-only text has nothing to format -->
     <Btn
-      class="absolute! top-1 right-4 z-10 border-1 border-ca bg-white/80 dark:bg-dark-950/80 backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+      v-if="!readonly"
+      class="monaco-editor__format"
       icon="i-material-symbols:format-ink-highlighter-rounded"
-      size="sm"
-      :label="$t('monaco.format')"
+      size="xs"
+      :aria-label="$t('monaco.format')"
+      :tooltip="{ label: $t('monaco.formatHint') }"
       @click="formatCode"
     />
   </div>
@@ -405,6 +408,11 @@ async function formatCode() {
 
   &:not(.is-loaded) {
     @apply flex flex-center grow;
+  }
+
+  &__format {
+    @apply absolute! bottom-2 right-4 z-10 rounded-custom border-1 border-ca bg-white/80 dark:bg-dark-950/80
+      backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100;
   }
 }
 </style>
