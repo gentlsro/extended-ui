@@ -364,7 +364,7 @@ function disposeEditor() {
 }
 
 function getExtension(language?: string) {
-  return ({ javascript: 'js', typescript: 'ts', json: 'json', jsonc: 'jsonc', yaml: 'yaml', css: 'css', html: 'html' } as Record<string, string>)[language ?? 'typescript'] ?? 'txt'
+  return ({ javascript: 'js', typescript: 'ts', json: 'json', jsonc: 'jsonc', yaml: 'yaml', css: 'css', html: 'html', sql: 'sql' } as Record<string, string>)[language ?? 'typescript'] ?? 'txt'
 }
 
 async function formatCode() {

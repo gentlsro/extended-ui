@@ -6,4 +6,5 @@ export const FILE_NAME_BY_LANGUAGE = {
   yaml: 'main.yaml',
   css: 'main.css',
   html: 'main.html',
+  sql: 'main.sql',
 } as const
