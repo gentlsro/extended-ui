@@ -67,5 +67,16 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "resetZoom": "Reset zoom"
+  },
+  "imageDraw": {
+    "revert": "Back to the original image",
+    "pen": "Pen",
+    "arrow": "Arrow",
+    "rectangle": "Rectangle",
+    "undo": "Undo",
+    "clear": "Clear the drawing",
+    "saveError": "This image cannot be saved with the drawing (its server does not allow it).",
+    "move": "Move and zoom",
+    "text": "Text"
   }
 }

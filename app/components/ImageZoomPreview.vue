@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Full-screen image preview with Swiper zoom (buttons, wheel, pinch, double-tap); shared by the Wysiwyg
- * image and DynamicGrid's image zoom. It carries Swiper, so load it lazily (`LazyImageZoomPreview`)
+ * image and DynamicGrid's image zoom. An `editable` image can also be drawn on, zoomed in or not: the hand tool
+ * pans and zooms, a drawing tool draws. It carries Swiper, so load it lazily (`LazyImageZoomPreview`)
  */
 import type { Swiper as SwiperInstance } from 'swiper'
 import { Zoom } from 'swiper/modules'
@@ -10,18 +11,46 @@ import { Swiper, SwiperSlide } from 'swiper/vue'
 import 'swiper/css'
 import 'swiper/css/zoom'
 
+// Functions
+import {
+  getWysiwygImageDrawingFontSize,
+  getWysiwygImageDrawingWidth,
+  loadWysiwygImageForDrawing,
+  renderWysiwygImageDrawing,
+  WYSIWYG_IMAGE_DRAWING_COLORS,
+  WYSIWYG_IMAGE_DRAWING_FONT,
+} from '../functions/wysiwyg-image-drawing'
+import type {
+  IImageZoomPreviewTool,
+  IWysiwygImageDrawingPoint,
+  IWysiwygImageDrawingShape,
+  IWysiwygImageDrawingTool,
+} from '../functions/wysiwyg-image-drawing'
+
 type IProps = {
   src: string
   alt?: string
+  /** Offers drawing on the image; the drawn image comes back through `save` */
+  editable?: boolean
 }
 
-defineProps<IProps>()
+const props = defineProps<IProps>()
+
+const emits = defineEmits<{
+  /** The drawn image as a PNG data URL */
+  (e: 'save', dataUrl: string): void
+}>()
 
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 const ZOOM_STEP = 0.5
 
 const isOpen = defineModel<boolean>({ default: false })
+
+/** The hand pans and zooms; a drawing tool draws */
+const tool = ref<IImageZoomPreviewTool>('move')
+const isDrawTool = computed(() => props.editable && tool.value !== 'move')
+
 const zoomScale = ref(MIN_ZOOM)
 const swiper = shallowRef<SwiperInstance>()
 
@@ -61,6 +90,10 @@ function resetZoom() {
 function handleHide() {
   resetZoom()
   swiper.value = undefined
+  tool.value = 'move'
+  typing.value = undefined
+  shapes.value = []
+  saveError.value = false
 }
 
 function handleZoomChange(_swiper: SwiperInstance, scale: number) {
@@ -79,6 +112,257 @@ function handleWheel(event: WheelEvent) {
   event.preventDefault()
   event.stopPropagation()
   handleWheelZoom(event.deltaY)
+}
+
+// The image fitted into the preview; the drawing lies exactly over it, so both zoom together
+const containerEl = useTemplateRef<HTMLElement>('containerEl')
+const { width: containerWidth, height: containerHeight } = useElementSize(containerEl)
+const naturalSize = shallowRef<{ width: number, height: number }>()
+
+const fittedStyle = computed(() => {
+  if (!naturalSize.value || !containerWidth.value || !containerHeight.value) {
+    return
+  }
+
+  const { width, height } = naturalSize.value
+  const ratio = Math.min(containerWidth.value / width, containerHeight.value / height, 1)
+
+  return { width: `${width * ratio}px`, height: `${height * ratio}px` }
+})
+
+function handleImageLoad(event: Event) {
+  const image = event.target as HTMLImageElement
+
+  naturalSize.value = { width: image.naturalWidth, height: image.naturalHeight }
+}
+
+// A new image (a saved drawing) starts a new drawing
+watch(() => props.src, () => {
+  shapes.value = []
+  naturalSize.value = undefined
+})
+
+// Tools
+const TOOLS: Array<{ id: IImageZoomPreviewTool, icon: string, labelKey: string }> = [
+  { id: 'move', icon: 'i-lucide:hand', labelKey: 'imageDraw.move' },
+  { id: 'pen', icon: 'i-lucide:pencil', labelKey: 'imageDraw.pen' },
+  { id: 'arrow', icon: 'i-lucide:move-up-right', labelKey: 'imageDraw.arrow' },
+  { id: 'rectangle', icon: 'i-lucide:square', labelKey: 'imageDraw.rectangle' },
+  { id: 'text', icon: 'i-lucide:type', labelKey: 'imageDraw.text' },
+]
+
+const color = ref<string>(WYSIWYG_IMAGE_DRAWING_COLORS[0])
+
+// Drawing: the strokes, in the image's own pixels, on a transparent canvas over the image
+const canvasEl = useTemplateRef<HTMLCanvasElement>('canvasEl')
+const shapes = shallowRef<IWysiwygImageDrawingShape[]>([])
+const saveError = ref(false)
+const isSaving = ref(false)
+let drawing: IWysiwygImageDrawingShape | undefined
+
+function render() {
+  const canvas = canvasEl.value
+  const ctx = canvas?.getContext('2d')
+
+  if (!canvas || !ctx) {
+    return
+  }
+
+  const pending = drawing ?? typingShape()
+
+  renderWysiwygImageDrawing({ ctx, shapes: pending ? [...shapes.value, pending] : shapes.value })
+}
+
+// The canvas has the image's own size
+watch(naturalSize, async size => {
+  await nextTick()
+
+  if (size && canvasEl.value) {
+    canvasEl.value.width = size.width
+    canvasEl.value.height = size.height
+    render()
+  }
+})
+
+/** The pointer in the image's own pixels; the canvas is shown fitted and zoomed */
+function toImagePoint(event: PointerEvent): IWysiwygImageDrawingPoint {
+  const canvas = canvasEl.value!
+  const rect = canvas.getBoundingClientRect()
+
+  return {
+    x: (event.clientX - rect.left) * canvas.width / rect.width,
+    y: (event.clientY - rect.top) * canvas.height / rect.height,
+  }
+}
+
+// A drawing tool keeps its presses from Swiper, so the image does not pan or zoom while drawing
+function handlePointerDown(event: PointerEvent) {
+  if (!isDrawTool.value || event.button !== 0 || !canvasEl.value?.width) {
+    return
+  }
+
+  event.stopPropagation()
+
+  if (tool.value === 'text') {
+    startText(event)
+
+    return
+  }
+
+  canvasEl.value.setPointerCapture(event.pointerId)
+  drawing = {
+    tool: tool.value as IWysiwygImageDrawingTool,
+    color: color.value,
+    width: getWysiwygImageDrawingWidth({ width: canvasEl.value.width, height: canvasEl.value.height }),
+    points: [toImagePoint(event)],
+  }
+  render()
+}
+
+function handlePointerMove(event: PointerEvent) {
+  if (!drawing) {
+    return
+  }
+
+  event.stopPropagation()
+
+  const point = toImagePoint(event)
+
+  // A pen keeps every sample; an arrow or a rectangle only where it ends
+  drawing.points = drawing.tool === 'pen' ? [...drawing.points, point] : [drawing.points[0]!, point]
+  requestAnimationFrame(render)
+}
+
+function handlePointerUp(event: PointerEvent) {
+  if (!drawing) {
+    return
+  }
+
+  event.stopPropagation()
+  shapes.value = [...shapes.value, drawing]
+  drawing = undefined
+  render()
+}
+
+// Text: typed in an invisible field where the image was clicked (only its caret shows), drawn on the canvas as it is
+// typed, so it looks the same before and after it is placed
+const textInputEl = useTemplateRef<HTMLInputElement>('textInputEl')
+const typing = ref<{ point: IWysiwygImageDrawingPoint, value: string, color: string, width: number }>()
+
+const typingStyle = computed(() => {
+  const canvas = canvasEl.value
+
+  if (!typing.value || !canvas?.width) {
+    return
+  }
+
+  // In the fitted image's pixels; the zoom scales it like the rest
+  const ratio = canvas.offsetWidth / canvas.width
+
+  return {
+    left: `${typing.value.point.x * ratio}px`,
+    top: `${typing.value.point.y * ratio}px`,
+    caretColor: typing.value.color,
+    font: WYSIWYG_IMAGE_DRAWING_FONT.replace('{size}', String(getWysiwygImageDrawingFontSize(typing.value.width) * ratio)),
+  }
+})
+
+async function startText(event: PointerEvent) {
+  // Keeps the focus from moving to the page once the field is focused
+  event.preventDefault()
+  commitText()
+
+  typing.value = {
+    point: toImagePoint(event),
+    value: '',
+    color: color.value,
+    width: getWysiwygImageDrawingWidth({ width: canvasEl.value!.width, height: canvasEl.value!.height }),
+  }
+
+  await nextTick()
+  textInputEl.value?.focus()
+}
+
+function typingShape(): IWysiwygImageDrawingShape | undefined {
+  const text = typing.value?.value.trim()
+
+  if (!typing.value || !text) {
+    return
+  }
+
+  return { tool: 'text', color: typing.value.color, width: typing.value.width, points: [typing.value.point], text }
+}
+
+watch(() => typing.value?.value, () => requestAnimationFrame(render))
+
+function commitText() {
+  const shape = typingShape()
+
+  if (shape) {
+    shapes.value = [...shapes.value, shape]
+  }
+
+  typing.value = undefined
+  render()
+}
+
+function handleTextKeydown(event: KeyboardEvent) {
+  // Escape drops the text, and nothing behind the preview hears it
+  if (event.key === 'Escape') {
+    event.stopPropagation()
+    typing.value = undefined
+    render()
+  } else if (event.key === 'Enter') {
+    event.preventDefault()
+    commitText()
+  }
+}
+
+// Another tool or colour ends the text being typed
+watch(tool, commitText)
+
+function undo() {
+  shapes.value = shapes.value.slice(0, -1)
+  render()
+}
+
+function clear() {
+  shapes.value = []
+  render()
+}
+
+// Ctrl/Cmd+Z undoes the last shape, not the text behind the preview
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (!isOpen.value || !shapes.value.length || typing.value || event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey) {
+    return
+  }
+
+  event.preventDefault()
+  event.stopPropagation()
+  undo()
+}, { capture: true })
+
+/** The image with the drawing on top, at the image's own size */
+async function save() {
+  commitText()
+  isSaving.value = true
+  saveError.value = false
+
+  try {
+    const image = await loadWysiwygImageForDrawing(props.src)
+    const canvas = document.createElement('canvas')
+
+    canvas.width = image.naturalWidth
+    canvas.height = image.naturalHeight
+    renderWysiwygImageDrawing({ ctx: canvas.getContext('2d')!, image, shapes: shapes.value })
+    emits('save', canvas.toDataURL('image/png'))
+    clear()
+  } catch {
+    // A remote image without CORS cannot be exported; the drawing stays
+    saveError.value = true
+  } finally {
+    isSaving.value = false
+  }
 }
 </script>
 
@@ -114,16 +398,58 @@ function handleWheel(event: WheelEvent) {
         @zoom-change="handleZoomChange"
       >
         <SwiperSlide>
-          <div class="swiper-zoom-container">
-            <img
-              :src
-              :alt
-              class="image-preview__image"
-              draggable="false"
+          <div
+            ref="containerEl"
+            class="swiper-zoom-container"
+          >
+            <!-- Zoomed as one: the image and the drawing over it -->
+            <div
+              class="image-preview__target swiper-zoom-target"
+              :style="fittedStyle"
             >
+              <img
+                :src
+                :alt
+                class="image-preview__image"
+                draggable="false"
+                @load="handleImageLoad"
+              >
+
+              <canvas
+                v-if="editable"
+                ref="canvasEl"
+                class="image-preview__canvas"
+                :class="{ 'is-drawing swiper-no-swiping': isDrawTool, 'is-text': tool === 'text' }"
+                data-testid="image-drawing-canvas"
+                @pointerdown="handlePointerDown"
+                @pointermove="handlePointerMove"
+                @pointerup="handlePointerUp"
+                @pointercancel="handlePointerUp"
+              />
+
+              <input
+                v-if="typing"
+                ref="textInputEl"
+                v-model="typing.value"
+                class="image-preview__text swiper-no-swiping"
+                :style="typingStyle"
+                :size="Math.max(typing.value.length, 1)"
+                data-testid="image-drawing-text"
+                @pointerdown.stop
+                @keydown="handleTextKeydown"
+                @blur="commitText"
+              >
+            </div>
           </div>
         </SwiperSlide>
       </Swiper>
+
+      <span
+        v-if="saveError"
+        class="image-preview__error"
+      >
+        {{ $t('imageDraw.saveError') }}
+      </span>
 
       <div
         class="image-preview__controls"
@@ -134,6 +460,7 @@ function handleWheel(event: WheelEvent) {
           icon="i-mingcute:zoom-out-line"
           size="sm"
           round
+          color="white"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.zoomOut')"
           :tooltip="{ label: $t('imageZoom.zoomOut') }"
@@ -144,6 +471,7 @@ function handleWheel(event: WheelEvent) {
           icon="i-bx:reset"
           size="sm"
           round
+          color="white"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.resetZoom')"
           :tooltip="{ label: $t('imageZoom.resetZoom') }"
@@ -154,11 +482,84 @@ function handleWheel(event: WheelEvent) {
           icon="i-mingcute:zoom-in-line"
           size="sm"
           round
+          color="white"
           :disabled="!canZoomIn"
           :aria-label="$t('imageZoom.zoomIn')"
           :tooltip="{ label: $t('imageZoom.zoomIn') }"
           @click="zoomIn"
         />
+
+        <!-- Drawing -->
+        <template v-if="editable">
+          <span class="image-preview__separator" />
+
+          <Btn
+            v-for="item in TOOLS"
+            :key="item.id"
+            size="sm"
+            round
+            color="white"
+            :icon="item.icon"
+            :class="{ 'is-active': tool === item.id }"
+            :tooltip="{ label: $t(item.labelKey) }"
+            :aria-label="$t(item.labelKey)"
+            :data-testid="`image-drawing-tool-${item.id}`"
+            @click="tool = item.id"
+          />
+
+          <template v-if="isDrawTool">
+            <span class="image-preview__separator" />
+
+            <button
+              v-for="(item, idx) in WYSIWYG_IMAGE_DRAWING_COLORS"
+              :key="item"
+              type="button"
+              class="image-preview__color"
+              :class="{ 'is-active': color === item }"
+              :style="{ backgroundColor: item }"
+              :aria-label="item"
+              :data-testid="`image-drawing-color-${idx}`"
+              @click="color = item"
+            />
+          </template>
+
+          <template v-if="shapes.length">
+            <span class="image-preview__separator" />
+
+            <Btn
+              size="sm"
+              round
+              color="white"
+              icon="i-lucide:undo-2"
+              :tooltip="{ label: $t('imageDraw.undo') }"
+              :aria-label="$t('imageDraw.undo')"
+              data-testid="image-drawing-undo"
+              @click="undo"
+            />
+
+            <Btn
+              size="sm"
+              round
+              color="white"
+              icon="i-lucide:eraser"
+              :tooltip="{ label: $t('imageDraw.clear') }"
+              :aria-label="$t('imageDraw.clear')"
+              data-testid="image-drawing-clear"
+              @click="clear"
+            />
+
+            <Btn
+              size="sm"
+              no-uppercase
+              bg="primary"
+              color="white"
+              :label="$t('general.save')"
+              :loading="isSaving"
+              data-testid="image-drawing-save"
+              @click="save"
+            />
+          </template>
+        </template>
       </div>
     </div>
   </Dialog>
@@ -173,12 +574,58 @@ function handleWheel(event: WheelEvent) {
   @apply size-full;
 }
 
+// Sized to the fitted image once it has loaded; until then the image sizes it
+.image-preview__target {
+  @apply relative max-h-full max-w-full;
+}
+
 .image-preview__image {
-  @apply block max-h-full max-w-full object-contain select-none;
+  @apply block max-h-full max-w-full size-full object-contain select-none;
+}
+
+.image-preview__canvas {
+  @apply absolute inset-0 size-full pointer-events-none;
+
+  &.is-drawing {
+    @apply pointer-events-auto cursor-crosshair touch-none;
+  }
+
+  &.is-text {
+    @apply cursor-text;
+  }
+}
+
+// At the text's place, showing only its caret; the canvas shows the text
+.image-preview__text {
+  @apply absolute z-1 min-w-4 p-0 m-0 bg-transparent border-none outline-none leading-none;
+
+  color: transparent;
+}
+
+.image-preview__error {
+  @apply absolute z-2 bottom-20 left-1/2 -translate-x-1/2 p-x-3 p-y-1 rounded-custom
+    bg-dark/70 color-white/80 font-rem-13;
 }
 
 .image-preview__controls {
-  @apply absolute z-2 bottom-4 left-1/2 -translate-x-1/2
-    flex items-center gap-2 p-2 rounded-custom bg-dark/70;
+  @apply absolute z-2 bottom-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)]
+    flex flex-wrap items-center justify-center gap-2 p-2 rounded-custom bg-dark/70;
+
+  .is-active {
+    @apply bg-primary color-white;
+  }
+}
+
+.image-preview__separator {
+  @apply w-px h-5 bg-white/25;
+}
+
+// A light edge keeps the dark colour visible on the dark toolbar
+.image-preview__color {
+  @apply w-6 h-6 rounded-full cursor-pointer border-1 border-white/50;
+
+  &.is-active {
+    @apply outline-2 outline-solid outline-white outline-offset-2;
+  }
 }
 </style>

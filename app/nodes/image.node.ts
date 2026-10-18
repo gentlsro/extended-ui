@@ -68,6 +68,18 @@ export function wysiwygImageNode() {
             return { src: attributes.src }
           },
         },
+        // The image as it was before it was drawn on, to go back to
+        originalSrc: {
+          default: null,
+          parseHTML: element => element.getAttribute('data-original-src'),
+          renderHTML: attributes => {
+            if (!attributes.originalSrc) {
+              return {}
+            }
+
+            return { 'data-original-src': attributes.originalSrc }
+          },
+        },
         style: {
           default: null,
           parseHTML: element => element.getAttribute('style'),
@@ -106,6 +118,7 @@ export function wysiwygImageNode() {
       const style = node.attrs?.style ?? ''
       const float = node.attrs?.float ?? ''
       const objectFit = node.attrs?.objectFit ?? ''
+      const originalSrc = node.attrs?.originalSrc ?? ''
 
       // Build attributes string, only including non-empty values
       const attrs = [
@@ -117,6 +130,7 @@ export function wysiwygImageNode() {
         style ? `style="${style}"` : '',
         float ? `float="${float}"` : '',
         objectFit ? `data-object-fit="${objectFit}"` : '',
+        originalSrc ? `data-original-src="${originalSrc}"` : '',
       ].filter(Boolean).join(' ')
 
       // Render as inline HTML that parseHTML can recognize

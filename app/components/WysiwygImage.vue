@@ -87,9 +87,10 @@ const fileSrc = computed(() => {
   return undefined
 })
 
-// Zoom: the preview carries Swiper, so it is loaded the first time it is opened
+// Preview: zooming and drawing on the image; it carries Swiper, so it is loaded the first time it is opened
 const isPreviewOpen = ref(false)
 const isPreviewRequested = ref(false)
+const isEditable = computed(() => !!editor.value?.isEditable)
 
 function openPreview() {
   if (!fileSrc.value) {
@@ -98,6 +99,20 @@ function openPreview() {
 
   isPreviewRequested.value = true
   isPreviewOpen.value = true
+}
+
+// Drawing: the drawn image replaces the shown one, which is kept (the first one, across several drawings) to go back to
+const canRevertDrawing = computed(() => !!props.node.attrs.originalSrc)
+
+function handleDrawSave(dataUrl: string) {
+  props.updateAttributes({
+    src: dataUrl,
+    originalSrc: props.node.attrs.originalSrc ?? props.node.attrs.src,
+  })
+}
+
+function revertDrawing() {
+  props.updateAttributes({ src: props.node.attrs.originalSrc, originalSrc: null })
 }
 
 // Image options
@@ -197,7 +212,7 @@ function handleRemove() {
       :src="fileSrc"
       :style="[node.attrs.style, { objectFit }]"
       class="wysiwyg-image"
-      @dblclick.stop.prevent="openPreview"
+      @dblclick.stop.prevent="openPreview()"
     >
 
     <!-- Zoom -->
@@ -209,7 +224,7 @@ function handleRemove() {
       :aria-label="$t('imageZoom.open')"
       :tooltip="{ label: $t('imageZoom.open') }"
       @mousedown.stop.prevent
-      @click.stop.prevent="openPreview"
+      @click.stop.prevent="openPreview()"
     />
 
     <LazyImageZoomPreview
@@ -217,6 +232,8 @@ function handleRemove() {
       v-model="isPreviewOpen"
       :src="fileSrc ?? ''"
       :alt="node.attrs.alt"
+      :editable="isEditable"
+      @save="handleDrawSave"
     />
 
     <!-- Image options -->
@@ -250,6 +267,21 @@ function handleRemove() {
       />
 
       <Separator vertical />
+
+      <!-- Back to the image before it was drawn on -->
+      <template v-if="canRevertDrawing">
+        <Btn
+          size="xs"
+          icon="i-lucide:image-off"
+          :ripple="false"
+          :aria-label="$t('imageDraw.revert')"
+          :tooltip="{ label: $t('imageDraw.revert') }"
+          data-testid="wysiwyg-image-draw-revert"
+          @mousedown.stop.prevent="revertDrawing"
+        />
+
+        <Separator vertical />
+      </template>
 
       <Btn
         size="xs"

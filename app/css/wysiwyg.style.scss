@@ -120,19 +120,18 @@
     }
   }
 
+  // Numbered with the browser's own `list-item` counter, so a list keeps its `start` (and an item its `value`)
   ol {
-    counter-reset: item;
     list-style-type: none;
   }
 
   ol > li {
-    display: block;
+    display: list-item;
     position: relative;
   }
 
   ol > li::before {
-    content: counters(item, '.') '. ';
-    counter-increment: item;
+    content: counters(list-item, '.') '. ';
     position: absolute;
     right: calc(100% + 0.5em);
     text-align: right;

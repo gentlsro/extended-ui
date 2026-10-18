@@ -68,5 +68,16 @@
     "zoomIn": "Přiblížit",
     "zoomOut": "Oddálit",
     "resetZoom": "Resetovat zoom"
+  },
+  "imageDraw": {
+    "revert": "Zpět na původní obrázek",
+    "pen": "Pero",
+    "arrow": "Šipka",
+    "rectangle": "Obdélník",
+    "undo": "Zpět",
+    "clear": "Smazat kresbu",
+    "saveError": "Tento obrázek nelze uložit s kresbou (jeho server to nedovolí).",
+    "move": "Posouvat a přibližovat",
+    "text": "Text"
   }
 }
