@@ -21,10 +21,18 @@ export type IWysiwygMention = {
   listProps?: Partial<IListProps>
 
   /**
-   * The function to use for fetching the data
+   * The function to use for fetching the data; not used with `sections`
    *
    */
-  loadData: NonNullable<IListProps['loadData']>
+  loadData?: NonNullable<IListProps['loadData']>
+
+  /**
+   * Sections of a grouped picker: one trigger for several kinds of mentions (e.g. users, tasks, tags)
+   *
+   * The picker shows a rail of the sections, a few rows of each, and searches all of them at once; a section's
+   * mentions keep its own `type`, `render` and `resolveFnc`.
+   */
+  sections?: IWysiwygMentionSection[]
 
   /**
    * The type of the mention for semantic purposes
@@ -88,4 +96,35 @@ export type IWysiwygMention = {
       type: string
     }) => any)
   }
+}
+
+/** A row of a mention section */
+export type IWysiwygMentionSectionItem = {
+  id: string | number
+  label: string
+
+  /** Second line, e.g. where the item lives */
+  description?: string
+
+  /** Icon class shown before the label */
+  icon?: string
+
+  /** Anything the section's own row component needs */
+  [key: string]: unknown
+}
+
+export type IWysiwygMentionSection = Pick<IWysiwygMention, 'type' | 'render' | 'resolveFnc'> & {
+  /** Title of the section and of its rail button */
+  label: string
+
+  /** Icon class of the rail button */
+  icon: string
+
+  /** Last row of the overview when the section has more rows than it shows; defaults to the label */
+  moreLabel?: string
+
+  /**
+   * The rows matching the search; `limit` is how many the picker can show (one more tells it there are more)
+   */
+  loadData: (payload: { search: string, limit: number }) => Promise<IWysiwygMentionSectionItem[]>
 }

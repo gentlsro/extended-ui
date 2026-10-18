@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
+// Functions
+import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
+
 // Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
@@ -15,12 +18,8 @@ const { editor, mentions, mentionClass, mentionStyle } = useWysiwygStore()
 // Layout
 const isEditable = computed(() => editor.value?.isEditable)
 
-const mentionItem = computed(() => {
-  const mentionType = node.value.attrs.mentionType
-  const setup = mentions.value.find(s => s.type === mentionType)
-
-  return setup
-})
+// A mention of a picker's section renders as that section says
+const mentionItem = computed(() => findWysiwygMention(mentions.value ?? [], node.value.attrs.mentionType))
 
 const label = computed(() => {
   const { resolveFnc } = mentionItem.value ?? {}

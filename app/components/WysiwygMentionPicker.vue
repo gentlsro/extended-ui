@@ -13,6 +13,9 @@ import type { CSSProperties } from 'vue'
 // Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
+// Components
+import WysiwygMentionSections from './WysiwygMentionSections.vue'
+
 // Store
 const {
   editor,
@@ -25,6 +28,9 @@ const {
 
 // Layout
 const mentionEl = ref<HTMLElement>()
+
+const LIST_SIZE = { width: '320px', maxWidth: '320px' }
+const SECTIONS_SIZE = { width: '360px', maxWidth: 'calc(100vw - 16px)' }
 
 const MentionItemComponent = computed(() => {
   const { listItemComponent } = mentionActive.value?.render ?? {}
@@ -136,20 +142,26 @@ const searchConfig = computed(() => {
 
 <template>
   <!-- In `body`, so later siblings of the editor's container cannot paint over it;
-       `mousedown.prevent` keeps the focus in the editor while picking -->
+       `mousedown.prevent` keeps the focus in the editor while picking. `floating-element` marks it as UI on top, so a
+       drawer or dialog holding the editor does not take a click in it for one outside and close -->
   <Teleport to="body">
     <div
       v-if="mentionActive"
       ref="mentionEl"
-      :style="{ ...pickerStyle, width: '320px', maxWidth: '320px' }"
+      :style="{ ...pickerStyle, ...(mentionActive.sections ? SECTIONS_SIZE : LIST_SIZE) }"
       :placement
-      class="mention-items"
+      class="mention-items floating-element"
+      :class="{ 'has-sections': mentionActive.sections }"
       @mousedown.prevent
       @mousemove="isTyping = false"
       @mouseenter.capture="handleHoverWhileTyping"
       @mouseleave.capture="handleHoverWhileTyping"
     >
+      <!-- One trigger for several kinds of mentions -->
+      <WysiwygMentionSections v-if="mentionActive.sections" />
+
       <List
+        v-else
         ref="mentionListEl"
         v-model:search="mentionSearch"
         no-autofocus
@@ -178,5 +190,10 @@ const searchConfig = computed(() => {
 .mention-items {
   @apply flex gap-2 p-b-1 flex-col rounded-custom z-$zMax max-h-100
     overflow-auto border-1 border-ca min-w-40 bg-white dark:bg-dark-950;
+
+  // The sections lay out and scroll their own rows
+  &.has-sections {
+    @apply p-0 overflow-hidden;
+  }
 }
 </style>
