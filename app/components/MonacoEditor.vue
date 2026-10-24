@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { IMonacoAbbreviation } from '../types/monaco-abbreviation.type'
+import type { IMonacoMention } from '../types/monaco-mention.type'
 import type { IMonacoDiagnostic, IMonacoEditorEmits } from '../types/monaco-editor-emits.type'
 import type { IMonacoEditorProps } from '../types/monaco-editor-props.type'
 import type * as Monaco from 'monaco-editor'
@@ -20,6 +21,7 @@ const monacoEditor = shallowRef<Monaco.editor.IStandaloneCodeEditor>()
 const monacoEditorModel = shallowRef<Monaco.editor.ITextModel>()
 let releaseProject: (() => void) | undefined
 let abbreviationDisposable: Monaco.IDisposable | undefined
+let mentionDisposable: Monaco.IDisposable | undefined
 let markerDisposable: Monaco.IDisposable | undefined
 let contentDisposable: Monaco.IDisposable | undefined
 let focusDisposable: Monaco.IDisposable | undefined
@@ -59,10 +61,12 @@ watch(() => props.language, language => {
   if (language && monacoInstance.value && monacoEditorModel.value) {
     monacoInstance.value.editor.setModelLanguage(monacoEditorModel.value, language)
     registerAbbreviations(props.abbreviations ?? [])
+    registerMentions(props.mentions ?? [])
   }
 })
 
 watch(() => props.abbreviations, value => registerAbbreviations(value ?? []), { deep: true })
+watch(() => props.mentions, value => registerMentions(value ?? []))
 
 watch(modelValue, value => {
   const editorModel = monacoEditorModel.value
@@ -147,6 +151,7 @@ async function mountProject() {
   previousRelease?.()
 
   registerAbbreviations(props.abbreviations ?? [])
+  registerMentions(props.mentions ?? [])
   emitDiagnostics()
   isLoaded.value = true
 }
@@ -195,6 +200,15 @@ function registerEvents() {
     }
     if (!applyingValue && !props.emitOnBlur) {
       modelValue.value = editor.getValue()
+    }
+
+    // Typed mention characters open the suggestions explicitly: as a provider's `triggerCharacters` they are ignored
+    // while another provider's session is pending (e.g. JSON's after `"`, `:` or a space)
+    const isMentionTyped = !applyingValue
+      && event.changes.length === 1
+      && props.mentions?.some(mention => mention.char === event.changes[0]?.text)
+    if (isMentionTyped) {
+      editor.trigger('mention', 'editor.action.triggerSuggest', {})
     }
   })
   focusDisposable = editor.onDidFocusEditorWidget(() => emits('focus'))
@@ -318,6 +332,56 @@ function registerAbbreviations(abbreviations: IMonacoAbbreviation[]) {
   })
 }
 
+function registerMentions(mentions: IMonacoMention[]) {
+  mentionDisposable?.dispose()
+  const monaco = monacoInstance.value
+  const editorModel = monacoEditorModel.value
+  if (!monaco || !editorModel || mentions.length === 0) {
+    return
+  }
+
+  const uri = editorModel.uri.toString()
+  mentionDisposable = monaco.languages.registerCompletionItemProvider(editorModel.getLanguageId(), {
+    provideCompletionItems(model, position) {
+      if (model.uri.toString() !== uri) {
+        return { suggestions: [] }
+      }
+
+      const textBefore = model.getLineContent(position.lineNumber).slice(0, position.column - 1)
+
+      // The nearest character with nothing but a typed filter (no whitespace) between it and the cursor
+      const match = mentions
+        .map(mention => ({ mention, index: textBefore.lastIndexOf(mention.char) }))
+        .filter(({ index }) => index !== -1 && !/\s/.test(textBefore.slice(index + 1)))
+        .sort((a, b) => b.index - a.index)[0]
+
+      if (!match) {
+        return { suggestions: [] }
+      }
+
+      const { mention, index } = match
+      const range = {
+        startLineNumber: position.lineNumber,
+        startColumn: index + 1,
+        endLineNumber: position.lineNumber,
+        endColumn: position.column,
+      }
+
+      return {
+        suggestions: mention.getOptions().map((option, optionIndex) => ({
+          label: { label: option.label, description: option.detail },
+          filterText: `${mention.char}${option.label}`,
+          // Plain text: serialized options may hold `$` (e.g. `$t('key')`), which a snippet would read as a tab stop
+          insertText: mention.serialize(option),
+          kind: monaco.languages.CompletionItemKind.Reference,
+          sortText: String(optionIndex).padStart(6, '0'),
+          range,
+        })),
+      }
+    },
+  })
+}
+
 function emitDiagnostics() {
   const monaco = monacoInstance.value
   const editorModel = monacoEditorModel.value
@@ -352,6 +416,7 @@ function normalizeMarker(monaco: typeof Monaco, marker: Monaco.editor.IMarker): 
 function disposeEditor() {
   mountGeneration++
   abbreviationDisposable?.dispose()
+  mentionDisposable?.dispose()
   markerDisposable?.dispose()
   contentDisposable?.dispose()
   focusDisposable?.dispose()

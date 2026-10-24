@@ -1,6 +1,7 @@
 // Types
 import type { IMonacoAbbreviation } from './monaco-abbreviation.type'
 import type { IMonacoDeclaration } from './monaco-declaration.type'
+import type { IMonacoMention } from './monaco-mention.type'
 
 // Constants
 import type { FILE_NAME_BY_LANGUAGE } from '../constants/file-name-by-language.constant'
@@ -35,6 +36,11 @@ export type IMonacoEditorProps = {
    * Custom snippet abbreviations shown in the completion widget
    */
   abbreviations?: IMonacoAbbreviation[]
+
+  /**
+   * Completions opened by a character (for example `@`) that replace it with the serialized option
+   */
+  mentions?: IMonacoMention[]
 
   /**
    * Transform Tailwind/Uno color tokens in string literals to HEX when leaving a changed line
