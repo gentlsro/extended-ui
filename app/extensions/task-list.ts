@@ -9,9 +9,18 @@ import type { TaskListOptions } from '@tiptap/extension-list'
 const TASK_ITEM_MARKDOWN_REGEX = /^(\s*)([-+*]|\d+[.)])\s+\[([ x])\]\s(.*)$/i
 
 /**
+ * Block-level HTML that starts a block of its own (CommonMark HTML blocks 1–6), inline HTML such as
+ * a pasted `<img>` or a mention `<span>` continues the item's text instead
+ */
+const BLOCK_HTML_TAGS = 'address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|pre|script|search|section|style|summary|table|tbody|td|textarea|tfoot|th|thead|title|tr|track|ul'
+
+/**
  * Lines that start a block of their own: a list item, heading, quote, code fence, HTML block or rule
  */
-const BLOCK_START_MARKDOWN_REGEX = /^\s*(?:(?:[-+*]|\d+[.)])(?:\s|$)|#{1,6}(?:\s|$)|>|```|~~~|<|(?:[-*_][ \t]*){3,}$)/
+const BLOCK_START_MARKDOWN_REGEX = new RegExp(
+  `^\\s*(?:(?:[-+*]|\\d+[.)])(?:\\s|$)|#{1,6}(?:\\s|$)|>|\`\`\`|~~~|<(?:!|\\?|/?(?:${BLOCK_HTML_TAGS})(?:[\\s/>]|$))|(?:[-*_][ \\t]*){3,}$)`,
+  'i',
+)
 
 /**
  * Nested content is indented by this much past its item
