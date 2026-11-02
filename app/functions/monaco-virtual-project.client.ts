@@ -12,6 +12,8 @@ type IProjectEntry = {
 }
 
 const projects = new Map<string, IProjectEntry>()
+// Several source models may import the same workspace file. The file lives until the final project releases it.
+const declarationModels = new Map<string, { model: Monaco.editor.ITextModel, references: number }>()
 export async function acquireMonacoProject(options: {
   uri: string
   language: string
@@ -102,9 +104,17 @@ function updateMonacoProject(
     const uri = monaco.Uri.parse(`${project.model.uri.scheme}://${project.model.uri.authority}${basePath}/${fileName}`)
     currentUris.add(uri.toString())
     let declarationModel = project.declarationModels.get(uri.toString())
-      ?? monaco.editor.getModel(uri)
     if (!declarationModel) {
-      declarationModel = monaco.editor.createModel(content, 'typescript', uri)
+      let shared = declarationModels.get(uri.toString())
+      if (!shared) {
+        shared = {
+          model: monaco.editor.getModel(uri) ?? monaco.editor.createModel(content, 'typescript', uri),
+          references: 0,
+        }
+        declarationModels.set(uri.toString(), shared)
+      }
+      shared.references++
+      declarationModel = shared.model
     }
     if (declarationModel.getValue() !== content) {
       declarationModel.setValue(content)
@@ -112,9 +122,9 @@ function updateMonacoProject(
     project.declarationModels.set(uri.toString(), declarationModel)
   }
 
-  for (const [uri, declarationModel] of project.declarationModels) {
+  for (const [uri] of project.declarationModels) {
     if (!currentUris.has(uri)) {
-      declarationModel.dispose()
+      releaseDeclarationModel(uri)
       project.declarationModels.delete(uri)
     }
   }
@@ -184,8 +194,16 @@ function releaseMonacoProject(uri: string) {
   }
 
   project.model.dispose()
-  for (const declarationModel of project.declarationModels.values()) {
-    declarationModel.dispose()
+  for (const uri of project.declarationModels.keys()) {
+    releaseDeclarationModel(uri)
   }
   projects.delete(uri)
+}
+
+function releaseDeclarationModel(uri: string) {
+  const shared = declarationModels.get(uri)!
+  if (--shared.references === 0) {
+    shared.model.dispose()
+    declarationModels.delete(uri)
+  }
 }
