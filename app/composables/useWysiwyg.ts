@@ -190,8 +190,12 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     }
   })
 
+  // The model can change before Tiptap creates the editor. The watcher cannot apply those changes yet,
+  // so retain the initial value to detect them in onCreate.
+  const initialValue = payload?.model.value
+
   const editor = useTiptapEditor({
-    content: toEditorContent(payload?.model.value, payload.mentions ?? []),
+    content: toEditorContent(initialValue, payload.mentions ?? []),
     extensions: extensions.value,
     editorProps: editorProps.value,
     contentType: editorContentType.value,
@@ -199,6 +203,11 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     editable: !payload?.readonly,
 
     onCreate: ({ editor }) => {
+      // Apply model changes that arrived before the editor was ready.
+      if (payload?.model.value !== initialValue) {
+        editor.commands.setContent(toEditorContent(payload.model.value), { contentType: editorContentType.value })
+      }
+
       // Force placeholder decorations to render immediately without needing focus
       if (payload?.placeholder) {
         editor.view.dispatch(editor.state.tr)
