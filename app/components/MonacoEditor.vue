@@ -112,6 +112,13 @@ async function mountProject() {
   monacoInstance.value = project.monaco
   monacoEditorModel.value = project.model
 
+  // Sync the current value after loading; reused models and pending loads can hold stale text.
+  if (project.model.getValue() !== (modelValue.value ?? '')) {
+    applyingValue = true
+    project.model.setValue(modelValue.value ?? '')
+    applyingValue = false
+  }
+
   if (!monacoEditor.value) {
     overflowWidgetsEl = createOverflowWidgetsHost()
     monacoEditor.value = project.monaco.editor.create(el.value, {
