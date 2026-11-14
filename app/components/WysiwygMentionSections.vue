@@ -104,7 +104,7 @@ function handleSelect(listItem: IListItem<IRow>) {
   }
 
   editor.value.commands.insertMention({
-    id: row.item!.id,
+    id: String(row.item!.id),
     label: row.item!.label,
     mentionType: row.section.type,
     displayText: row.item!.label,
