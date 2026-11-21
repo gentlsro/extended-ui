@@ -37,7 +37,7 @@ export function submit(options: (() => void) | SubmitExtensionOptions) {
 
       return {
         'Enter': () => {
-          if (isMentionActive?.()) {
+          if (isMentionActive?.() || (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches)) {
             return false
           }
 
