@@ -243,10 +243,11 @@ function handleSelect(listItem: IListItem<IRow>) {
 
 <style scoped lang="scss">
 .wysiwyg-mention-sections {
-  @apply flex min-h-0 max-h-100;
+  // One height for every section, so the picker does not jump when switching them
+  @apply flex h-100 max-h-[calc(100vh-16px)];
 
   &__rail {
-    @apply flex flex-col gap-1 p-1 shrink-0 border-r-1 border-ca;
+    @apply flex flex-col gap-1 p-1 shrink-0 overflow-y-auto [scrollbar-width:none] border-r-1 border-ca;
   }
 
   &__rail-btn {
