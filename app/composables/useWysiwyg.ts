@@ -90,7 +90,13 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         }),
         ...(payload?.placeholder ? [placeholder(payload?.placeholder)] : []),
         ...getMentionExtensions(),
-        ...(payload.onSubmit ? [submit(payload.onSubmit)] : []),
+        ...(payload.onSubmit
+          ? [submit({
+              onSubmit: payload.onSubmit,
+              submitOnEnter: payload.submitOnEnter,
+              isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
+            })]
+          : []),
         ...(payload?.extensions || []),
       ]
     }
@@ -121,7 +127,13 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       fileNode(),
 
       // Submit
-      ...(payload.onSubmit ? [submit(payload.onSubmit)] : []),
+      ...(payload.onSubmit
+        ? [submit({
+            onSubmit: payload.onSubmit,
+            submitOnEnter: payload.submitOnEnter,
+            isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
+          })]
+        : []),
 
       // Details
       ...details(),

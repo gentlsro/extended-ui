@@ -54,6 +54,14 @@ export type IWysiwygProps = {
   singleLine?: boolean
 
   /**
+   * Align keyboard shortcuts with chat/ADE composers:
+   * - `Enter` submits (unless the mention picker is open)
+   * - `Shift+Enter` inserts a new block / list item (standard Enter behavior)
+   * - `Ctrl/Cmd+Enter` inserts a soft line break (`<br>`)
+   */
+  submitOnEnter?: boolean
+
+  /**
    * Focus the editor when it is created
    */
   autofocus?: FocusPosition
