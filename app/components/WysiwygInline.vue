@@ -126,6 +126,9 @@ defineExpose({
   // A stored line break of a single-line editor, shown in the line
   :deep(.wysiwyg-line-break) {
     @apply text-caption p-x-0.5;
+
+    // (the caption's own line height would make the line taller than a field without a break)
+    line-height: 1;
   }
 
   // Mention node views are top-aligned by default; on a text line they belong on the baseline
