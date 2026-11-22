@@ -9,13 +9,19 @@ import type { IWysiwygEmits } from '../types/wysiwyg-emits.type'
 // Stores
 import { useWysiwygStore, WYSIWYG_INJECTION_KEY } from '../stores/wysiwyg.store'
 
+// Composables
+import { useInlineRichFormatting } from '../composables/useInlineRichFormatting'
+
 // Constants
 import { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
+import { WYSIWYG_INLINE_SCOPE_CLASS } from '../constants/wysiwyg-inline-scope.constant'
 
 /**
  * Plain-text editor with mentions: one paragraph with line breaks, no formatting
  *
- * The model is plain text; mentions with a `text` config are stored in their text form
+ * The model is plain text; mentions with a `text` config are stored in their text form. The `inlineRich` preset adds
+ * formatting, stored as inline HTML, through the exposed `formatting` (controls of the host app, marked with
+ * `WYSIWYG_INLINE_SCOPE_CLASS`: the focus in them does not end editing).
  */
 type IWysiwygInlineProps = Pick<
   IWysiwygProps,
@@ -63,7 +69,56 @@ const {
 } = store
 
 storeEmits.value.submit = payload => emits('submit', payload)
-storeEmits.value.blur = () => emits('blur')
+storeEmits.value.blur = event => {
+  // The focus went into the formatting controls (an input of the host's panel): editing goes on until it leaves them
+  if (props.preset === 'inlineRich' && isInScope(event?.relatedTarget ?? lastPointerDownTarget)) {
+    watchScopeFocus()
+
+    return
+  }
+
+  emits('blur')
+}
+
+// Formatting controls
+const rootEl = useTemplateRef('rootEl')
+let stopScopeFocusWatch: (() => void) | undefined
+
+// A press that takes the focus to nothing focusable (a swatch of a colour menu) has no `relatedTarget`: the press tells
+// where it went
+let lastPointerDownTarget: EventTarget | null = null
+
+if (props.preset === 'inlineRich') {
+  useEventListener(document, 'pointerdown', (event: PointerEvent) => {
+    lastPointerDownTarget = event.target
+  }, { capture: true })
+}
+
+/** The formatting controls, or a menu one of them opened */
+function isInScope(target?: EventTarget | null) {
+  return target instanceof Element && !!target.closest(`.${WYSIWYG_INLINE_SCOPE_CLASS}, .floating-element`)
+}
+
+function watchScopeFocus() {
+  stopScopeFocusWatch?.()
+  stopScopeFocusWatch = useEventListener(document, 'focusout', (event: FocusEvent) => {
+    if (isInScope(event.relatedTarget ?? lastPointerDownTarget)) {
+      return
+    }
+
+    stopScopeFocusWatch?.()
+    stopScopeFocusWatch = undefined
+
+    // Back in the editor: its own blur ends editing later
+    if (!(event.relatedTarget instanceof Node && rootEl.value?.contains(event.relatedTarget))) {
+      emits('blur')
+    }
+  }, { capture: true })
+}
+
+onBeforeUnmount(() => stopScopeFocusWatch?.())
+
+const formatting = props.preset === 'inlineRich' ? useInlineRichFormatting(() => editor.value) : undefined
 
 // Styles
 const contentClass = computed(() => {
@@ -89,6 +144,7 @@ syncRefs(mentionStyle, mentionStyleStore)
 
 defineExpose({
   getEditor: () => editor.value,
+  formatting,
   commit: () => commit(),
   focus: (args?: { position?: 'start' | 'end' | 'all' | number }) => {
     const { position = 'end' } = args ?? {}
@@ -100,7 +156,9 @@ defineExpose({
 
 <template>
   <div
+    ref="rootEl"
     class="wysiwyg-inline"
+    :class="{ 'is-rich': preset === 'inlineRich' }"
     data-testid="wysiwyg-inline"
   >
     <EditorContent
@@ -134,6 +192,23 @@ defineExpose({
   // Mention node views are top-aligned by default; on a text line they belong on the baseline
   :deep(.wysiwyg-mention) {
     @apply align-baseline;
+  }
+
+  // The rich preset draws its selection (see `inlineRichSelection`): a light tint with an underline, which keeps the
+  // text's colour readable and stays while the focus is in the formatting controls
+  &.is-rich {
+    :deep(.tiptap ::selection) {
+      background: transparent;
+    }
+
+    :deep(.wysiwyg-selection) {
+      background: rgb(139 92 246 / 0.2);
+      box-shadow: inset 0 -2px 0 rgb(139 92 246);
+    }
+
+    :deep(.wysiwyg-selection.is-quiet) {
+      background: transparent;
+    }
   }
 
   :deep(.tiptap[contenteditable='true'] p.is-editor-empty:first-child::before) {

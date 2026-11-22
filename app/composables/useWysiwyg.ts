@@ -23,6 +23,8 @@ import { submit } from '../extensions/submit'
 import { fileHandler } from '../extensions/file-handler'
 import { details } from '../extensions/details'
 import { inlinePreset } from '../extensions/inline-preset'
+import { inlineRichTextStyle } from '../extensions/inline-rich-text-style'
+import { inlineRichSelection } from '../extensions/inline-rich-selection'
 
 // Functions
 import {
@@ -32,6 +34,11 @@ import {
   wysiwygMentionTextToInlineContent,
 } from '../functions/wysiwyg-mention-text'
 import { getWysiwygHtmlWithMentionText } from '../functions/wysiwyg-mention-html'
+import {
+  canonicalizeInlineRichText,
+  inlineRichContentToText,
+  inlineRichTextToContent,
+} from '../functions/wysiwyg-inline-rich-text'
 
 // Nodes
 import { fileNode } from '../nodes/file.node'
@@ -44,7 +51,7 @@ export type IUseWysiwygPayload = IWysiwygProps & {
   model: Ref<any>
   getWysiwygStore: () => ReturnType<typeof useWysiwygStore>
   onSubmit?: () => void
-  onBlur?: () => void
+  onBlur?: (event: FocusEvent) => void
 }
 
 export function useWysiwyg(payload: IUseWysiwygPayload) {
@@ -61,10 +68,18 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     return payload.getWysiwygStore().mentions.value ?? []
   }
 
+  // The `inlineRich` preset stores text with inline HTML formatting
+  const isInlineRich = payload.preset === 'inlineRich'
+  const isInline = payload.preset === 'inline' || isInlineRich
+
   function toEditorContent(value: any, mentions = getMentions()) {
-    return contentType.value === 'text'
-      ? wysiwygMentionTextToContent(String(value ?? ''), mentions)
-      : value
+    if (contentType.value !== 'text') {
+      return value
+    }
+
+    return isInlineRich
+      ? inlineRichTextToContent(String(value ?? ''), mentions)
+      : wysiwygMentionTextToContent(String(value ?? ''), mentions)
   }
 
   const editorContentType = computed(() => {
@@ -82,12 +97,14 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
   // Extensions
   const extensions = computed(() => {
-    if (payload.preset === 'inline') {
+    if (isInline) {
       return [
         ...inlinePreset({
           singleLine: payload.singleLine,
+          marks: isInlineRich,
           isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
         }),
+        ...(isInlineRich ? [...inlineRichTextStyle(), inlineRichSelection()] : []),
         ...(payload?.placeholder ? [placeholder(payload?.placeholder)] : []),
         ...getMentionExtensions(),
         ...(payload.onSubmit
@@ -169,8 +186,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         return false
       },
 
-      // The inline preset takes plain text only, with mentions parsed from it
-      ...(payload.preset === 'inline' && {
+      // The inline presets take plain text only, with mentions parsed from it (pasted formatting would bring fonts and
+      // colours from elsewhere)
+      ...(isInline && {
         handlePaste: (_view, event) => {
           const text = event.clipboardData?.getData('text/plain')
           const { editor } = payload.getWysiwygStore()
@@ -240,7 +258,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       isFocused.value = true
     },
 
-    onBlur: ({ editor }) => {
+    onBlur: ({ editor, event }) => {
       const { isFocused, mentionActive } = payload.getWysiwygStore()
 
       isFocused.value = false
@@ -254,7 +272,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         updateModel(editor as any)
       }
 
-      payload.onBlur?.()
+      payload.onBlur?.(event)
     },
   })
 
@@ -264,8 +282,12 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     const emptyValue = payload?.emptyValue
     const nextValue = isEmpty ? emptyValue : value
 
-    // An unchanged text is not an edit
-    if (typeof nextValue === 'string' && (nextValue === (payload.model.value ?? emptyValue) || nextValue === lastEmitted)) {
+    // An unchanged text is not an edit, also when it was written differently (`&amp;` for `&`, `<b>` for `<strong>`)
+    const currentValue = isInlineRich && typeof payload.model.value === 'string'
+      ? canonicalizeInlineRichText(payload.model.value, getMentions())
+      : payload.model.value
+
+    if (typeof nextValue === 'string' && (nextValue === (currentValue ?? emptyValue) || nextValue === lastEmitted)) {
       return
     }
 
@@ -279,7 +301,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
     try {
       if (contentType.value === 'text') {
-        value = wysiwygContentToMentionText(_editor.getJSON(), getMentions())
+        value = isInlineRich
+          ? inlineRichContentToText(_editor.getJSON(), getMentions())
+          : wysiwygContentToMentionText(_editor.getJSON(), getMentions())
       } else if (contentType.value === 'html') {
         value = getWysiwygHtmlWithMentionText(_editor, getMentions())
       } else if (contentType.value === 'json') {
@@ -302,7 +326,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     const currentContent = getCurrentContent(editor.value)
     const newContent = typeof newVal === 'object'
       ? JSON.stringify(newVal)
-      : String(newVal ?? '')
+      : isInlineRich
+        ? canonicalizeInlineRichText(String(newVal ?? ''), getMentions())
+        : String(newVal ?? '')
 
     if (currentContent !== newContent) {
       // Changed from outside: a later edit back to the last emitted value is an edit again

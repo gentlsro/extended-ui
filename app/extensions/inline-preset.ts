@@ -43,13 +43,15 @@ function moveToLineEdge(editor: Editor, edge: 'start' | 'end', extend: boolean) 
 }
 
 /**
- * Extensions of the `inline` preset: one paragraph of text with line breaks
+ * Extensions of the `inline` preset: one paragraph of text with line breaks; with `marks` (the `inlineRich` preset) also
+ * bold, italic, underline and strike
  */
 export function inlinePreset(payload: {
   singleLine?: boolean
+  marks?: boolean
   isMentionActive: () => boolean
 }) {
-  const { singleLine, isMentionActive } = payload
+  const { singleLine, marks, isMentionActive } = payload
 
   return [
     Node.create({
@@ -62,7 +64,7 @@ export function inlinePreset(payload: {
       // Single-line: its own line break below
       ...(singleLine && { hardBreak: false }),
       blockquote: false,
-      bold: false,
+      ...(!marks && { bold: false }),
       bulletList: false,
       code: false,
       codeBlock: false,
@@ -71,14 +73,14 @@ export function inlinePreset(payload: {
       gapcursor: false,
       heading: false,
       horizontalRule: false,
-      italic: false,
+      ...(!marks && { italic: false }),
       link: false,
       listItem: false,
       listKeymap: false,
       orderedList: false,
-      strike: false,
+      ...(!marks && { strike: false }),
       trailingNode: false,
-      underline: false,
+      ...(!marks && { underline: false }),
     }),
 
     // Single-line: a stored line break stays one (it is saved as `\n`) but shows as a mark in the line, so loading a

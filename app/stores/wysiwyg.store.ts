@@ -121,7 +121,7 @@ function createStore(injectionKey?: string) {
         model,
         getWysiwygStore: () => returnedData,
         onSubmit: () => emits.value.submit({ content: model.value }),
-        onBlur: () => emits.value.blur(),
+        onBlur: event => emits.value.blur(event),
       } as IUseWysiwygPayload
     })
 

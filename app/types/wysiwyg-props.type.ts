@@ -38,10 +38,12 @@ export type IWysiwygProps = {
    *
    * - `full` - rich text with blocks, lists, marks, ...
    * - `inline` - one paragraph of plain text with line breaks and mentions
+   * - `inlineRich` - `inline` with bold, italic, underline, strike, colour, font size, font family and letter spacing;
+   *   with the `text` content type the value is text with inline HTML formatting (see `wysiwyg-inline-rich-text.ts`)
    *
    * @default 'full'
    */
-  preset?: 'full' | 'inline'
+  preset?: 'full' | 'inline' | 'inlineRich'
 
   /**
    * Update the model on blur instead of on every change
@@ -49,7 +51,7 @@ export type IWysiwygProps = {
   emitOnBlur?: boolean
 
   /**
-   * Prevent line breaks (`inline` preset only)
+   * Prevent line breaks (inline presets only)
    */
   singleLine?: boolean
 
