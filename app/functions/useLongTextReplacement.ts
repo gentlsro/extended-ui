@@ -19,7 +19,6 @@ export function useLongTextReplacement() {
     // Regex for SVG blocks (very basic, matches <svg ...>...</svg>)
     const svgRegex = /<svg[\s\S]{100,}?<\/svg>/gi
 
-    // Replace long data URLs
     let result = input.replace(dataUrlRegex, match => {
       const uuid = generateUUID()
       longDataMap.value.set(uuid, match)
@@ -27,7 +26,6 @@ export function useLongTextReplacement() {
       return `<long_data[${uuid}]>`
     })
 
-    // Replace long SVGs
     result = result.replace(svgRegex, match => {
       const uuid = generateUUID()
       longDataMap.value.set(uuid, match)

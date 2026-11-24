@@ -1,9 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 
-// Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
-// Functions
 import { getWysiwygMentionStoredText, wysiwygMentionTextToInlineContent } from './wysiwyg-mention-text'
 
 /**

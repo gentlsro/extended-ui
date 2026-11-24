@@ -1,7 +1,6 @@
 import { Extension } from '@tiptap/core'
 import { BackgroundColor, Color, FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style'
 
-// Constants
 import { INLINE_RICH_TEXT_STYLES } from '../functions/wysiwyg-inline-rich-text'
 
 // The styles Tiptap's own extensions hold

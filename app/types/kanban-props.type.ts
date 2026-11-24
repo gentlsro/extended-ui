@@ -1,6 +1,5 @@
 import type { SortableOptions } from 'sortablejs'
 
-// Types
 import type { IKanbanSelection } from './kanban-selection.type'
 import type { IKanbanContainerProps } from './kanban-container-props.type'
 

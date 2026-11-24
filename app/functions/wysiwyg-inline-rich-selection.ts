@@ -1,6 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
 
-// Constants
 import { INLINE_RICH_TEXT_STYLES } from './wysiwyg-inline-rich-text'
 
 export type IInlineRichMark = 'bold' | 'italic' | 'underline' | 'strike'

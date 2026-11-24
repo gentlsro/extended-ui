@@ -28,7 +28,6 @@ const TextStyleWithMarkdown = TextStyle.extend({
     },
   },
 
-  // Parse markdown token to editor mark
   parseMarkdown: (token: any, helpers: any) => {
     const content = helpers.parseInline(token.tokens || [])
 
@@ -47,7 +46,6 @@ const TextStyleWithMarkdown = TextStyle.extend({
       content = `{lh:${lineHeight}}${content}{/lh}`
     }
 
-    // Wrap with font size
     if (fontSize) {
       content = `{fs:${fontSize}}${content}{/fs}`
     }
@@ -89,7 +87,6 @@ const LineHeightWithMarkdown = LineHeight.extend({
     },
   },
 
-  // Parse markdown token to editor mark
   parseMarkdown: (token: any, helpers: any) => {
     const content = helpers.parseInline(token.tokens || [])
 

@@ -26,7 +26,6 @@ export function CancelSortPlugin() {
 
         // Undo changes on the drag element.
         if (dragEl) {
-          // Remove ghost & chosen class.
           dragEl.classList.remove(this.options.ghostClass)
           dragEl.classList.remove(this.options.chosenClass)
           dragEl.removeAttribute('draggable')
@@ -39,7 +38,6 @@ export function CancelSortPlugin() {
         }
       }
 
-      // Dispatch 'end' event.
       dispatchSortableEvent('end')
     },
   }

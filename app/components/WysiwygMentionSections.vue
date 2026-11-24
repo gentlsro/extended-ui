@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import type { IListItem } from '$uiProps'
 
-// Types
 import type { IWysiwygMentionSection, IWysiwygMentionSectionItem } from '../types/wysiwyg-mention.type'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 type IRow = {
@@ -16,7 +14,6 @@ type IRow = {
   isMore?: boolean
 }
 
-// Store
 const { editor, mentionSearch, mentionListEl, mentionActive } = useWysiwygStore()
 
 // Rows per section: a few of each in the overview, more while searching, many in one section
@@ -114,7 +111,6 @@ function handleSelect(listItem: IListItem<IRow>) {
 
 <template>
   <div class="wysiwyg-mention-sections">
-    <!-- Rail -->
     <div class="wysiwyg-mention-sections__rail">
       <button
         type="button"

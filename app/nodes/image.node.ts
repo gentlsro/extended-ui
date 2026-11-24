@@ -1,9 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/vue-3'
 
-// Functions
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 
-// Components
 import WysiwygImageComponent from '../components/WysiwygImage.vue'
 
 export function wysiwygImageNode() {

@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
 function handleToggleCodeBlock() {
@@ -12,7 +10,6 @@ function handleToggleCodeBlock() {
 
 <template>
   <div flex="~">
-    <!-- Code block -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-material-symbols:code-blocks-outline-rounded"

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
-// Functions
 import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 const props = defineProps(nodeViewProps)
@@ -12,10 +10,8 @@ const props = defineProps(nodeViewProps)
 // Read from the props each time: ProseMirror reuses the view for an updated node (e.g. a paste over it)
 const node = computed(() => props.node)
 
-// Store
 const { editor, mentions, mentionClass, mentionStyle } = useWysiwygStore()
 
-// Layout
 const isEditable = computed(() => editor.value?.isEditable)
 
 // A mention of a picker's section renders as that section says

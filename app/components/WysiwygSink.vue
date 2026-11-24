@@ -1,11 +1,8 @@
 <script setup lang="ts">
-// Types
 import type { IWysiwygSinkProps } from '../types/wysiwyg-sink-props.type'
 
-// Constants
 import { WYSIWYG_SINK_DEFAULT_PROPS } from '../constants/wysiwyg-sink-default-props.constant'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 const props = withDefaults(defineProps<IWysiwygSinkProps>(), {
@@ -16,10 +13,8 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('wysiwygSink', props) as IWysiwygSinkProps
 })
 
-// Store
 const { isFocused, isEditable } = useWysiwygStore()
 
-// Layout
 const sinkEl = useTemplateRef('sinkEl')
 const hasActiveMenu = ref(false)
 
@@ -47,7 +42,6 @@ useMutationObserver(
   { subtree: true, attributeFilter: ['class'] },
 )
 
-// Styles - container
 const containerClass = computed(() => {
   return mergedProps.value?.ui?.containerClass?.({
     defaults: WYSIWYG_SINK_DEFAULT_PROPS.ui.containerClass({
@@ -61,7 +55,6 @@ const containerStyle = computed(() => {
   return mergedProps.value?.ui?.containerStyle?.()
 })
 
-// Styles - content
 const contentClass = computed(() => {
   return mergedProps.value?.ui?.contentClass?.({
     defaults: WYSIWYG_SINK_DEFAULT_PROPS.ui.contentClass(),
@@ -72,7 +65,6 @@ const contentStyle = computed(() => {
   return mergedProps.value?.ui?.contentStyle?.()
 })
 
-// Content classes
 const containerClasses = computed(() => {
   return [
     containerClass.value,

@@ -1,11 +1,8 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
-// Layout
 const isBulletedList = computed(() => editor.value?.isActive('bulletList'))
 const isNumberedList = computed(() => editor.value?.isActive('orderedList'))
 const isTaskList = computed(() => editor.value?.isActive('taskList'))
@@ -25,7 +22,6 @@ function handleToggleTaskList() {
 
 <template>
   <div flex="~ gap-px">
-    <!-- Bullet list -->
     <Btn
       icon="i-material-symbols:format-list-bulleted-rounded"
       v-bind="commandBtnProps"
@@ -34,7 +30,6 @@ function handleToggleTaskList() {
       @mousedown.stop.prevent
     />
 
-    <!-- Numbered list -->
     <Btn
       icon="i-material-symbols:format-list-numbered-rounded"
       v-bind="commandBtnProps"
@@ -43,7 +38,6 @@ function handleToggleTaskList() {
       @mousedown.stop.prevent
     />
 
-    <!-- Task list -->
     <Btn
       icon="i-tabler:checkbox"
       v-bind="commandBtnProps"

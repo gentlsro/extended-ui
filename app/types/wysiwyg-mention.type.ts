@@ -98,7 +98,6 @@ export type IWysiwygMention = {
   }
 }
 
-/** A row of a mention section */
 export type IWysiwygMentionSectionItem = {
   id: string | number
   label: string

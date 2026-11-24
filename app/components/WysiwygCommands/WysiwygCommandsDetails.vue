@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
 function handleToggleDetails() {
@@ -16,7 +14,6 @@ function handleToggleDetails() {
 
 <template>
   <div flex="~">
-    <!-- Set details -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-pajamas:details-block"

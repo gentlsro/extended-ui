@@ -10,13 +10,10 @@ import {
 import { useFloating } from '@floating-ui/vue'
 import type { CSSProperties } from 'vue'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
-// Components
 import WysiwygMentionSections from './WysiwygMentionSections.vue'
 
-// Store
 const {
   editor,
   mentionSearch,
@@ -26,7 +23,6 @@ const {
   mentionsConfig,
 } = useWysiwygStore()
 
-// Layout
 const mentionEl = ref<HTMLElement>()
 
 const LIST_SIZE = { width: '320px', maxWidth: '320px' }

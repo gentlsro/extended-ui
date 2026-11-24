@@ -4,15 +4,12 @@ import type { FocusPosition } from '@tiptap/core'
 import type { ImageOptions } from '@tiptap/extension-image'
 import type { PlaceholderOptions } from '@tiptap/extension-placeholder'
 
-// Types
 import type { IBtnProps } from '$uiProps'
 import type { IWysiwygSinkProps } from './wysiwyg-sink-props.type'
 import type { IWysiwygMention } from './wysiwyg-mention.type'
 
-// Store
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
-// Constants
 import type { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
 
 export type IWysiwygProps = {

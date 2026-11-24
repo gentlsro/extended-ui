@@ -1,4 +1,3 @@
-// Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
 /**

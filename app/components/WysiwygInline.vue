@@ -2,17 +2,13 @@
 import { EditorContent } from '@tiptap/vue-3'
 import type { CSSProperties } from 'vue'
 
-// Types
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 import type { IWysiwygEmits } from '../types/wysiwyg-emits.type'
 
-// Stores
 import { useWysiwygStore, WYSIWYG_INJECTION_KEY } from '../stores/wysiwyg.store'
 
-// Composables
 import { useInlineRichFormatting } from '../composables/useInlineRichFormatting'
 
-// Constants
 import { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
 import { WYSIWYG_INLINE_SCOPE_CLASS } from '../constants/wysiwyg-inline-scope.constant'
 
@@ -53,11 +49,9 @@ const props = withDefaults(defineProps<IWysiwygInlineProps>(), {
 
 const emits = defineEmits<IWysiwygEmits>()
 
-// Init
 const uuid = generateUUID()
 provideLocal(WYSIWYG_INJECTION_KEY, uuid)
 
-// Store
 const store = useWysiwygStore({ wysiwygProps: props }) as ReturnType<typeof useWysiwygStore>
 
 const {
@@ -80,7 +74,6 @@ storeEmits.value.blur = event => {
   emits('blur')
 }
 
-// Formatting controls
 const rootEl = useTemplateRef('rootEl')
 let stopScopeFocusWatch: (() => void) | undefined
 
@@ -120,7 +113,6 @@ onBeforeUnmount(() => stopScopeFocusWatch?.())
 
 const formatting = props.preset === 'inlineRich' ? useInlineRichFormatting(() => editor.value) : undefined
 
-// Styles
 const contentClass = computed(() => {
   return props.ui?.contentClass?.()
 })

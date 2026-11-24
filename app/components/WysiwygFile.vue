@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
 
-// Store
 const { editor, files, modifiers } = useWysiwygStore()
 
 // Utils
@@ -31,7 +29,6 @@ function countFileReferencesInEditor() {
   return count
 }
 
-// Layout
 const { uploadFilesImmediately } = modifiers.value ?? {}
 const isEditable = computed(() => editor.value?.isEditable)
 
@@ -106,7 +103,6 @@ onMounted(() => {
     as="span"
     class="wysiwyg-file"
   >
-    <!-- File preview -->
     <FilePreview2
       v-if="file"
       :file
@@ -115,7 +111,6 @@ onMounted(() => {
       @remove="handleRemove"
     />
 
-    <!-- Removed file -->
     <div
       v-else
       data-drag-handle

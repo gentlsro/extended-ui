@@ -1,17 +1,13 @@
 <script setup lang="ts">
 import type Sortable from 'sortablejs'
 
-// Types
 import type { IKanbanEmits } from '../types/kanban-emits.type'
 import type { IKanbanProps } from '../types/kanban-props.type'
 
-// Store
 import { kanbanIdKey, useKanbanStore } from '../stores/kanban.store'
 
-// Functions
 import { useKanbanMouseMove } from '../composables/useKanbanMouseMove'
 
-// Components
 import type KanbanColumn from './KanbanColumn.vue'
 
 const props = withDefaults(defineProps<IKanbanProps>(), {
@@ -25,11 +21,9 @@ defineSlots<{
   'disabled'?: (props: { column: any }) => any
 }>()
 
-// Utils
 const uuid = injectLocal(kanbanIdKey, generateUUID())
 provideLocal(kanbanIdKey, uuid)
 
-// Store
 const {
   kanbanEl,
   kanbanHorizontalEl,
@@ -46,12 +40,10 @@ const {
   disabledColumnIds,
 } = storeToRefs(useKanbanStore())
 
-// Utils
 const mergedProps = computed(() => {
   return getComponentMergedProps('kanban', props) as Partial<IKanbanProps>
 })
 
-// Layout
 const columnEls = useTemplateRefsList<InstanceType<typeof KanbanColumn>>()
 const columns = defineModel<IItem[]>('columns', { required: true })
 const items = defineModel<IItem[]>('items', { required: true })

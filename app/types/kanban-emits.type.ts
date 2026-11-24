@@ -1,4 +1,3 @@
-// Types
 import type { IKanbanColumn } from './kanban-column.type'
 
 export type IDragEventPayload = {

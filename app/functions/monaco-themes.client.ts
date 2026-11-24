@@ -146,7 +146,6 @@ function createThemeRules(colors: IThemeTokens): Monaco.editor.ITokenThemeRule[]
     { token: 'number.json', foreground: colors.number },
     { token: 'keyword.json', foreground: colors.number },
 
-    // YAML
     { token: 'type.yaml', foreground: colors.key },
     { token: 'string.yaml', foreground: colors.string },
     { token: 'number.yaml', foreground: colors.number },

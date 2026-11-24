@@ -1,10 +1,7 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
-// Utils
 const currentTextColor = computed(() => {
   return editor.value?.getAttributes('textStyle')?.color
 })

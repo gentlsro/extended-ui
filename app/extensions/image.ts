@@ -1,7 +1,6 @@
 import Image from '@tiptap/extension-image'
 import type { ImageOptions } from '@tiptap/extension-image'
 
-// Types
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
 export function image(options?: IWysiwygProps['image']) {

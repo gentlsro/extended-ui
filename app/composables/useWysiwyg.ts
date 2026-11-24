@@ -2,13 +2,10 @@ import type { NonUndefined } from 'utility-types'
 import { useEditor as useTiptapEditor } from '@tiptap/vue-3'
 import type { EditorOptions } from '@tiptap/vue-3'
 
-// Types
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
-// Store
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
-// Extensions
 import { starterKit } from '../extensions/starter-kit'
 import { markdown } from '../extensions/markdown'
 import { code } from '../extensions/code'
@@ -26,7 +23,6 @@ import { inlinePreset } from '../extensions/inline-preset'
 import { inlineRichTextStyle } from '../extensions/inline-rich-text-style'
 import { inlineRichSelection } from '../extensions/inline-rich-selection'
 
-// Functions
 import {
   normalizeInlinePastedText,
   wysiwygContentToMentionText,
@@ -40,7 +36,6 @@ import {
   inlineRichTextToContent,
 } from '../functions/wysiwyg-inline-rich-text'
 
-// Nodes
 import { fileNode } from '../nodes/file.node'
 import { wysiwygCodeBlockNode } from '../nodes/code-block.node'
 import { wysiwygImageNode } from '../nodes/image.node'
@@ -95,7 +90,6 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       : []
   }
 
-  // Extensions
   const extensions = computed(() => {
     if (isInline) {
       return [
@@ -134,16 +128,13 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
       ...(payload?.image ? [wysiwygImageNode()] : []),
 
-      // Mentions
       ...getMentionExtensions(),
 
-      // Files
       ...(payload.allowFiles
         ? [fileHandler({ getStore: () => payload.getWysiwygStore() })]
         : []),
       fileNode(),
 
-      // Submit
       ...(payload.onSubmit
         ? [submit({
             onSubmit: payload.onSubmit,
@@ -152,14 +143,12 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
           })]
         : []),
 
-      // Details
       ...details(),
 
       ...(payload?.extensions || []),
     ]
   })
 
-  // Editor
   const editorProps = computed(() => {
     return {
       attributes: {
@@ -338,7 +327,6 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       const currentSelection = editor.value.state.selection
       const currentPos = currentSelection.from
 
-      // Set the new content
       editor.value.commands.setContent(toEditorContent(newVal), { contentType: editorContentType.value })
 
       // Restore cursor position if the position is still valid in the new content

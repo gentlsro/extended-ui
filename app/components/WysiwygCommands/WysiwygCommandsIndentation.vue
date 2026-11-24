@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { findParentNode } from '@tiptap/core'
 
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
-// Layout
 const listItemName = computed(() => {
   const selection = editor.value?.state.selection
 
@@ -51,7 +48,6 @@ function handleOutdent() {
 
 <template>
   <div flex="~ gap-px">
-    <!-- Outdent -->
     <Btn
       icon="i-material-symbols:format-indent-decrease-rounded"
       v-bind="commandBtnProps"
@@ -60,7 +56,6 @@ function handleOutdent() {
       @mousedown.stop.prevent
     />
 
-    <!-- Indent -->
     <Btn
       icon="i-material-symbols:format-indent-increase-rounded"
       v-bind="commandBtnProps"

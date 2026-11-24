@@ -1,6 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
 
-// Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
 /**

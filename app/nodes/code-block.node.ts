@@ -2,11 +2,9 @@ import { CodeBlock } from '@tiptap/extension-code-block'
 import type { CodeBlockOptions } from '@tiptap/extension-code-block'
 import { createHighlightPlugin } from 'prosemirror-highlight'
 
-// Functions
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 import { shikiHighlightParser } from '../functions/shiki-highlight-parser'
 
-// Components
 import WysiwygCodeBlockComponent from '../components/WysiwygCodeBlock.vue'
 
 /**

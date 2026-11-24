@@ -1,15 +1,11 @@
 <script setup lang="ts">
-// Functions
 import { insertFileImageElement } from '../../functions/insert-file-image'
 
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const store = useWysiwygStore()
 const { files: storeFiles, modifiers, commandBtnProps } = store
 
-// Layout
 const imageFiles = computed(() => {
   return storeFiles.value?.filter(file => file.type?.startsWith('image')) ?? []
 })

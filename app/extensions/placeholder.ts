@@ -1,7 +1,6 @@
 import { Placeholder } from '@tiptap/extension-placeholder'
 import type { PlaceholderOptions } from '@tiptap/extension-placeholder'
 
-// Types
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
 export function placeholder(options?: IWysiwygProps['placeholder']) {

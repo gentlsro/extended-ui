@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
-// Components
 import type Menu from '#layers/ui/app/components/Menu/Menu.vue'
 
 type ILanguage = {
@@ -23,7 +22,6 @@ const preEl = useTemplateRef<HTMLPreElement>('preEl')
 inject<(el: HTMLElement) => void>('nodeViewContentRef')?.(codeEl)
 onMounted(() => preEl.value?.append(codeEl))
 
-// Layout
 const menuEl = useTemplateRef<InstanceType<typeof Menu>>('menuEl')
 const shikiLanguages = shallowRef<ILanguage[]>([])
 

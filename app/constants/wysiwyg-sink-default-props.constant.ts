@@ -4,13 +4,10 @@ export const WYSIWYG_SINK_DEFAULT_PROPS = {
     containerClass(payload: { placement: 'top' | 'bottom', floating: boolean }) {
       const base = 'relative flex gap-2 items-center w-full shrink-0 overflow-auto p-1 dark:bg-dark-950/90 bg-white/90'
 
-      // Placement top
       const placementTop = '[&.placement--top]:(order-first)'
 
-      // Placement bottom
       const placementBottom = '[&.placement--bottom]:(order-last)'
 
-      // Floating
       let floating = ''
 
       if (payload.floating && payload.placement === 'top') {

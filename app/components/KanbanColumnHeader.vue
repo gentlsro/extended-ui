@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// Types
 import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 
-// Store
 import { useKanbanStore } from '../stores/kanban.store'
 
 type IProps = {
@@ -14,7 +12,6 @@ type IProps = {
 
 defineProps<IProps>()
 
-// Store
 const kanbanStore = useKanbanStore()
 const {
   itemKey,
@@ -24,7 +21,6 @@ const {
   selectionConfig,
 } = storeToRefs(kanbanStore)
 
-// Layout
 const column = defineModel<IProps['column']>('column', { required: true })
 const items = defineModel<IProps['items']>('items', { required: true })
 
@@ -80,13 +76,11 @@ function handleSelection(value: boolean) {
     ]"
     :style="ui?.headerStyle"
   >
-    <!-- Reorder -->
     <div
       v-if="isReorderable"
       class="i-akar-icons:drag-vertical handle"
     />
 
-    <!-- Selection -->
     <slot
       name="selection"
       :items
@@ -99,7 +93,6 @@ function handleSelection(value: boolean) {
       />
     </slot>
 
-    <!-- Title -->
     <slot>
       <h6 class="kanban-column__header-title truncate">
         {{ columnTitle }}
@@ -110,7 +103,6 @@ function handleSelection(value: boolean) {
       </span>
     </slot>
 
-    <!-- Actions -->
     <slot
       name="actions"
       :column

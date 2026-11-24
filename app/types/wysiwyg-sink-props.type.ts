@@ -1,4 +1,3 @@
-// Constants
 import type { CSSProperties } from 'vue'
 import type { WYSIWYG_SINK_DEFAULT_PROPS } from '../constants/wysiwyg-sink-default-props.constant'
 

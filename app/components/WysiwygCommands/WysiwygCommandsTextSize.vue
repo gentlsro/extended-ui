@@ -1,20 +1,16 @@
 <script setup lang="ts">
-// Types
 import type { Selection } from '@tiptap/pm/state'
 import type { Level } from '@tiptap/extension-heading'
 
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
-// Layout
 const fontSize = ref(14)
 const lineHeight = ref<number | undefined>()
 const currentSelection = ref<Selection>()
 const fontSizeInputEl = useTemplateRef('fontSizeInputEl')
 
-// Line height presets for easy selection
 const lineHeightPresets = [
   { label: '1', value: '1' },
   { label: '1.15', value: '1.15' },
@@ -37,7 +33,6 @@ const headings = computed(() => {
     //   isActive: !isActive(),
     // },
 
-    // H1
     {
       label: 'H1',
       icon: 'i-lucide:heading-1',
@@ -45,7 +40,6 @@ const headings = computed(() => {
       level: 1 as Level,
     },
 
-    // H2
     {
       label: 'H2',
       icon: 'i-lucide:heading-2',
@@ -53,7 +47,6 @@ const headings = computed(() => {
       level: 2 as Level,
     },
 
-    // H3
     {
       label: 'H3',
       icon: 'i-lucide:heading-3',
@@ -61,7 +54,6 @@ const headings = computed(() => {
       level: 3 as Level,
     },
 
-    // H4
     {
       label: 'H4',
       icon: 'i-lucide:heading-4',
@@ -69,7 +61,6 @@ const headings = computed(() => {
       level: 4 as Level,
     },
 
-    // H5
     {
       label: 'H5',
       icon: 'i-lucide:heading-5',
@@ -77,7 +68,6 @@ const headings = computed(() => {
       level: 5 as Level,
     },
 
-    // H6
     {
       label: 'H6',
       icon: 'i-lucide:heading-6',
@@ -124,7 +114,6 @@ function handleBeforeShow() {
   currentSelection.value = editor.value?.state.selection
   fontSize.value = Number(stringToFloat(editor.value?.getAttributes('textStyle').fontSize ?? '14'))
 
-  // Get current line height
   const currentLineHeight = editor.value?.getAttributes('textStyle').lineHeight
   lineHeight.value = currentLineHeight ? Number(currentLineHeight) : undefined
 }
@@ -185,7 +174,6 @@ function handleResetLineHeight() {
         placement="bottom-start"
         @before-show="handleBeforeShow"
       >
-        <!-- Headings -->
         <div
           flex="~ col gap-px"
           p="1"
@@ -210,7 +198,6 @@ function handleResetLineHeight() {
           </div>
         </div>
 
-        <!-- Paragraph -->
         <div flex="~ col">
           <span
             font="rem-14 semibold"
@@ -255,7 +242,6 @@ function handleResetLineHeight() {
               </template>
             </NumberInput>
 
-            <!-- Reset -->
             <Btn
               size="xm"
               :label="$t('general.reset')"
@@ -267,7 +253,6 @@ function handleResetLineHeight() {
           </div>
         </div>
 
-        <!-- Line Height -->
         <div flex="~ col gap-px">
           <span
             font="rem-14 semibold"
@@ -287,7 +272,6 @@ function handleResetLineHeight() {
               @mousedown.stop.prevent
             />
 
-            <!-- Reset -->
             <Btn
               size="xm"
               :label="$t('general.reset')"

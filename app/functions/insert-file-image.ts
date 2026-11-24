@@ -1,4 +1,3 @@
-// Store
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
 /**

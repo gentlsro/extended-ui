@@ -1,8 +1,6 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
 const textAlignment = computed(() => {
@@ -21,7 +19,6 @@ function handleTextAlign(align: string) {
 
 <template>
   <div flex="~ gap-px">
-    <!-- Left -->
     <Btn
       icon="i-material-symbols:format-align-left-rounded"
       v-bind="commandBtnProps"
@@ -30,7 +27,6 @@ function handleTextAlign(align: string) {
       @mousedown.stop.prevent
     />
 
-    <!-- Center -->
     <Btn
       icon="i-material-symbols:format-align-center-rounded"
       v-bind="commandBtnProps"
@@ -39,7 +35,6 @@ function handleTextAlign(align: string) {
       @mousedown.stop.prevent
     />
 
-    <!-- Right -->
     <Btn
       icon="i-material-symbols:format-align-right-rounded"
       v-bind="commandBtnProps"
@@ -48,7 +43,6 @@ function handleTextAlign(align: string) {
       @mousedown.stop.prevent
     />
 
-    <!-- Justify -->
     <Btn
       icon="i-material-symbols:format-align-justify-rounded"
       v-bind="commandBtnProps"

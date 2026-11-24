@@ -1,11 +1,8 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
-// Layout
 const menuEl = useTemplateRef('menuEl')
 const { model: selection, reset: posReset } = useRefReset({ from: 0, to: 0 })
 const {
@@ -126,7 +123,6 @@ function handleSubmit() {
         @submit="handleSubmit"
       >
         <template #controls-start>
-          <!-- Cancel link -->
           <Btn
             v-if="editor?.isActive('link')"
             :label="$t('wysiwyg.cancelLink')"
@@ -137,7 +133,6 @@ function handleSubmit() {
           />
         </template>
 
-        <!-- Text -->
         <TextInput
           v-model="link.text"
           :label="$t('general.title', 0)"
@@ -146,7 +141,6 @@ function handleSubmit() {
           size="sm"
         />
 
-        <!-- Url -->
         <TextArea
           v-model="link.url"
           :mask="{ mask: /^(?!.* ).*$/ }"

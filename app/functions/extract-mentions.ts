@@ -1,7 +1,5 @@
-// Types
 import type { MentionAttrs } from '../nodes/wysiwyg-mention.node'
 
-// Store
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
 export type IWysiwygExtractedMention = Pick<MentionAttrs, 'id' | 'label' | 'mentionType'>

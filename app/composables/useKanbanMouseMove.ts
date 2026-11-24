@@ -1,10 +1,8 @@
-// Store
 import { useKanbanStore } from '../stores/kanban.store'
 
 export function useKanbanMouseMove() {
   const { kanbanHorizontalEl } = storeToRefs(useKanbanStore())
 
-  // State
   let lastX = 0
 
   function handleMouseDown(ev: MouseEvent) {

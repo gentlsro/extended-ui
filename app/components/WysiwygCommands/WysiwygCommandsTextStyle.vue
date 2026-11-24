@@ -1,11 +1,8 @@
 <script setup lang="ts">
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const { editor, commandBtnProps } = useWysiwygStore()
 
-// Bold & Italic & Underline
 const isBold = computed(() => editor.value?.isActive('bold'))
 const isItalic = computed(() => editor.value?.isActive('italic'))
 const isUnderline = computed(() => editor.value?.isActive('underline'))
@@ -30,7 +27,6 @@ function handleToggleStrikethrough() {
 
 <template>
   <div flex="~ gap-px">
-    <!-- Bold -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-ant-design:bold-outlined"
@@ -39,7 +35,6 @@ function handleToggleStrikethrough() {
       @mousedown.stop.prevent
     />
 
-    <!-- Italic -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-material-symbols:format-italic-rounded !w-4.5 !h-4.5"
@@ -48,7 +43,6 @@ function handleToggleStrikethrough() {
       @mousedown.stop.prevent
     />
 
-    <!-- Underline -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-bi:type-underline !w-4.5 !h-4.5"
@@ -57,7 +51,6 @@ function handleToggleStrikethrough() {
       @mousedown.stop.prevent
     />
 
-    <!-- Strikethrough -->
     <Btn
       v-bind="commandBtnProps"
       icon="i-material-symbols:format-strikethrough-rounded"

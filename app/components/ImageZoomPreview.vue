@@ -11,7 +11,6 @@ import { Swiper, SwiperSlide } from 'swiper/vue'
 import 'swiper/css'
 import 'swiper/css/zoom'
 
-// Functions
 import {
   getWysiwygImageDrawingFontSize,
   getWysiwygImageDrawingWidth,
@@ -142,7 +141,6 @@ watch(() => props.src, () => {
   naturalSize.value = undefined
 })
 
-// Tools
 const TOOLS: Array<{ id: IImageZoomPreviewTool, icon: string, labelKey: string }> = [
   { id: 'move', icon: 'i-lucide:hand', labelKey: 'imageDraw.move' },
   { id: 'pen', icon: 'i-lucide:pencil', labelKey: 'imageDraw.pen' },
@@ -489,7 +487,6 @@ async function save() {
           @click="zoomIn"
         />
 
-        <!-- Drawing -->
         <template v-if="editable">
           <span class="image-preview__separator" />
 

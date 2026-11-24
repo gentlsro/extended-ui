@@ -1,9 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/vue-3'
 
-// Functions
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 
-// Components
 import WysiwygFileComponent from '../components/WysiwygFile.vue'
 
 export function fileNode() {
@@ -24,12 +22,10 @@ export function fileNode() {
 
     addAttributes() {
       return {
-        // UUID
         uuid: {
           default: '',
         },
 
-        // File path
         filepath: {
           default: '',
         },

@@ -1,8 +1,6 @@
-// Types
 import type { IWysiwygCommand } from '../types/wysiwyg-command.type'
 
 export const WYSIWYG_MENU_COMMANDS = [
-  // Headings
   {
     id: 'H1',
     label: () => $t('wysiwyg.setH1'),
@@ -31,7 +29,6 @@ export const WYSIWYG_MENU_COMMANDS = [
     },
   },
 
-  // Lists
   {
     id: 'bulletList',
     label: () => $t('wysiwyg.bulletList'),
@@ -60,7 +57,6 @@ export const WYSIWYG_MENU_COMMANDS = [
     },
   },
 
-  // Blocks
   {
     id: 'details',
     label: () => $t('wysiwyg.details'),

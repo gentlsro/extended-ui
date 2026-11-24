@@ -1,10 +1,8 @@
 <script setup lang="ts">
-// Types
 import type { IFieldProps } from '#layers/ui/app/components/Field/types/field-props.type'
 import type { IWysiwygEmits } from '../types/wysiwyg-emits.type'
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
-// Functions
 import { useFieldUtils } from '#layers/ui/app/components/Field/functions/useFieldUtils'
 
 type IProps = IFieldProps & {
@@ -29,14 +27,12 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const emits = defineEmits<IWysiwygEmits>()
 
-// Utils
 const { el, getFieldProps } = useFieldUtils({ props })
 
 const model = defineModel()
 
 const fieldProps = getFieldProps(props)
 
-// Drawer
 const isDrawerOpen = ref(false)
 
 defineExpose({

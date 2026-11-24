@@ -2,15 +2,12 @@ import type { Extension } from '@tiptap/vue-3'
 import type { AllowedComponentProps, CSSProperties } from 'vue'
 import type { ClientRectObject } from '@floating-ui/dom'
 
-// Types
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 import type { IWysiwygEmitsFncs } from '../types/wysiwyg-emits-fncs.type'
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
-// Constants
 import { WYSIWYG_MENU_COMMANDS } from '../constants/wysiwyg-menu-commands'
 
-// Components
 import type List from '#layers/ui/app/components/List/List.vue'
 
 type IPayload = {
@@ -24,10 +21,8 @@ function createStore(injectionKey?: string) {
   const injectionState = createInjectionState((payload?: IPayload) => {
     const { wysiwygProps } = payload ?? {}
 
-    // Utils
     const instance = getCurrentInstance()
 
-    // Layout
     const isFocused = ref(false)
 
     const model = initRef({
@@ -101,7 +96,6 @@ function createStore(injectionKey?: string) {
       return !readonly.value
     })
 
-    // Mentions
     const mentionListEl = ref<InstanceType<typeof List>>()
     const preMentionId = ref<string>()
     const mentionActive = ref<IWysiwygMention>()
@@ -114,7 +108,6 @@ function createStore(injectionKey?: string) {
       return keyBy(mentions.value, 'char')
     })
 
-    // Editor
     const wysiwygPayload = computed(() => {
       return {
         ...wysiwygProps,
@@ -133,27 +126,23 @@ function createStore(injectionKey?: string) {
       }
     })
 
-    // Emits
     const emits = ref<IWysiwygEmitsFncs>({
       submit: _ => {},
       blur: () => {},
     })
 
     const returnedData = {
-      // State
       isFocused,
       model,
       isEditable,
       files,
 
-      // Config
       contentType,
       extensions,
       mentions,
       commandBtnProps,
       modifiers,
 
-      // Mentions
       mentionListEl,
       preMentionId,
       mentionActive,
@@ -164,11 +153,9 @@ function createStore(injectionKey?: string) {
       mentionByChar,
       mentionsConfig,
 
-      // Editor
       editor,
       commit,
 
-      // Emits
       emits,
     }
 

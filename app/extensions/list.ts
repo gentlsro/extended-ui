@@ -4,7 +4,6 @@ import type { ListKitOptions } from '@tiptap/extension-list'
 import { Fragment } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
 
-// Extensions
 import { taskItem } from './task-item'
 import { taskList } from './task-list'
 

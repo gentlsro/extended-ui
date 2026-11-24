@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { klona } from 'klona/full'
 import type Sortable from 'sortablejs'
-// Types
 import type { IKanbanProps } from '../types/kanban-props.type'
 import type { IKanbanColumn } from '../types/kanban-column.type'
 
-// Store
 import { useKanbanStore } from '../stores/kanban.store'
 
 type IProps = Pick<IKanbanProps, 'columnConfiguration'> & {
@@ -14,7 +12,6 @@ type IProps = Pick<IKanbanProps, 'columnConfiguration'> & {
 
 const props = defineProps<IProps>()
 
-// Store
 const kanbanStore = useKanbanStore()
 const {
   itemKey,
@@ -28,7 +25,6 @@ const {
   highestItemPosition,
 } = storeToRefs(kanbanStore)
 
-// Layout
 const containerEl = useTemplateRef('containerEl')
 const column = toRef(props, 'column')
 
@@ -168,7 +164,6 @@ defineExpose({
     :style="columnConfiguration?.ui?.containerStyle"
     .getColumn="() => column"
   >
-    <!-- Header -->
     <slot
       name="header"
       :column
@@ -182,7 +177,6 @@ defineExpose({
       />
     </slot>
 
-    <!-- Content -->
     <slot
       name="content"
       :column
@@ -216,7 +210,6 @@ defineExpose({
       </VerticalScroller>
     </slot>
 
-    <!-- Locked -->
     <slot
       name="disabled"
       :column

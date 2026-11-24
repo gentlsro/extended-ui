@@ -1,11 +1,9 @@
 import type Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 
-// Types
 import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 
 export function useKanbanContainer(props: IKanbanContainerProps) {
-  // Utils
   const self = getCurrentInstance()
   const hasJustBeenCalled = refAutoReset(false, 10)
   let lastX = 0
@@ -14,7 +12,6 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
   let lastVerticalDirection: 'up' | 'down' | undefined
   const { x, y } = useSharedMouse()
 
-  // Layout
   const sortable = shallowRef<Sortable>()
   const el = ref<HTMLDivElement>()
   const items = useVModel(props, 'items')
@@ -34,7 +31,6 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
 
     props.sortableOptions?.onStart?.(ev)
 
-    // Start containers scrolling
     lastX = x.value
     lastY = y.value
     scrollers = [...document.getElementsByClassName(props.scrollSelector ?? 'kanban-container')]
@@ -146,7 +142,6 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
       lastVerticalDirection = 'up'
     }
 
-    // Handle vertical scrolling
     const verticalContainers = containers
       .filter(container => container.classList.contains('direction--vertical'))
 

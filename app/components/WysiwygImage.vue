@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
-// Store
 import { useWysiwygStore } from '../stores/wysiwyg.store'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
 
-// Store
 const { editor, files, modifiers } = useWysiwygStore()
 
 // Utils
@@ -33,7 +31,6 @@ function countFileReferencesInEditor() {
   return count
 }
 
-// Layout
 const size = computed(() => {
   const width = props.node.attrs.width
   const height = props.node.attrs.height
@@ -115,7 +112,6 @@ function revertDrawing() {
   props.updateAttributes({ src: props.node.attrs.originalSrc, originalSrc: null })
 }
 
-// Image options
 const isImageOptionsOpen = ref(false)
 
 const objectFitOptions = [
@@ -138,7 +134,6 @@ function setObjectFit(objectFit: string | null) {
   props.updateAttributes({ objectFit })
 }
 
-// Resizing
 let isResizing = false
 let startX = 0
 let startY = 0
@@ -215,7 +210,6 @@ function handleRemove() {
       @dblclick.stop.prevent="openPreview()"
     >
 
-    <!-- Zoom -->
     <Btn
       class="zoom-btn"
       icon="i-mingcute:fullscreen-line"
@@ -236,12 +230,10 @@ function handleRemove() {
       @save="handleDrawSave"
     />
 
-    <!-- Image options -->
     <div
       class="float-menu"
       :class="{ 'is-open': isImageOptionsOpen }"
     >
-      <!-- Float -->
       <Btn
         size="xs"
         icon="i-material-symbols:format-align-left-rounded"
@@ -312,7 +304,6 @@ function handleRemove() {
       </Btn>
     </div>
 
-    <!-- Resize -->
     <div class="resize-handle">
       <div
         class="i-si:northwest-southeast-fill color-black dark:color-white"

@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import Sortable from '../constants/kanban-sortable'
 
-// Types
 import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 import type { IKanbanContainerEmits } from '../types/kanban-container-emits.type'
 
-// Functions
 import { useKanbanContainer } from '../composables/useKanbanContainer'
 
-// Constants
 import SortableRevertPlugin from '../constants/revert-last'
 
 const props = withDefaults(defineProps<IKanbanContainerProps>(), {
@@ -18,7 +15,6 @@ const props = withDefaults(defineProps<IKanbanContainerProps>(), {
 
 defineEmits<IKanbanContainerEmits>()
 
-// Utils
 const {
   el,
   items,
@@ -30,7 +26,6 @@ const {
   revert,
 } = useKanbanContainer(props)
 
-// Layout
 const isDisabled = defineModel('disabled', { default: false })
 
 const itemIdsStrings = computed(() => {

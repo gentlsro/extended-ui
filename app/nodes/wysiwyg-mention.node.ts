@@ -10,10 +10,8 @@ import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
 
-// Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
-// Functions
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
 import { replaceElement } from '../functions/replace-node-element'
 import {
@@ -23,10 +21,8 @@ import {
 } from '../functions/wysiwyg-mention-text'
 import type { IWysiwygMentionNodeAttrs } from '../functions/wysiwyg-mention-text'
 
-// Stores
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
-// Components
 import WysiwygMentionComponent from '../components/WysiwygMention.vue'
 
 export type MentionAttrs = {
@@ -145,7 +141,6 @@ export function wysiwygMentionNode(payload: {
 
     addAttributes() {
       return {
-        // ID
         id: {
           default: null,
           parseHTML: element => {
@@ -158,7 +153,6 @@ export function wysiwygMentionNode(payload: {
           },
         },
 
-        // Label
         label: {
           default: null,
           parseHTML: element => {
@@ -184,7 +178,6 @@ export function wysiwygMentionNode(payload: {
           },
         },
 
-        // Mention type
         mentionType: {
           default: null,
           parseHTML: element => {
@@ -415,7 +408,6 @@ export function wysiwygMentionNode(payload: {
       mentionSearch.value = nodeText.slice(charLength)
     },
 
-    // Handle key down
     addProseMirrorPlugins() {
       return [
         // Turn typed, pasted or set mention text into mentions

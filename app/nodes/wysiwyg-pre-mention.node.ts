@@ -11,7 +11,6 @@ export function wysiwygPreMentionNode() {
 
     addAttributes() {
       return {
-        // ID
         id: {
           default: null,
           parseHTML: element => {
@@ -24,7 +23,6 @@ export function wysiwygPreMentionNode() {
           },
         },
 
-        // Type
         type: {
           default: null,
           parseHTML: element => {

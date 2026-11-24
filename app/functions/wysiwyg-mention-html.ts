@@ -2,10 +2,8 @@ import type { Editor } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
 import type { DOMOutputSpec } from '@tiptap/pm/model'
 
-// Types
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
-// Functions
 import { getWysiwygMentionStoredText } from './wysiwyg-mention-text'
 
 /**

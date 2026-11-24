@@ -1,7 +1,5 @@
-// Store
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
-// Functions
 import { insertFileImageElement } from './insert-file-image'
 import { insertFileElements } from './insert-file-elements'
 

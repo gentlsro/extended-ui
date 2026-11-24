@@ -1,10 +1,8 @@
 import type { Editor, JSONContent } from '@tiptap/core'
 
-// Extensions
 import { inlineRichSelectionKey } from '../extensions/inline-rich-selection'
 import type { IInlineRichSelectionState } from '../extensions/inline-rich-selection'
 
-// Functions
 import { getInlineRichSelectionFormat } from '../functions/wysiwyg-inline-rich-selection'
 import type { IInlineRichMark, IInlineRichStyle } from '../functions/wysiwyg-inline-rich-selection'
 import { INLINE_RICH_TEXT_STYLES } from '../functions/wysiwyg-inline-rich-text'

@@ -1,7 +1,6 @@
 import type { HorizontalScroller, KanbanContainer } from '#components'
 import Sortable from '../constants/kanban-sortable'
 
-// Types
 import type { IKanbanProps } from '../types/kanban-props.type'
 import type { IKanbanSelection } from '../types/kanban-selection.type'
 
@@ -18,19 +17,16 @@ export function useKanbanStore(
   const _kanbanId = injectLocal(kanbanIdKey, kanbanId ?? useId())
 
   return defineStore(`kanban.${_kanbanId}`, () => {
-    // Utils
     const itemKey = ref(kanbanProps?.itemKey ?? 'id')
     const columnKey = ref(kanbanProps?.columnKey ?? 'id')
     const mapKeyOrFnc = ref(kanbanProps?.mapKeyOrFnc ?? 'columnId')
     const positionKey = ref(kanbanProps?.positionKey ?? 'position')
     const positionGap = ref(kanbanProps?.positionGap ?? 1000)
 
-    // Columns
     const draggedColumn = ref<IItem>()
     const columns = ref(kanbanProps?.columns ?? [])
     const disabledColumnIds = ref(kanbanProps?.disabledColumnIds ?? [])
 
-    // Items
     const draggedItem = ref<IItem>()
     const items = ref<IItem[]>(kanbanProps?.items ?? [])
 
@@ -38,11 +34,9 @@ export function useKanbanStore(
       return items.value.toSorted((a, b) => b.position - a.position)[0]?.position ?? positionGap.value
     })
 
-    // Configurations
     const selectionConfig = ref<IKanbanProps['selectionConfig']>(kanbanProps?.selectionConfig)
     const columnsConfig = ref<IKanbanProps['columnsConfig']>(kanbanProps?.columnsConfig)
 
-    // Selection
     const selection = ref<IKanbanSelection[]>(kanbanProps?.selection ?? [])
 
     const selectionByKey = computed(() => {
@@ -80,7 +74,6 @@ export function useKanbanStore(
       const _kanbanEl = unrefElement(kanbanEl as any) as HTMLElement
       const itemEl = el ?? _kanbanEl?.querySelector(`.kanban__column .dnd-item[data-id="${itemId}"]`) as HTMLElement
 
-      // Add item to selection
       if (selectionIdx === -1 && value) {
         const isSelectable = onSelect?.({ item, selection })
 
@@ -108,7 +101,6 @@ export function useKanbanStore(
       }
     }
 
-    // Layout
     const kanbanEl = ref<InstanceType<typeof KanbanContainer>>()
     const kanbanHorizontalEl = ref<InstanceType<typeof HorizontalScroller>>()
 
@@ -129,11 +121,9 @@ export function useKanbanStore(
     })
 
     return {
-      // Layout
       kanbanEl,
       kanbanHorizontalEl,
 
-      // Utils
       itemKey,
       columnKey,
       mapKeyOrFnc,
@@ -142,21 +132,17 @@ export function useKanbanStore(
       positionGap,
       getItemKey,
 
-      // Columns
       draggedColumn,
       columns,
       disabledColumnIds,
 
-      // Items
       draggedItem,
       items,
       itemsByColumnId,
 
-      // Configurations
       columnsConfig,
       selectionConfig,
 
-      // Selection
       selection,
       selectionByKey,
       toggleItemSelection,

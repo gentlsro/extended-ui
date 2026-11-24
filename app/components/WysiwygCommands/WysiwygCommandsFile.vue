@@ -1,19 +1,14 @@
 <script setup lang="ts">
-// Functions
 import { handleFileInsert } from '../../functions/insert-file'
 import { insertFileElements } from '../../functions/insert-file-elements'
 
-// Store
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-// Store
 const store = useWysiwygStore()
 const { files: storeFiles, commandBtnProps } = store
 
-// Utils
 const { formatBytes } = useNumber()
 
-// Layout
 const files = ref<FileModel[]>([])
 const selectedFiles = ref<IFile[]>([])
 
