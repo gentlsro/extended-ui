@@ -57,7 +57,7 @@ export default defineNuxtConfig({
       },
     },
     optimizeDeps: {
-      exclude: ['monaco-editor', 'monaco-yaml'],
+      exclude: ['monaco-editor'],
       include: [
         '@floating-ui/dom',
         '@floating-ui/vue',
@@ -80,6 +80,8 @@ export default defineNuxtConfig({
         '@gentl/extended-ui > @tiptap/starter-kit',
         '@gentl/extended-ui > @tiptap/vue-3',
         '@gentl/extended-ui > @typescript/ata',
+        // Bundle the YAML worker's CommonJS dependencies before the dev server serves it as ESM.
+        '@gentl/extended-ui > monaco-yaml/yaml.worker.js',
         'sortablejs',
       ],
     },

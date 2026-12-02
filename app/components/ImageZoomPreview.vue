@@ -374,13 +374,13 @@ async function save() {
     :ui="{
       dialogClass: ({ defaults }) => [
         defaults.all,
-        'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden!',
+        'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-dark-950! color-white!',
       ],
       contentClass: ({ defaults }) => [
         defaults.base,
         'p-0! overflow-hidden! overscroll-none',
       ],
-      headerClass: () => `flex items-center gap-2 p-x-3 p-y-1 border-b border-b-truegray-2 dark:border-b-truegray-7 bg-white dark:bg-dark-950`,
+      headerClass: () => `flex items-center gap-2 p-x-3 p-y-1 border-b border-b-truegray-7 bg-dark-950 color-white`,
     }"
     @hide="handleHide"
   >
@@ -459,6 +459,7 @@ async function save() {
           size="sm"
           round
           color="white"
+          disable-style="flat"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.zoomOut')"
           :tooltip="{ label: $t('imageZoom.zoomOut') }"
@@ -470,6 +471,7 @@ async function save() {
           size="sm"
           round
           color="white"
+          disable-style="flat"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.resetZoom')"
           :tooltip="{ label: $t('imageZoom.resetZoom') }"
@@ -481,6 +483,7 @@ async function save() {
           size="sm"
           round
           color="white"
+          disable-style="flat"
           :disabled="!canZoomIn"
           :aria-label="$t('imageZoom.zoomIn')"
           :tooltip="{ label: $t('imageZoom.zoomIn') }"
@@ -607,6 +610,11 @@ async function save() {
 .image-preview__controls {
   @apply absolute z-2 bottom-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)]
     flex flex-wrap items-center justify-center gap-2 p-2 rounded-custom bg-dark/70;
+
+  // UnoCSS attributify matches the native `disabled` attribute with the light-mode `disabled` shortcut (`bg-light-300`).
+  :deep(.btn.is-disabled) {
+    @apply bg-transparent! color-white!;
+  }
 
   .is-active {
     @apply bg-primary color-white;

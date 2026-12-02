@@ -4,11 +4,26 @@ import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker'
 import TypeScriptWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import YamlWorker from '../workers/monaco-yaml.worker?worker'
+import type { MonacoYaml } from 'monaco-yaml'
 import type * as Monaco from 'monaco-editor'
 
+import { createMonacoYamlSchemaRegistry } from './monaco-yaml-schema-registry'
 import { registerMonacoThemes } from './monaco-themes.client'
 
 let monacoPromise: Promise<typeof Monaco> | undefined
+
+let monacoYaml: MonacoYaml | undefined
+let schemaRevision = 0
+
+export const registerMonacoYamlSchema = createMonacoYamlSchemaRegistry(schemas => {
+  // A Vue prop change releases and registers in the same tick. Restart the YAML worker once.
+  const revision = ++schemaRevision
+  queueMicrotask(() => {
+    if (revision === schemaRevision) {
+      void monacoYaml?.update({ schemas })
+    }
+  })
+})
 
 export function loadMonaco() {
   monacoPromise ??= initializeMonaco()
@@ -69,7 +84,7 @@ async function initializeMonaco() {
     noSyntaxValidation: false,
   })
 
-  configureMonacoYaml(monaco, {
+  monacoYaml = configureMonacoYaml(monaco, {
     completion: true,
     format: { enable: true },
     hover: true,

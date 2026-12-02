@@ -19,6 +19,7 @@ const isLoaded = ref(false)
 const monacoInstance = shallowRef<typeof Monaco>()
 const monacoEditor = shallowRef<Monaco.editor.IStandaloneCodeEditor>()
 const monacoEditorModel = shallowRef<Monaco.editor.ITextModel>()
+let stopYamlSchemaWatch: (() => void) | undefined
 let releaseProject: (() => void) | undefined
 let abbreviationDisposable: Monaco.IDisposable | undefined
 let mentionDisposable: Monaco.IDisposable | undefined
@@ -91,10 +92,10 @@ async function mountProject() {
   }
 
   const generation = ++mountGeneration
-  const {
-    acquireMonacoProject,
-    refreshMonacoModelDiagnostics,
-  } = await import('../functions/monaco-virtual-project.client')
+  const [{ acquireMonacoProject, refreshMonacoModelDiagnostics }, { registerMonacoYamlSchema }] = await Promise.all([
+    import('../functions/monaco-virtual-project.client'),
+    import('../functions/load-monaco.client'),
+  ])
   const project = await acquireMonacoProject({
     uri: modelUri.value,
     language: props.language ?? 'typescript',
@@ -111,6 +112,17 @@ async function mountProject() {
   releaseProject = project.release
   monacoInstance.value = project.monaco
   monacoEditorModel.value = project.model
+
+  stopYamlSchemaWatch?.()
+  stopYamlSchemaWatch = watch(
+    () => props.language === 'yaml' ? props.yamlSchema : undefined,
+    (schema, _, onCleanup) => {
+      if (schema) {
+        onCleanup(registerMonacoYamlSchema(project.model.uri.toString(), schema))
+      }
+    },
+    { deep: true, immediate: true },
+  )
 
   // Sync the current value after loading; reused models and pending loads can hold stale text.
   if (project.model.getValue() !== (modelValue.value ?? '')) {
@@ -422,6 +434,7 @@ function normalizeMarker(monaco: typeof Monaco, marker: Monaco.editor.IMarker): 
 
 function disposeEditor() {
   mountGeneration++
+  stopYamlSchemaWatch?.()
   abbreviationDisposable?.dispose()
   mentionDisposable?.dispose()
   markerDisposable?.dispose()

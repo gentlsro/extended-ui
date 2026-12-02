@@ -45,6 +45,9 @@ export type IMonacoEditorProps = {
    */
   transformTw?: boolean
 
+  /** JSON Schema used for YAML completions, hover and validation. */
+  yamlSchema?: Record<string, unknown>
+
   /** Stable URI used to attach this editor to a reusable virtual model. */
   modelUri?: string
 }
