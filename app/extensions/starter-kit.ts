@@ -18,7 +18,6 @@ export function starterKit(options?: StarterKitOptions) {
     },
     // Links come from `wysiwygLinkNode()`
     link: false,
-    paragraph: { HTMLAttributes: { style: 'align-content: center' } },
     ...options,
   })
 }

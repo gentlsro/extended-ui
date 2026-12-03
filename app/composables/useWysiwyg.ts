@@ -9,6 +9,7 @@ import type { useWysiwygStore } from '../stores/wysiwyg.store'
 import { starterKit } from '../extensions/starter-kit'
 import { markdown } from '../extensions/markdown'
 import { code } from '../extensions/code'
+import { clipboard } from '../extensions/clipboard'
 import { placeholder } from '../extensions/placeholder'
 import { horizontalLine } from '../extensions/horizontal-line'
 import { fontSize } from '../extensions/font-size'
@@ -116,6 +117,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       ...(contentType.value === 'markdown' ? [markdown()] : []),
 
       starterKit(),
+      clipboard(),
       wysiwygLinkNode(),
       code(),
       wysiwygCodeBlockNode(),
@@ -178,8 +180,11 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       // The inline presets take plain text only, with mentions parsed from it (pasted formatting would bring fonts and
       // colours from elsewhere)
       ...(isInline && {
-        handlePaste: (_view, event) => {
-          const text = event.clipboardData?.getData('text/plain')
+        handlePaste: (_view, event, slice) => {
+          const html = event.clipboardData?.getData('text/html') ?? ''
+          const text = html.includes('data-pm-slice=')
+            ? wysiwygContentToMentionText({ type: 'doc', content: slice.content.toJSON() }, getMentions())
+            : event.clipboardData?.getData('text/plain')
           const { editor } = payload.getWysiwygStore()
 
           if (!text || !editor.value) {
