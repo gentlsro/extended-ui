@@ -7,4 +7,7 @@ export const FILE_NAME_BY_LANGUAGE = {
   css: 'main.css',
   html: 'main.html',
   sql: 'main.sql',
+  xml: 'main.xml',
+  ini: 'main.ini',
+  plaintext: 'main.txt',
 } as const
