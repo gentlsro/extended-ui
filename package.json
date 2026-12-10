@@ -57,7 +57,6 @@
     "@antfu/eslint-config": "catalog:",
     "@nuxt/eslint": "catalog:",
     "@types/sortablejs": "catalog:",
-    "@unocss/eslint-plugin": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
     "sass-embedded": "catalog:",
