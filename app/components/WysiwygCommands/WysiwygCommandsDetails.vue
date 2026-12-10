@@ -13,7 +13,7 @@ function handleToggleDetails() {
 </script>
 
 <template>
-  <div flex="~">
+  <div class="flex">
     <Btn
       v-bind="commandBtnProps"
       icon="i-pajamas:details-block"

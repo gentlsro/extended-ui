@@ -40,8 +40,7 @@ function handleHide() {
     @mousedown.stop.prevent
   >
     <Dialog
-      h="auto"
-      w="200"
+      class="h-auto w-200"
       no-transition
       :title="$t('general.uploadFile', 2)"
       @hide="handleHide"
@@ -59,23 +58,22 @@ function handleHide() {
           multi
           :options="storeFiles ?? []"
           option-label="name"
-          max-w="100"
+          class="max-w-100"
           :label="$t('wysiwyg.useUploadedFile')"
         >
           <template #item="{ item }">
             <div
-              flex="~ col"
-              p="y-1"
+              class="flex flex-col py-1"
             >
               <span>{{ item.name }}</span>
-              <span text="caption">{{ formatBytes(item.size) }}</span>
+              <span class="text-caption">{{ formatBytes(item.size) }}</span>
             </div>
           </template>
         </Selector>
 
         <div class="separator">
           <div class="h-px bg-ca" />
-          <span text="caption">{{ $t('queryBuilder.or') }}</span>
+          <span class="text-caption">{{ $t('queryBuilder.or') }}</span>
           <div class="h-px bg-ca" />
         </div>
 

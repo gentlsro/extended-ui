@@ -111,7 +111,7 @@ function handleSubmit() {
     <Menu
       ref="menuEl"
       :no-arrow="false"
-      w="100"
+      class="w-100"
       @hide="reset"
     >
       <Form
@@ -127,7 +127,7 @@ function handleSubmit() {
             v-if="editor?.isActive('link')"
             :label="$t('wysiwyg.cancelLink')"
             size="xm"
-            color="negative"
+            class="text-negative"
             no-uppercase
             @click="unlink"
           />

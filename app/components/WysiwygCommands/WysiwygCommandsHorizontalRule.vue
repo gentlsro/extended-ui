@@ -9,7 +9,7 @@ function handleSetHorizontalRule() {
 </script>
 
 <template>
-  <div flex="~">
+  <div class="flex">
     <Btn
       v-bind="commandBtnProps"
       icon="i-material-symbols:horizontal-rule"

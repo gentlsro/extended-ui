@@ -21,7 +21,7 @@ function handleToggleTaskList() {
 </script>
 
 <template>
-  <div flex="~ gap-px">
+  <div class="flex gap-px">
     <Btn
       icon="i-material-symbols:format-list-bulleted-rounded"
       v-bind="commandBtnProps"

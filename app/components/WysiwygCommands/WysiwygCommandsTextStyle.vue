@@ -26,7 +26,7 @@ function handleToggleStrikethrough() {
 </script>
 
 <template>
-  <div flex="~ gap-px">
+  <div class="flex gap-px">
     <Btn
       v-bind="commandBtnProps"
       icon="i-ant-design:bold-outlined"

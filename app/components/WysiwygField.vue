@@ -109,17 +109,12 @@ defineExpose({
         v-bind="drawerProps"
       >
         <div
-          flex="~ col grow"
-          overflow="auto"
-          bg="slate-100 dark:dark-950"
-          p="1"
-          rounded="custom"
-          m="x-1"
+          class="flex flex-col flex-grow overflow-auto bg-slate-100 dark:bg-dark-950 p-1 rounded-custom mx-1"
         >
           <Wysiwyg
             v-bind="wysiwygProps"
             v-model="model"
-            grow
+            class="grow"
             :ui="{
               containerClass: ({ defaults }) => `${defaults.all} grow overflow-auto`,
               contentClass: ({ defaults }) => `${defaults.all} grow [&_.tiptap]:(bg-white dark:bg-black)`,

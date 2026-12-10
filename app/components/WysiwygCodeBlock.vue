@@ -74,7 +74,7 @@ onMounted(loadLanguages)
         ref="menuEl"
         :no-arrow="false"
         placement="bottom-start"
-        w="60"
+        class="w-60"
       >
         <template #trigger="{ props: triggerProps }">
           <Btn
@@ -97,7 +97,7 @@ onMounted(loadLanguages)
           item-label="name"
           :selection-config="{ enabled: true }"
           :search-config="{ inputProps: { size: 'sm', placeholder: $t('wysiwyg.codeBlock.selectLanguage') } }"
-          max-h="80"
+          class="max-h-80"
           @select:item="handleSelectLanguage($event.id)"
         />
       </Menu>

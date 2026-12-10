@@ -183,7 +183,7 @@ defineExpose({
       :items
     >
       <VerticalScroller
-        grow
+        class="grow"
         :ui="{ contentClass: ({ defaults }) => `${defaults.all} kanban-container direction--vertical` }"
       >
         <KanbanContainer

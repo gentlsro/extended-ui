@@ -458,7 +458,7 @@ async function save() {
           icon="i-mingcute:zoom-out-line"
           size="sm"
           round
-          color="white"
+          class="text-white"
           disable-style="flat"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.zoomOut')"
@@ -470,7 +470,7 @@ async function save() {
           icon="i-bx:reset"
           size="sm"
           round
-          color="white"
+          class="text-white"
           disable-style="flat"
           :disabled="!canZoomOut"
           :aria-label="$t('imageZoom.resetZoom')"
@@ -482,7 +482,7 @@ async function save() {
           icon="i-mingcute:zoom-in-line"
           size="sm"
           round
-          color="white"
+          class="text-white"
           disable-style="flat"
           :disabled="!canZoomIn"
           :aria-label="$t('imageZoom.zoomIn')"
@@ -498,7 +498,7 @@ async function save() {
             :key="item.id"
             size="sm"
             round
-            color="white"
+            class="text-white"
             :icon="item.icon"
             :class="{ 'is-active': tool === item.id }"
             :tooltip="{ label: $t(item.labelKey) }"
@@ -529,7 +529,7 @@ async function save() {
             <Btn
               size="sm"
               round
-              color="white"
+              class="text-white"
               icon="i-lucide:undo-2"
               :tooltip="{ label: $t('imageDraw.undo') }"
               :aria-label="$t('imageDraw.undo')"
@@ -540,7 +540,7 @@ async function save() {
             <Btn
               size="sm"
               round
-              color="white"
+              class="text-white"
               icon="i-lucide:eraser"
               :tooltip="{ label: $t('imageDraw.clear') }"
               :aria-label="$t('imageDraw.clear')"
@@ -551,8 +551,7 @@ async function save() {
             <Btn
               size="sm"
               no-uppercase
-              bg="primary"
-              color="white"
+              class="bg-primary text-white"
               :label="$t('general.save')"
               :loading="isSaving"
               data-testid="image-drawing-save"

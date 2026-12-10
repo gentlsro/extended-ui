@@ -117,15 +117,13 @@ onMounted(() => {
       class="file-removed"
     >
       <span
-        text="xs"
-        color="negative"
+        class="text-xs text-negative"
       >
         [{{ $t('wysiwyg.fileDeleted') }}]
       </span>
 
       <span
-        text="caption"
-        line-clamp="3"
+        class="text-caption line-clamp-3"
       >
         {{ filePath?.split('/').at(-1) }}
       </span>

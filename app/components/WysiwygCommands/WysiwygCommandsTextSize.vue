@@ -158,12 +158,11 @@ function handleResetLineHeight() {
 </script>
 
 <template>
-  <div flex="~ gap-x-1">
+  <div class="flex gap-x-1">
     <Btn
       v-bind="commandBtnProps"
       :icon="btnProps.icon"
-      color="ca"
-      class="!gap-x-0 !p-l-1"
+      class="!gap-x-0 !p-l-1 color-ca"
       :class="btnProps.class"
     >
       <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
@@ -175,17 +174,15 @@ function handleResetLineHeight() {
         @before-show="handleBeforeShow"
       >
         <div
-          flex="~ col gap-px"
-          p="1"
+          class="flex flex-col gap-px p-1"
         >
           <span
-            font="rem-14 semibold"
-            p="l-2px"
+            class="font-rem-14 font-semibold pl-[2px]"
           >
             {{ $t('wysiwyg.headings') }}
           </span>
 
-          <div flex="~ items-center gap-1">
+          <div class="flex items-center gap-1">
             <Btn
               v-for="heading in headings"
               :key="heading.label"
@@ -198,19 +195,18 @@ function handleResetLineHeight() {
           </div>
         </div>
 
-        <div flex="~ col">
+        <div class="flex flex-col">
           <span
-            font="rem-14 semibold"
-            p="l-2px"
+            class="font-rem-14 font-semibold pl-[2px]"
           >
             {{ $t('wysiwyg.paragraph') }}
           </span>
 
-          <div flex="~ items-center gap-1">
+          <div class="flex items-center gap-1">
             <Btn
               v-bind="commandBtnProps"
               icon="i-mi:text"
-              m="t-2px"
+              class="mt-[2px]"
               :class="{ 'is-active': !isActive() }"
               @click.stop.prevent="handleSetParagraph"
               @mousedown.stop.prevent
@@ -220,7 +216,7 @@ function handleResetLineHeight() {
               ref="fontSizeInputEl"
               v-model="fontSize"
               size="sm"
-              w="22"
+              class="w-22"
               no-border
               :readonly="isActive()"
               :ui="{
@@ -234,8 +230,7 @@ function handleResetLineHeight() {
                 #append
               >
                 <span
-                  font="rem-12"
-                  text="caption"
+                  class="font-rem-12 text-caption"
                 >
                   px
                 </span>
@@ -245,7 +240,7 @@ function handleResetLineHeight() {
             <Btn
               size="xm"
               :label="$t('general.reset')"
-              color="negative"
+              class="text-negative"
               :disabled="isActive()"
               disalbe-style="flat"
               @click.stop.prevent="handleReset"
@@ -253,15 +248,14 @@ function handleResetLineHeight() {
           </div>
         </div>
 
-        <div flex="~ col gap-px">
+        <div class="flex flex-col gap-px">
           <span
-            font="rem-14 semibold"
-            p="l-2px"
+            class="font-rem-14 font-semibold pl-[2px]"
           >
             {{ $t('wysiwyg.lineHeight') }}
           </span>
 
-          <div flex="~ items-center gap-1">
+          <div class="flex items-center gap-1">
             <Btn
               v-for="preset in lineHeightPresets"
               :key="preset.value"
@@ -275,7 +269,7 @@ function handleResetLineHeight() {
             <Btn
               size="xm"
               :label="$t('general.reset')"
-              color="negative"
+              class="text-negative"
               @click.stop.prevent="handleResetLineHeight"
             />
           </div>

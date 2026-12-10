@@ -105,13 +105,13 @@ const containerClasses = computed(() => {
 
       <WysiwygCommandsIndentation />
 
-      <div flex="~ gap-px">
+      <div class="flex gap-px">
         <WysiwygCommandsLink />
         <WysiwygCommandsFile />
         <WysiwygCommandsImage />
       </div>
 
-      <div flex="~ gap-px">
+      <div class="flex gap-px">
         <WysiwygCommandsDetails />
         <WysiwygCommandsCodeBlock />
         <WysiwygCommandsHorizontalRule />

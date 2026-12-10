@@ -27,7 +27,7 @@ async function handleAddImage(files: FileModel[]) {
 </script>
 
 <template>
-  <div flex="~">
+  <div class="flex">
     <Btn
       icon="i-ion:image-outline"
       v-bind="commandBtnProps"
@@ -35,8 +35,7 @@ async function handleAddImage(files: FileModel[]) {
     >
       <Dialog
         :title="$t('wysiwyg.addImage')"
-        h="auto"
-        w="200"
+        class="h-auto w-200"
         no-transition
       >
         <template v-if="imageFiles.length">
@@ -49,9 +48,8 @@ async function handleAddImage(files: FileModel[]) {
                 v-for="(file, idx) in imageFiles"
                 :key="idx"
                 :file
-                bg="white dark:dark-950"
+                class="bg-white dark:bg-dark-950 cursor-pointer"
                 no-download-button
-                cursor="pointer"
                 @click.stop.prevent="handleAddImage([file as FileModel])"
               />
             </div>
@@ -71,7 +69,7 @@ async function handleAddImage(files: FileModel[]) {
         >
           <FileInput
             accept="image/*"
-            w="80"
+            class="w-80"
             @files-added="handleAddImage"
           />
         </Section>

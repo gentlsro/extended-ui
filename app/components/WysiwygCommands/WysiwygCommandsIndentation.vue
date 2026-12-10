@@ -47,7 +47,7 @@ function handleOutdent() {
 </script>
 
 <template>
-  <div flex="~ gap-px">
+  <div class="flex gap-px">
     <Btn
       icon="i-material-symbols:format-indent-decrease-rounded"
       v-bind="commandBtnProps"

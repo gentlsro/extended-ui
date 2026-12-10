@@ -18,7 +18,7 @@ function handleTextAlign(align: string) {
 </script>
 
 <template>
-  <div flex="~ gap-px">
+  <div class="flex gap-px">
     <Btn
       icon="i-material-symbols:format-align-left-rounded"
       v-bind="commandBtnProps"

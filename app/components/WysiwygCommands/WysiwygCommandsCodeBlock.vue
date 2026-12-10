@@ -9,7 +9,7 @@ function handleToggleCodeBlock() {
 </script>
 
 <template>
-  <div flex="~">
+  <div class="flex">
     <Btn
       v-bind="commandBtnProps"
       icon="i-material-symbols:code-blocks-outline-rounded"
