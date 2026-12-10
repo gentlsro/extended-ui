@@ -170,11 +170,11 @@ const searchConfig = computed(() => {
       >
         <template
           v-if="MentionItemComponent"
-          #option="{ item }"
+          #item="{ row }"
         >
           <Component
             :is="MentionItemComponent"
-            v-bind="item"
+            v-bind="row.ref"
           />
         </template>
       </List>

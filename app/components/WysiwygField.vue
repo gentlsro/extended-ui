@@ -20,9 +20,7 @@ const props = withDefaults(defineProps<IProps>(), {
   stackLabel: true,
   errorTakesSpace: true,
   minHeight: '120px',
-  ui: () => ({
-    inputClass: () => 'p-0!',
-  }),
+  ui: () => ({ control: 'p-0!' }),
 })
 
 const emits = defineEmits<IWysiwygEmits>()

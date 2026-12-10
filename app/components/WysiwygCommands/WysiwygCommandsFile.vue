@@ -61,12 +61,12 @@ function handleHide() {
           class="max-w-100"
           :label="$t('wysiwyg.useUploadedFile')"
         >
-          <template #item="{ item }">
+          <template #option="{ item }">
             <div
               class="flex flex-col py-1"
             >
-              <span>{{ item.name }}</span>
-              <span class="text-caption">{{ formatBytes(item.size) }}</span>
+              <span>{{ item.ref.name }}</span>
+              <span class="text-caption">{{ formatBytes(item.ref.size) }}</span>
             </div>
           </template>
         </Selector>

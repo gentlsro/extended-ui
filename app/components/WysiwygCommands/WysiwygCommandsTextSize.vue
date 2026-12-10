@@ -222,10 +222,7 @@ function handleResetLineHeight() {
             class="w-22"
             no-border
             :readonly="isActive()"
-            :ui="{
-
-              inputClass: () => isParagraphActive ? '!font-rem-12 font-mono leading-none !pt-1 !pb-0' : '!font-rem-12 font-mono leading-none !pt-1 !pb-0 disabled',
-            }"
+            :ui="{ control: `font-rem-12! font-mono leading-none pt-1! pb-0! ${isParagraphActive ? '' : 'disabled'}` }"
             @update:model-value="handleSetFontSize"
           >
             <template
