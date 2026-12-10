@@ -372,15 +372,9 @@ async function save() {
     no-transition
     :title="$t('imageZoom.preview')"
     :ui="{
-      dialogClass: ({ defaults }) => [
-        defaults.all,
-        'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-dark-950! color-white!',
-      ],
-      contentClass: ({ defaults }) => [
-        defaults.base,
-        'p-0! overflow-hidden! overscroll-none',
-      ],
-      headerClass: () => `flex items-center gap-2 p-x-3 p-y-1 border-b border-b-truegray-7 bg-dark-950 color-white`,
+      base: 'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-dark-950! text-white!',
+      content: 'p-0! overflow-hidden! overscroll-none',
+      header: 'flex items-center gap-2 px-3 py-1 border-b border-b-truegray-7 bg-dark-950 text-white',
     }"
     @hide="handleHide"
   >

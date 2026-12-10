@@ -47,8 +47,8 @@ function handleHide() {
     >
       <Form
         :ui="{
-          controlsClass: ({ defaults }) => `${defaults.base} p-t-2`,
-          contentClass: ({ defaults }) => `${defaults.all} bg-white dark:bg-dark-950 rounded-custom`,
+          controls: 'pt-2',
+          content: 'bg-white dark:bg-dark-950 rounded-custom',
         }"
         :focus-first-input="false"
         @submit="handleSubmit"

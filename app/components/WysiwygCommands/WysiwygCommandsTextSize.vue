@@ -168,7 +168,7 @@ function handleResetLineHeight() {
       <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
 
       <Menu
-        :ui="{ contentClass: ({ defaults }) => `${defaults.base} p-2 gap-3` }"
+        :ui="{ content: 'p-2 gap-3' }"
         :no-arrow="false"
         placement="bottom-start"
         @before-show="handleBeforeShow"
@@ -220,7 +220,7 @@ function handleResetLineHeight() {
               no-border
               :readonly="isActive()"
               :ui="{
-                inputContainerClass: () => '',
+
                 inputClass: () => isParagraphActive ? '!font-rem-12 font-mono leading-none !p-t-1 !p-b-0' : '!font-rem-12 font-mono leading-none !p-t-1 !p-b-0 disabled',
               }"
               @update:model-value="handleSetFontSize"

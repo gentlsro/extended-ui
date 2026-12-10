@@ -118,7 +118,7 @@ function handleSubmit() {
         label-forced-visibility
         :submit-confirmation="false"
         no-shortcuts
-        :ui="{ controlsClass: () => 'flex' }"
+        :ui="{ controls: 'flex' }"
         :submit-btn-props="{ size: 'sm', noUppercase: true }"
         @submit="handleSubmit"
       >
