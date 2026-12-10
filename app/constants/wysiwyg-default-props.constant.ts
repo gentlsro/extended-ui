@@ -1,4 +1,3 @@
-
 export const WYSIWYG_DEFAULT_PROPS = {
   ui: {
     containerClass() {

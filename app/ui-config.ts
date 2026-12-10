@@ -1,4 +1,3 @@
-
 import type { IKanbanProps } from './types/kanban-props.type'
 import type { IWysiwygProps } from './types/wysiwyg-props.type'
 import type { IWysiwygSinkProps } from './types/wysiwyg-sink-props.type'
