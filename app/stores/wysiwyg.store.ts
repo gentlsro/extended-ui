@@ -1,3 +1,4 @@
+import { keyBy } from 'lodash-es'
 import type { Extension } from '@tiptap/vue-3'
 import type { AllowedComponentProps, CSSProperties } from 'vue'
 import type { ClientRectObject } from '@floating-ui/dom'
