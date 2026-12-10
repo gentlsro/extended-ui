@@ -25,7 +25,7 @@ export const WYSIWYG_SINK_DEFAULT_PROPS = {
     },
 
     contentClass() {
-      const base = 'relative z-$zLogo rounded-custom px-1 py-[2px] gap-px'
+      const base = 'relative z-(--zLogo) rounded-custom px-1 py-[2px] gap-px'
       const bg = ''
 
       return {
