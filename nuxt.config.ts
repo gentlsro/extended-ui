@@ -1,4 +1,3 @@
-// @unocss-include
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'pathe'
 

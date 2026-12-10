@@ -1,4 +1,3 @@
-// @unocss-include
 
 export const WYSIWYG_DEFAULT_PROPS = {
   ui: {

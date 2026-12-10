@@ -5,7 +5,7 @@ import { withNuxt } from './.nuxt/eslint.config.mjs'
 
 export default withNuxt()
   .prepend(
-    antfu({ unocss: true, formatters: true }),
+    antfu({ formatters: true }),
   )
   .append({
     ignores: [
@@ -41,8 +41,6 @@ export default withNuxt()
     'unused-imports/no-unused-imports-ts': 'off',
     'unused-imports/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     'ts/ban-ts-comment': 'off',
-    'unocss/order-attributify': 'off',
-    'unocss/order': 'off',
     '@stylistic/arrow-parens': ['warn', 'as-needed'],
     'style/arrow-parens': ['warn', 'as-needed'],
     'vue/custom-event-name-casing': 'off',

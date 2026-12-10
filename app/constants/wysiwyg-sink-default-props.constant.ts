@@ -1,4 +1,3 @@
-// @unocss-include
 export const WYSIWYG_SINK_DEFAULT_PROPS = {
   ui: {
     containerClass(payload: { placement: 'top' | 'bottom', floating: boolean }) {
