@@ -283,8 +283,8 @@ function handleRemove() {
           <Btn
             size="xs"
             icon="i-iconoir:position"
-            @mousedown.stop.prevent
             v-bind="triggerProps"
+            @mousedown.stop.prevent
           />
         </template>
 
@@ -320,57 +320,120 @@ function handleRemove() {
 @use '#layers/ui/app/css/hover-on-desktop-mixin.scss' as hover;
 
 .wysiwyg-image-wrapper {
-  @apply relative p-1 inline-block cursor-default rounded-custom;
+  position: relative;
+  display: inline-block;
+  cursor: default;
+  border-radius: var(--radius-custom);
+  padding: var(--spacing);
 
   .wysiwyg-image {
-    @apply block max-w-full h-auto;
+    display: block;
+    height: auto;
+    max-width: 100%;
 
     width: attr(width px);
     height: attr(height px);
   }
 
   &.ProseMirror-selectednode {
-    @apply outline outline-1 outline-secondary;
+    outline-style: solid;
+    outline-width: 1px;
+    outline-color: rgb(var(--color-secondary-rgb, 182 0 107));
 
     .float-menu {
-      @apply flex;
+      display: flex;
     }
   }
 
   .resize-handle {
-    @apply absolute hidden cursor-se-resize z-1 bottom-1.5 right-1.5
-      bg-white/60 dark:bg-black/60 rounded-custom;
+    position: absolute;
+    right: calc(var(--spacing) * 1.5);
+    bottom: calc(var(--spacing) * 1.5);
+    z-index: 1;
+    display: none;
+    cursor: se-resize;
+    border-radius: var(--radius-custom);
+    background-color: color-mix(in srgb, #fff 60%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 60%, transparent);
+    }
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in srgb, #000 60%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-black) 60%, transparent);
+      }
+    }
   }
 
   .zoom-btn {
-    @apply absolute hidden! z-1 top-2 right-2 bg-white/80 dark:bg-black/80;
+    position: absolute;
+    top: calc(var(--spacing) * 2);
+    right: calc(var(--spacing) * 2);
+    z-index: 1;
+    display: none !important;
+    background-color: color-mix(in srgb, #fff 80%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 80%, transparent);
+    }
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in srgb, #000 80%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-black) 80%, transparent);
+      }
+    }
   }
 
   .float-menu {
-    @apply absolute hidden top-2 left-1/2 -translate-x-1/2 z-1 gap-px
-      bg-white/90 dark:bg-black/90 rounded-custom backdrop-blur-3px;
+    position: absolute;
+    top: calc(var(--spacing) * 2);
+    left: calc(1 / 2 * 100%);
+    z-index: 1;
+    display: none;
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    gap: 1px;
+    border-radius: var(--radius-custom);
+    background-color: color-mix(in srgb, #fff 90%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 90%, transparent);
+    }
+    --tw-backdrop-blur: blur(3px);
+    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,)
+      var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,)
+      var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,)
+      var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,)
+      var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in srgb, #000 90%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-black) 90%, transparent);
+      }
+    }
 
     .is-active {
-      @apply bg-primary color-white;
+      background-color: rgb(var(--color-primary-rgb, 7 89 133));
+      color: var(--color-white);
     }
 
     &.is-open {
-      @apply flex;
+      display: flex;
     }
   }
 
   @include hover.on-desktop {
     .resize-handle {
-      @apply block;
+      display: block;
     }
 
     .zoom-btn {
-      @apply flex!;
+      display: flex !important;
     }
   }
 }
 
 .is-active {
-  @apply bg-primary color-white;
+  background-color: rgb(var(--color-primary-rgb, 7 89 133));
+  color: var(--color-white);
 }
 </style>

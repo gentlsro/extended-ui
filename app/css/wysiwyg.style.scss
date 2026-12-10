@@ -1,5 +1,5 @@
 .control {
-  @apply w-full;
+  width: 100%;
 }
 
 .wysiwyg {
@@ -8,14 +8,20 @@
   font-size: 14px;
   line-height: 1.6;
 
-  @apply color-neutral-8 dark:color-neutral-2 outline-none flex flex-col;
+  display: flex;
+  flex-direction: column;
+  color: var(--color-neutral-800);
+  outline-style: none;
+  &:where(.dark, .dark *) {
+    color: var(--color-neutral-200);
+  }
 
   .tiptap {
     // @apply grow;
   }
 
   .tiptap.ProseMirror-focused {
-    @apply outline-none;
+    outline-style: none;
   }
 
   /* Placeholder (at the top) */
@@ -37,16 +43,16 @@
   } */
 
   a {
-    @apply underline;
+    text-decoration-line: underline;
 
     &:hover {
-      @apply color-secondary;
+      color: rgb(var(--color-secondary-rgb, 182 0 107));
     }
   }
 
   &.is-ctrl {
     a {
-      @apply cursor-pointer;
+      cursor: pointer;
     }
   }
 
@@ -55,7 +61,9 @@
     padding-bottom: 4px;
     margin-bottom: 16px;
 
-    @apply border-b-1 border-ca;
+    border-bottom-style: solid;
+    border-bottom-width: 1px;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
   }
 
   h2 {
@@ -94,7 +102,10 @@
 
   // Horizontal rule
   hr {
-    @apply bg-slate-300 dark:bg-dark-700;
+    background-color: var(--color-slate-300);
+    &:where(.dark, .dark *) {
+      background-color: var(--color-dark-700);
+    }
     height: 1px;
     padding: 0;
     margin: 12px 0;
@@ -141,7 +152,10 @@
 
   // Inline code
   code:not(pre code) {
-    @apply bg-slate-100 dark:bg-darker;
+    background-color: var(--color-slate-100);
+    &:where(.dark, .dark *) {
+      background-color: #121212;
+    }
     border-radius: 4px;
     font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
     padding: 0.2em 0.4em;
@@ -159,7 +173,18 @@
     white-space: pre;
     word-break: normal;
 
-    @apply rounded-custom border-1 border-ca bg-slate-100 dark:bg-darker color-neutral-8 dark:color-neutral-2;
+    border-radius: var(--radius-custom);
+    border-style: solid;
+    border-width: 1px;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    background-color: var(--color-slate-100);
+    color: var(--color-neutral-800);
+    &:where(.dark, .dark *) {
+      background-color: #121212;
+    }
+    &:where(.dark, .dark *) {
+      color: var(--color-neutral-200);
+    }
   }
 
   pre:first-child {
@@ -182,7 +207,9 @@
     word-break: inherit;
     tab-size: inherit;
 
-    @apply bg-transparent border-0;
+    border-style: solid;
+    border-width: 0px;
+    background-color: transparent;
   }
 
   // Code block node view (`WysiwygCodeBlock`): the language picker and copy button overlay the block's
@@ -226,11 +253,22 @@
     // The code block's background, so code scrolled under them does not show through (`CopyBtn` has its own)
     &__language-picker,
     &__language {
-      @apply rounded-custom bg-slate-100 dark:bg-darker;
+      border-radius: var(--radius-custom);
+      background-color: var(--color-slate-100);
+      &:where(.dark, .dark *) {
+        background-color: #121212;
+      }
     }
 
     &__language {
-      @apply block p-x-2 font-rem-12 leading-5 color-neutral-6 dark:color-neutral-4;
+      display: block;
+      padding-inline: calc(var(--spacing) * 2);
+      font-size: calc(12 / 16 * 1rem);
+      line-height: calc(var(--spacing) * 5);
+      color: var(--color-neutral-600);
+      &:where(.dark, .dark *) {
+        color: var(--color-neutral-400);
+      }
     }
   }
 
@@ -247,7 +285,16 @@
     color: #6a737d;
 
     &::after {
-      @apply content-empty absolute left-0 top-0 bottom-0 w-1 bg-info rounded-l-full;
+      position: absolute;
+      top: 0px;
+      bottom: 0px;
+      left: 0px;
+      width: var(--spacing);
+      border-top-left-radius: calc(infinity * 1px);
+      border-bottom-left-radius: calc(infinity * 1px);
+      background-color: rgb(var(--color-info-rgb, 96 165 250));
+      --tw-content: '';
+      content: var(--tw-content);
     }
 
     > :first-child {
@@ -266,7 +313,7 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
 
-    @apply rounded-custom;
+    border-radius: var(--radius-custom);
 
     &:first-child {
       margin-top: 0;
@@ -302,7 +349,10 @@
       font-size: 0.8125em;
       text-align: left;
 
-      @apply color-neutral-6 dark:color-neutral-4;
+      color: var(--color-neutral-600);
+      &:where(.dark, .dark *) {
+        color: var(--color-neutral-400);
+      }
     }
 
     th,
@@ -310,53 +360,103 @@
       padding: 8px 12px;
       vertical-align: top;
 
-      @apply border-1 border-ca text-left;
+      border-style: solid;
+      border-width: 1px;
+      border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+      text-align: left;
     }
 
     thead th,
     thead td {
-      @apply bg-slate-100 dark:bg-dark-700 font-semibold color-neutral-8 dark:color-neutral-2;
+      background-color: var(--color-slate-100);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-neutral-800);
+      &:where(.dark, .dark *) {
+        background-color: var(--color-dark-700);
+      }
+      &:where(.dark, .dark *) {
+        color: var(--color-neutral-200);
+      }
     }
 
     tbody th {
-      @apply bg-slate-100 dark:bg-dark-700 font-semibold color-neutral-8 dark:color-neutral-2;
+      background-color: var(--color-slate-100);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-neutral-800);
+      &:where(.dark, .dark *) {
+        background-color: var(--color-dark-700);
+      }
+      &:where(.dark, .dark *) {
+        color: var(--color-neutral-200);
+      }
     }
 
     tbody tr:nth-child(even) td {
-      @apply bg-slate-50 dark:bg-darker;
+      background-color: var(--color-slate-50);
+      &:where(.dark, .dark *) {
+        background-color: #121212;
+      }
     }
 
     tbody tr:hover td {
-      @apply bg-slate-100/70 dark:bg-dark-700/60;
+      background-color: color-mix(in srgb, oklch(96.8% 0.007 247.896) 70%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-slate-100) 70%, transparent);
+      }
+      &:where(.dark, .dark *) {
+        background-color: color-mix(in srgb, oklch(22.21% 0 0) 60%, transparent);
+        @supports (color: color-mix(in lab, red, red)) {
+          background-color: color-mix(in oklab, var(--color-dark-700) 60%, transparent);
+        }
+      }
     }
   }
 
   &.resize-cursor {
-    @apply cursor-col-resize;
+    cursor: col-resize;
   }
 }
 
 // Details
 [data-type='details'] {
-  @apply flex border-1 border-ca rounded-custom p-2;
+  display: flex;
+  border-radius: var(--radius-custom);
+  border-style: solid;
+  border-width: 1px;
+  border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+  padding: calc(var(--spacing) * 2);
   list-style: none;
 
   &.is-open summary {
-    @apply p-b-2;
+    padding-bottom: calc(var(--spacing) * 2);
     font-weight: 600;
   }
 
   > button {
-    @apply relative h-6 w-6 cursor-pointer shrink-0;
+    position: relative;
+    height: calc(var(--spacing) * 6);
+    width: calc(var(--spacing) * 6);
+    flex-shrink: 0;
+    cursor: pointer;
 
     &::before {
-      @apply absolute flex flex-center leading-none top-1.5 left-1 font-rem-14 transition-transform;
+      position: absolute;
+      top: calc(var(--spacing) * 1.5);
+      left: var(--spacing);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(14 / 16 * 1rem);
+      line-height: 1;
+      transition-property: transform, translate, scale, rotate;
+      transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+      transition-duration: var(--tw-duration, var(--default-transition-duration));
       content: '\25B6';
     }
   }
 
   &.is-open > button::before {
-    @apply rotate-90;
+    rotate: 90deg;
   }
 
   > div {
@@ -381,15 +481,23 @@
 
   // Row: [number] [checkbox] [text], nested content (subtasks, ...) wraps onto its own rows
   li {
-    @apply flex flex-wrap;
+    display: flex;
+    flex-wrap: wrap;
     margin: 2px 0;
 
     > label {
       // Keeps the row as tall as a line of text
-      @apply flex items-center shrink-0 select-none m-r-2 h-1.6em;
+      margin-right: calc(var(--spacing) * 2);
+      display: flex;
+      height: 1.6em;
+      flex-shrink: 0;
+      align-items: center;
+      -webkit-user-select: none;
+      user-select: none;
 
       input {
-        @apply min-w-4 m-0;
+        margin: 0px;
+        min-width: calc(var(--spacing) * 4);
       }
     }
 

@@ -113,10 +113,15 @@ function handleSelection(value: boolean) {
 
 <style lang="scss" scoped>
 .kanban-column__header {
-  @apply flex items-center p-1 font-semibold;
+  display: flex;
+  align-items: center;
+  padding: var(--spacing);
+  font-weight: var(--font-weight-semibold);
 
   .handle {
-    @apply w-4 w-4 shrink-0 cursor-ew-resize;
+    width: calc(var(--spacing) * 4);
+    flex-shrink: 0;
+    cursor: ew-resize;
   }
 }
 </style>

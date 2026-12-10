@@ -80,16 +80,31 @@ async function handleAddImage(files: FileModel[]) {
 
 <style lang="scss" scoped>
 .img-select-grid {
-  @apply col-span-full grid gap-2;
+  grid-column: 1 / -1;
+  display: grid;
+  gap: calc(var(--spacing) * 2);
 
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 
 .separator {
-  @apply relative flex flex-center;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   &::before {
-    @apply absolute left-0 top-1/2 -translate-y-1/2 right-0 content-empty border-b-1 border-ca;
+    position: absolute;
+    top: calc(1 / 2 * 100%);
+    right: 0px;
+    left: 0px;
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    border-bottom-style: solid;
+    border-bottom-width: 1px;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    --tw-content: '';
+    content: var(--tw-content);
   }
 }
 </style>

@@ -32,17 +32,32 @@ function handlePointerUp(ev: PointerEvent) {
 
 <style lang="scss" scoped>
 .dnd-item {
-  @apply relative;
+  position: relative;
 
   &.is-intermediate {
     > * {
-      @apply rounded-custom outline outline-2 outline-offset-2 outline-dashed outline-gray-500/85;
+      border-radius: var(--radius-custom);
+      outline-width: 1px;
+      outline-style: solid;
+      outline-width: 2px;
+      outline-offset: 2px;
+      outline-color: color-mix(in srgb, oklch(55.1% 0.027 264.364) 85%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        outline-color: color-mix(in oklab, var(--color-gray-500) 85%, transparent);
+      }
+      outline-style: dashed;
     }
   }
 
   &--selected {
     > * {
-      @apply outline outline-1 outline-dashed outline-blue-500/85;
+      outline-style: solid;
+      outline-width: 1px;
+      outline-color: color-mix(in srgb, oklch(62.3% 0.214 259.815) 85%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        outline-color: color-mix(in oklab, var(--color-blue-500) 85%, transparent);
+      }
+      outline-style: dashed;
     }
   }
 }

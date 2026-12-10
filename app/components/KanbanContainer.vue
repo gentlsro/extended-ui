@@ -110,7 +110,7 @@ defineExpose({
 
 <style lang="scss" scoped>
 .is-disabled {
-  @apply opacity-50;
+  opacity: 50%;
 }
 
 .dnd-container {

@@ -166,16 +166,20 @@ defineExpose({
 <style lang="scss" scoped>
 .wysiwyg-inline {
   :deep(.tiptap) {
-    @apply outline-none;
+    outline-style: none;
   }
 
   :deep(p) {
-    @apply m-0;
+    margin: 0px;
   }
 
   // A stored line break of a single-line editor, shown in the line
   :deep(.wysiwyg-line-break) {
-    @apply text-caption p-x-0.5;
+    padding-inline: calc(var(--spacing) * 0.5);
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    letter-spacing: 0.025em;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
 
     // (the caption's own line height would make the line taller than a field without a break)
     line-height: 1;
@@ -183,7 +187,7 @@ defineExpose({
 
   // Mention node views are top-aligned by default; on a text line they belong on the baseline
   :deep(.wysiwyg-mention) {
-    @apply align-baseline;
+    vertical-align: baseline;
   }
 
   // The rich preset draws its selection (see `inlineRichSelection`): a light tint with an underline, which keeps the

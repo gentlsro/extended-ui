@@ -88,7 +88,10 @@ function handleHide() {
 
 <style lang="scss" scoped>
 .separator {
-  @apply grid items-center gap-3 m-y-2;
+  margin-block: calc(var(--spacing) * 2);
+  display: grid;
+  align-items: center;
+  gap: calc(var(--spacing) * 3);
 
   grid-template-columns: 1fr auto 1fr;
 }

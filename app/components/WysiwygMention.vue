@@ -71,18 +71,29 @@ const label = computed(() => {
 
 <style lang="scss" scoped>
 .wysiwyg-mention {
-  @apply inline-flex items-center align-top;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
 
   &.ProseMirror-selectednode {
-    @apply outline-1 outline-solid outline-secondary rounded-custom outline-offset-2;
+    border-radius: var(--radius-custom);
+    outline-style: solid;
+    outline-width: 1px;
+    outline-offset: 2px;
+    outline-color: rgb(var(--color-secondary-rgb, 182 0 107));
+    outline-style: solid;
   }
 
   &.is-editable {
-    @apply cursor-move;
+    cursor: move;
   }
 
   &__text {
-    @apply rounded-custom p-x-1.5 p-y-px italic text-nowrap;
+    border-radius: var(--radius-custom);
+    padding-inline: calc(var(--spacing) * 1.5);
+    padding-block: 1px;
+    text-wrap: nowrap;
+    font-style: italic;
   }
 }
 </style>

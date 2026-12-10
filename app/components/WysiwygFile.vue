@@ -133,15 +133,32 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .wysiwyg-file {
-  @apply inline-block cursor-default m-r-1;
+  margin-right: var(--spacing);
+  display: inline-block;
+  cursor: default;
 
   .file-removed {
-    @apply flex flex-col flex-wrap gap-1 max-w-52 p-2 rounded-custom break-anywhere
-    border-1 border-ca border-dotted;
+    display: flex;
+    max-width: calc(var(--spacing) * 52);
+    flex-direction: column;
+    flex-wrap: wrap;
+    gap: var(--spacing);
+    border-radius: var(--radius-custom);
+    border-style: solid;
+    border-width: 1px;
+    border-style: dotted;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    padding: calc(var(--spacing) * 2);
+    overflow-wrap: anywhere;
   }
 
   &.ProseMirror-selectednode {
-    @apply outline-1 outline-solid outline-secondary rounded-custom outline-offset-2;
+    border-radius: var(--radius-custom);
+    outline-style: solid;
+    outline-width: 1px;
+    outline-offset: 2px;
+    outline-color: rgb(var(--color-secondary-rgb, 182 0 107));
+    outline-style: solid;
   }
 }
 </style>

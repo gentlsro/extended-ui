@@ -489,15 +489,54 @@ async function formatCode() {
 
 <style scoped lang="scss">
 .monaco-editor {
-  @apply rounded-custom overflow-auto;
+  overflow: auto;
+  border-radius: var(--radius-custom);
 
   &:not(.is-loaded) {
-    @apply flex flex-center grow;
+    display: flex;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
   }
 
   &__format {
-    @apply absolute! bottom-2 right-4 z-10 rounded-custom border-1 border-ca bg-white/80 dark:bg-dark-950/80
-      backdrop-blur-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100;
+    position: absolute !important;
+    right: calc(var(--spacing) * 4);
+    bottom: calc(var(--spacing) * 2);
+    z-index: 10;
+    border-radius: var(--radius-custom);
+    border-style: solid;
+    border-width: 1px;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    background-color: color-mix(in srgb, #fff 80%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-white) 80%, transparent);
+    }
+    opacity: 0%;
+    --tw-backdrop-blur: blur(var(--blur-sm));
+    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,)
+      var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,)
+      var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,)
+      var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,)
+      var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
+    transition-property: opacity;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+    :is(:where(.group):focus-within &) {
+      opacity: 100%;
+    }
+    :is(:where(.group):hover &) {
+      @media (hover: hover) {
+        opacity: 100%;
+      }
+    }
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in srgb, oklch(13.44% 0 0) 80%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-dark-950) 80%, transparent);
+      }
+    }
   }
 }
 </style>

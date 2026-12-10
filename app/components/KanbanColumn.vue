@@ -219,31 +219,41 @@ defineExpose({
 
 <style lang="scss" scoped>
 .kanban__column {
-  @apply relative flex flex-col h-full rounded-custom;
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  border-radius: var(--radius-custom);
 
   &-content {
-    @apply grow;
+    flex-grow: 1;
   }
 }
 
 :deep(.ghost) {
   &.dnd-item {
     &::after {
-      @apply absolute content-empty bg-primary rounded-custom inset-0;
+      position: absolute;
+      inset: 0px;
+      border-radius: var(--radius-custom);
+      background-color: rgb(var(--color-primary-rgb, 7 89 133));
+      --tw-content: '';
+      content: var(--tw-content);
     }
   }
 }
 
 :deep(.kanban-item) {
-  @apply m-2;
+  margin: calc(var(--spacing) * 2);
 }
 
 :global(.drag) {
-  @apply z-$zMax m-2
-    "!bg-transparent";
+  z-index: var(--zMax);
+  margin: calc(var(--spacing) * 2);
+  background-color: transparent !important;
 
   &.kanban-item {
-    @apply rotate-3;
+    rotate: 3deg;
   }
 }
 </style>

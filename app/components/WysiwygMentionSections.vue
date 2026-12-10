@@ -240,63 +240,157 @@ function handleSelect(listItem: IListItem<IRow>) {
 <style scoped lang="scss">
 .wysiwyg-mention-sections {
   // One height for every section, so the picker does not jump when switching them
-  @apply flex h-100 max-h-[calc(100vh-16px)];
+  display: flex;
+  height: calc(var(--spacing) * 100);
+  max-height: calc(100vh - 16px);
 
   &__rail {
-    @apply flex flex-col gap-1 p-1 shrink-0 overflow-y-auto [scrollbar-width:none] border-r-1 border-ca;
+    display: flex;
+    flex-shrink: 0;
+    scrollbar-width: none;
+    flex-direction: column;
+    gap: var(--spacing);
+    overflow-y: auto;
+    border-right-style: solid;
+    border-right-width: 1px;
+    border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+    padding: var(--spacing);
   }
 
   &__rail-btn {
-    @apply relative flex flex-center w-7 h-7 rounded-custom color-ca cursor-pointer
-      hover:(bg-slate-100 dark:bg-slate-800);
+    position: relative;
+    display: flex;
+    height: calc(var(--spacing) * 7);
+    width: calc(var(--spacing) * 7);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-custom);
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    &:hover {
+      @media (hover: hover) {
+        background-color: var(--color-slate-100);
+      }
+    }
+    &:hover {
+      @media (hover: hover) {
+        &:where(.dark, .dark *) {
+          background-color: var(--color-slate-800);
+        }
+      }
+    }
 
     &.is-active {
-      @apply color-black dark:color-white bg-slate-100 dark:bg-slate-800;
+      background-color: var(--color-slate-100);
+      color: var(--color-black);
+      &:where(.dark, .dark *) {
+        background-color: var(--color-slate-800);
+      }
+      &:where(.dark, .dark *) {
+        color: var(--color-white);
+      }
 
       &::before {
-        @apply absolute content-empty left--1 top-1.5 bottom-1.5 w-0.5 bg-primary dark:bg-blue-400;
+        position: absolute;
+        top: calc(var(--spacing) * 1.5);
+        bottom: calc(var(--spacing) * 1.5);
+        left: calc(var(--spacing) * -1);
+        width: calc(var(--spacing) * 0.5);
+        background-color: rgb(var(--color-primary-rgb, 7 89 133));
+        --tw-content: '';
+        content: var(--tw-content);
+        &:where(.dark, .dark *) {
+          background-color: var(--color-blue-400);
+        }
       }
     }
   }
 
   &__list {
-    @apply relative grow min-w-0 p-1;
+    position: relative;
+    min-width: 0px;
+    flex-grow: 1;
+    padding: var(--spacing);
   }
 
   &__loading {
-    @apply flex flex-center grow min-w-0 min-h-30;
+    display: flex;
+    min-height: calc(var(--spacing) * 30);
+    min-width: 0px;
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
   }
 
   &__refreshing {
-    @apply absolute top-1.5 right-2 z-1 h-4! w-8!;
+    position: absolute;
+    top: calc(var(--spacing) * 1.5);
+    right: calc(var(--spacing) * 2);
+    z-index: 1;
+    height: calc(var(--spacing) * 4) !important;
+    width: calc(var(--spacing) * 8) !important;
   }
 
   &__section {
-    @apply font-rem-11 text-caption;
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    letter-spacing: 0.025em;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-size: calc(11 / 16 * 1rem);
   }
 
   &__more {
-    @apply flex items-center justify-between w-full p-x-1.5 p-y-1 font-rem-13 color-ca;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: calc(var(--spacing) * 1.5);
+    padding-block: var(--spacing);
+    font-size: calc(13 / 16 * 1rem);
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
   }
 
   &__row {
-    @apply flex items-center gap-2 w-full min-w-0 p-x-1.5 p-y-1;
+    display: flex;
+    width: 100%;
+    min-width: 0px;
+    align-items: center;
+    gap: calc(var(--spacing) * 2);
+    padding-inline: calc(var(--spacing) * 1.5);
+    padding-block: var(--spacing);
   }
 
   &__row-icon {
-    @apply w-4 h-4 shrink-0 color-ca;
+    height: calc(var(--spacing) * 4);
+    width: calc(var(--spacing) * 4);
+    flex-shrink: 0;
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
   }
 
   &__row-text {
-    @apply flex flex-col min-w-0;
+    display: flex;
+    min-width: 0px;
+    flex-direction: column;
   }
 
   &__row-label {
-    @apply font-rem-13 leading-tight truncate;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(13 / 16 * 1rem);
+    line-height: var(--leading-tight);
   }
 
   &__row-description {
-    @apply font-rem-11 leading-tight text-caption truncate;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: light-dark(rgb(var(--color-text-muted-rgb, 82 82 82)), rgb(var(--color-text-muted-rgb, 163 163 163)));
+    letter-spacing: 0.025em;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-size: calc(11 / 16 * 1rem);
+    line-height: var(--leading-tight);
   }
 }
 </style>

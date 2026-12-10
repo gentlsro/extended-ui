@@ -566,70 +566,151 @@ async function save() {
 
 <style lang="scss" scoped>
 .image-preview {
-  @apply relative size-full overflow-hidden overscroll-none bg-black;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--color-black);
 }
 
 .image-preview__swiper {
-  @apply size-full;
+  width: 100%;
+  height: 100%;
 }
 
 // Sized to the fitted image once it has loaded; until then the image sizes it
 .image-preview__target {
-  @apply relative max-h-full max-w-full;
+  position: relative;
+  max-height: 100%;
+  max-width: 100%;
 }
 
 .image-preview__image {
-  @apply block max-h-full max-w-full size-full object-contain select-none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .image-preview__canvas {
-  @apply absolute inset-0 size-full pointer-events-none;
+  pointer-events: none;
+  position: absolute;
+  inset: 0px;
+  width: 100%;
+  height: 100%;
 
   &.is-drawing {
-    @apply pointer-events-auto cursor-crosshair touch-none;
+    pointer-events: auto;
+    cursor: crosshair;
+    touch-action: none;
   }
 
   &.is-text {
-    @apply cursor-text;
+    cursor: text;
   }
 }
 
 // At the text's place, showing only its caret; the canvas shows the text
 .image-preview__text {
-  @apply absolute z-1 min-w-4 p-0 m-0 bg-transparent border-none outline-none leading-none;
+  position: absolute;
+  z-index: 1;
+  margin: 0px;
+  min-width: calc(var(--spacing) * 4);
+  border-style: none;
+  background-color: transparent;
+  padding: 0px;
+  line-height: 1;
+  outline-style: none;
 
   color: transparent;
 }
 
 .image-preview__error {
-  @apply absolute z-2 bottom-20 left-1/2 -translate-x-1/2 p-x-3 p-y-1 rounded-custom
-    bg-dark/70 color-white/80 font-rem-13;
+  position: absolute;
+  bottom: calc(var(--spacing) * 20);
+  left: calc(1 / 2 * 100%);
+  z-index: 2;
+  --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+  border-radius: var(--radius-custom);
+  background-color: color-mix(in srgb, oklch(25.2% 0 0) 70%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-dark) 70%, transparent);
+  }
+  padding-inline: calc(var(--spacing) * 3);
+  padding-block: var(--spacing);
+  font-size: calc(13 / 16 * 1rem);
+  color: color-mix(in srgb, #fff 80%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    color: color-mix(in oklab, var(--color-white) 80%, transparent);
+  }
 }
 
 .image-preview__controls {
-  @apply absolute z-2 bottom-4 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)]
-    flex flex-wrap items-center justify-center gap-2 p-2 rounded-custom bg-dark/70;
+  position: absolute;
+  bottom: calc(var(--spacing) * 4);
+  left: calc(1 / 2 * 100%);
+  z-index: 2;
+  display: flex;
+  max-width: calc(100% - 2rem);
+  --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+  translate: var(--tw-translate-x) var(--tw-translate-y);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 2);
+  border-radius: var(--radius-custom);
+  background-color: color-mix(in srgb, oklch(25.2% 0 0) 70%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-dark) 70%, transparent);
+  }
+  padding: calc(var(--spacing) * 2);
 
   // UnoCSS attributify matches the native `disabled` attribute with the light-mode `disabled` shortcut (`bg-light-300`).
   :deep(.btn.is-disabled) {
-    @apply bg-transparent! color-white!;
+    background-color: transparent !important;
+    color: var(--color-white) !important;
   }
 
   .is-active {
-    @apply bg-primary color-white;
+    background-color: rgb(var(--color-primary-rgb, 7 89 133));
+    color: var(--color-white);
   }
 }
 
 .image-preview__separator {
-  @apply w-px h-5 bg-white/25;
+  height: calc(var(--spacing) * 5);
+  width: 1px;
+  background-color: color-mix(in srgb, #fff 25%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-white) 25%, transparent);
+  }
 }
 
 // A light edge keeps the dark colour visible on the dark toolbar
 .image-preview__color {
-  @apply w-6 h-6 rounded-full cursor-pointer border-1 border-white/50;
+  height: calc(var(--spacing) * 6);
+  width: calc(var(--spacing) * 6);
+  cursor: pointer;
+  border-radius: calc(infinity * 1px);
+  border-style: solid;
+  border-width: 1px;
+  border-color: color-mix(in srgb, #fff 50%, transparent);
+  @supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-white) 50%, transparent);
+  }
 
   &.is-active {
-    @apply outline-2 outline-solid outline-white outline-offset-2;
+    outline-style: solid;
+    outline-width: 2px;
+    outline-offset: 2px;
+    outline-color: var(--color-white);
+    outline-style: solid;
   }
 }
 </style>

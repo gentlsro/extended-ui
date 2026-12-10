@@ -184,12 +184,27 @@ const searchConfig = computed(() => {
 
 <style scoped lang="scss">
 .mention-items {
-  @apply flex gap-2 p-b-1 flex-col rounded-custom z-$zMax max-h-100
-    overflow-auto border-1 border-ca min-w-40 bg-white dark:bg-dark-950;
+  z-index: var(--zMax);
+  display: flex;
+  max-height: calc(var(--spacing) * 100);
+  min-width: calc(var(--spacing) * 40);
+  flex-direction: column;
+  gap: calc(var(--spacing) * 2);
+  overflow: auto;
+  border-radius: var(--radius-custom);
+  border-style: solid;
+  border-width: 1px;
+  border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
+  background-color: var(--color-white);
+  padding-bottom: var(--spacing);
+  &:where(.dark, .dark *) {
+    background-color: var(--color-dark-950);
+  }
 
   // The sections lay out and scroll their own rows
   &.has-sections {
-    @apply p-0 overflow-hidden;
+    overflow: hidden;
+    padding: 0px;
   }
 }
 </style>
