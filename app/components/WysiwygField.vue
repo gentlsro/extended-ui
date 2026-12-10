@@ -66,7 +66,7 @@ defineExpose({
       v-bind="wysiwygProps"
       v-model="model"
       :ui="{
-        contentClass: () => `relative [&_.tiptap]:(grow p-2 rounded-custom rounded-custom)`,
+        contentClass: () => `relative [&_.tiptap]:grow [&_.tiptap]:p-2 [&_.tiptap]:rounded-custom [&_.tiptap]:rounded-custom`,
         contentStyle: () => ({ minHeight }),
       }"
       @update:model-value="emits('update:modelValue', $event)"
@@ -97,7 +97,7 @@ defineExpose({
     <template v-if="withDrawer">
       <Btn
         icon="i-material-symbols:expand-content-rounded"
-        class="absolute! top-1 right-1 bg-white dark:bg-black border-1 border-ca"
+        class="absolute! top-1 right-1 bg-white dark:bg-black border border-ca"
         size="xs"
         @click="isDrawerOpen = !isDrawerOpen"
       />
@@ -117,7 +117,7 @@ defineExpose({
             class="grow"
             :ui="{
               containerClass: ({ defaults }) => `${defaults.all} grow overflow-auto`,
-              contentClass: ({ defaults }) => `${defaults.all} grow [&_.tiptap]:(bg-white dark:bg-black)`,
+              contentClass: ({ defaults }) => `${defaults.all} grow [&_.tiptap]:bg-white [&_.tiptap]:dark:bg-black`,
             }"
             @update:model-value="emits('update:modelValue', $event)"
             @submit="emits('submit', $event)"

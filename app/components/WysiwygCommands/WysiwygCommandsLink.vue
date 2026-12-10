@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
+defineOptions({ inheritAttrs: false })
+
 const { editor, commandBtnProps } = useWysiwygStore()
 
 const menuEl = useTemplateRef('menuEl')
@@ -101,55 +103,57 @@ function handleSubmit() {
 </script>
 
 <template>
-  <Btn
-    icon="i-ph:link"
-    v-bind="commandBtnProps"
-    :class="{ 'is-active': editor?.isActive('link') }"
-    @click.stop.prevent="createLink"
-    @mousedown.stop.prevent
+  <Menu
+    ref="menuEl"
+    :no-arrow="false"
+    class="w-100"
+    @hide="reset"
   >
-    <Menu
-      ref="menuEl"
-      :no-arrow="false"
-      class="w-100"
-      @hide="reset"
+    <template #trigger="{ props: triggerProps }">
+      <Btn
+        icon="i-ph:link"
+        v-bind="{ ...commandBtnProps, ...$attrs, ...triggerProps }"
+        :class="{ 'is-active': editor?.isActive('link') }"
+        @click.stop.prevent="createLink"
+        @mousedown.stop.prevent
+      />
+    </template>
+
+    <Form
+      label-forced-visibility
+      :submit-confirmation="false"
+      no-shortcuts
+      :ui="{ controls: 'flex' }"
+      :submit-btn-props="{ size: 'sm', noUppercase: true }"
+      @submit="handleSubmit"
     >
-      <Form
-        label-forced-visibility
-        :submit-confirmation="false"
-        no-shortcuts
-        :ui="{ controls: 'flex' }"
-        :submit-btn-props="{ size: 'sm', noUppercase: true }"
-        @submit="handleSubmit"
-      >
-        <template #controls-start>
-          <Btn
-            v-if="editor?.isActive('link')"
-            :label="$t('wysiwyg.cancelLink')"
-            size="xm"
-            class="text-negative"
-            no-uppercase
-            @click="unlink"
-          />
-        </template>
-
-        <TextInput
-          v-model="link.text"
-          :label="$t('general.title', 0)"
-          placeholder="Google"
-          autofocus
-          size="sm"
+      <template #controls-start>
+        <Btn
+          v-if="editor?.isActive('link')"
+          :label="$t('wysiwyg.cancelLink')"
+          size="xm"
+          class="text-negative"
+          no-uppercase
+          @click="unlink"
         />
+      </template>
 
-        <TextArea
-          v-model="link.url"
-          :mask="{ mask: /^(?!.* ).*$/ }"
-          :label="$t('general.link', 0)"
-          placeholder="https://google.com"
-          size="sm"
-          :tooltip-props="{ placement: 'right' }"
-        />
-      </Form>
-    </Menu>
-  </Btn>
+      <TextInput
+        v-model="link.text"
+        :label="$t('general.title', 0)"
+        placeholder="Google"
+        autofocus
+        size="sm"
+      />
+
+      <TextArea
+        v-model="link.url"
+        :mask="{ mask: /^(?!.* ).*$/ }"
+        :label="$t('general.link', 0)"
+        placeholder="https://google.com"
+        size="sm"
+        :tooltip-props="{ placement: 'right' }"
+      />
+    </Form>
+  </Menu>
 </template>

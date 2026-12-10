@@ -25,8 +25,8 @@ export default extendUIConfig({
           dragClass: 'drag',
         },
         ui: {
-          containerClass: 'border-1 border-truegray-500/20 bg-white dark:bg-dark-900 hover:(border-dashed border-truegray-500/70)',
-          contentClass: 'rounded-custom p-y-1',
+          containerClass: 'border border-truegray-500/20 bg-white dark:bg-dark-900 hover:border-dashed hover:border-truegray-500/70',
+          contentClass: 'rounded-custom py-1',
           itemClass: () => 'cursor-default kanban-item',
         },
       },

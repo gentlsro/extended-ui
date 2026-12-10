@@ -159,123 +159,125 @@ function handleResetLineHeight() {
 
 <template>
   <div class="flex gap-x-1">
-    <Btn
-      v-bind="commandBtnProps"
-      :icon="btnProps.icon"
-      class="!gap-x-0 !p-l-1 color-ca"
-      :class="btnProps.class"
+    <Menu
+      :ui="{ content: 'p-2 gap-3' }"
+      :no-arrow="false"
+      placement="bottom-start"
+      @before-show="handleBeforeShow"
     >
-      <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
-
-      <Menu
-        :ui="{ content: 'p-2 gap-3' }"
-        :no-arrow="false"
-        placement="bottom-start"
-        @before-show="handleBeforeShow"
-      >
-        <div
-          class="flex flex-col gap-px p-1"
+      <template #trigger="{ props: triggerProps }">
+        <Btn
+          v-bind="{ ...commandBtnProps, ...triggerProps }"
+          :icon="btnProps.icon"
+          class="!gap-x-0 !pl-1 color-ca"
+          :class="btnProps.class"
         >
-          <span
-            class="font-rem-14 font-semibold pl-[2px]"
-          >
-            {{ $t('wysiwyg.headings') }}
-          </span>
+          <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
+        </Btn>
+      </template>
 
-          <div class="flex items-center gap-1">
-            <Btn
-              v-for="heading in headings"
-              :key="heading.label"
-              v-bind="commandBtnProps"
-              :icon="heading.icon"
-              :class="{ 'is-active': heading.isActive }"
-              @click.stop.prevent="handleSetHeading(heading.level)"
-              @mousedown.stop.prevent
-            />
-          </div>
+      <div
+        class="flex flex-col gap-px p-1"
+      >
+        <span
+          class="font-rem-14 font-semibold pl-[2px]"
+        >
+          {{ $t('wysiwyg.headings') }}
+        </span>
+
+        <div class="flex items-center gap-1">
+          <Btn
+            v-for="heading in headings"
+            :key="heading.label"
+            v-bind="commandBtnProps"
+            :icon="heading.icon"
+            :class="{ 'is-active': heading.isActive }"
+            @click.stop.prevent="handleSetHeading(heading.level)"
+            @mousedown.stop.prevent
+          />
         </div>
+      </div>
 
-        <div class="flex flex-col">
-          <span
-            class="font-rem-14 font-semibold pl-[2px]"
+      <div class="flex flex-col">
+        <span
+          class="font-rem-14 font-semibold pl-[2px]"
+        >
+          {{ $t('wysiwyg.paragraph') }}
+        </span>
+
+        <div class="flex items-center gap-1">
+          <Btn
+            v-bind="commandBtnProps"
+            icon="i-mi:text"
+            class="mt-[2px]"
+            :class="{ 'is-active': !isActive() }"
+            @click.stop.prevent="handleSetParagraph"
+            @mousedown.stop.prevent
+          />
+
+          <NumberInput
+            ref="fontSizeInputEl"
+            v-model="fontSize"
+            size="sm"
+            class="w-22"
+            no-border
+            :readonly="isActive()"
+            :ui="{
+
+              inputClass: () => isParagraphActive ? '!font-rem-12 font-mono leading-none !pt-1 !pb-0' : '!font-rem-12 font-mono leading-none !pt-1 !pb-0 disabled',
+            }"
+            @update:model-value="handleSetFontSize"
           >
-            {{ $t('wysiwyg.paragraph') }}
-          </span>
-
-          <div class="flex items-center gap-1">
-            <Btn
-              v-bind="commandBtnProps"
-              icon="i-mi:text"
-              class="mt-[2px]"
-              :class="{ 'is-active': !isActive() }"
-              @click.stop.prevent="handleSetParagraph"
-              @mousedown.stop.prevent
-            />
-
-            <NumberInput
-              ref="fontSizeInputEl"
-              v-model="fontSize"
-              size="sm"
-              class="w-22"
-              no-border
-              :readonly="isActive()"
-              :ui="{
-
-                inputClass: () => isParagraphActive ? '!font-rem-12 font-mono leading-none !p-t-1 !p-b-0' : '!font-rem-12 font-mono leading-none !p-t-1 !p-b-0 disabled',
-              }"
-              @update:model-value="handleSetFontSize"
+            <template
+              v-if="isParagraphActive"
+              #append
             >
-              <template
-                v-if="isParagraphActive"
-                #append
+              <span
+                class="font-rem-12 text-caption"
               >
-                <span
-                  class="font-rem-12 text-caption"
-                >
-                  px
-                </span>
-              </template>
-            </NumberInput>
+                px
+              </span>
+            </template>
+          </NumberInput>
 
-            <Btn
-              size="xm"
-              :label="$t('general.reset')"
-              class="text-negative"
-              :disabled="isActive()"
-              disalbe-style="flat"
-              @click.stop.prevent="handleReset"
-            />
-          </div>
+          <Btn
+            size="xm"
+            :label="$t('general.reset')"
+            class="text-negative"
+            :disabled="isActive()"
+            disalbe-style="flat"
+            @click.stop.prevent="handleReset"
+          />
         </div>
+      </div>
 
-        <div class="flex flex-col gap-px">
-          <span
-            class="font-rem-14 font-semibold pl-[2px]"
-          >
-            {{ $t('wysiwyg.lineHeight') }}
-          </span>
+      <div class="flex flex-col gap-px">
+        <span
+          class="font-rem-14 font-semibold pl-[2px]"
+        >
+          {{ $t('wysiwyg.lineHeight') }}
+        </span>
 
-          <div class="flex items-center gap-1">
-            <Btn
-              v-for="preset in lineHeightPresets"
-              :key="preset.value"
-              v-bind="commandBtnProps"
-              :label="preset.label"
-              :class="{ 'is-active': isLineHeightActive(preset.value) }"
-              @click.stop.prevent="handleSetLineHeight(preset.value)"
-              @mousedown.stop.prevent
-            />
+        <div class="flex items-center gap-1">
+          <Btn
+            v-for="preset in lineHeightPresets"
+            :key="preset.value"
+            v-bind="commandBtnProps"
+            :label="preset.label"
+            :class="{ 'is-active': isLineHeightActive(preset.value) }"
+            @click.stop.prevent="handleSetLineHeight(preset.value)"
+            @mousedown.stop.prevent
+          />
 
-            <Btn
-              size="xm"
-              :label="$t('general.reset')"
-              class="text-negative"
-              @click.stop.prevent="handleResetLineHeight"
-            />
-          </div>
+          <Btn
+            size="xm"
+            :label="$t('general.reset')"
+            class="text-negative"
+            @click.stop.prevent="handleResetLineHeight"
+          />
         </div>
-      </Menu>
-    </Btn>
+      </div>
+    </Menu>
   </div>
 </template>
 

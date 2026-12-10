@@ -11,7 +11,7 @@ export const WYSIWYG_DEFAULT_PROPS = {
     },
     contentClass() {
       const base = 'relative cursor-text'
-      const contentEditor = '[&_.tiptap]:(grow p-2 rounded-custom rounded-custom border-1 border-ca)'
+      const contentEditor = '[&_.tiptap]:grow [&_.tiptap]:p-2 [&_.tiptap]:rounded-custom [&_.tiptap]:rounded-custom [&_.tiptap]:border [&_.tiptap]:border-ca'
 
       return {
         base,
@@ -28,7 +28,7 @@ export const WYSIWYG_DEFAULT_PROPS = {
       } as const
     },
     mentionClass() {
-      const base = 'bg-primary/5 dark:bg-primary/35 border-1 border-primary color-primary dark:color-white'
+      const base = 'bg-primary/5 dark:bg-primary/35 border border-primary text-primary dark:text-white'
 
       return {
         base,

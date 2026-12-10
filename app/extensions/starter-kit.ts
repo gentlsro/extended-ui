@@ -13,7 +13,7 @@ export function starterKit(options?: StarterKitOptions) {
     listKeymap: false,
     orderedList: false,
     dropcursor: {
-      color: 'var(--color-primary)',
+      color: 'var(-text-primary)',
       width: 2,
     },
     // Links come from `wysiwygLinkNode()`

@@ -55,8 +55,8 @@ async function handleAddImage(files: FileModel[]) {
             </div>
           </Section>
 
-          <div class="separator m-y-2">
-            <div class="p-x-2 bg-white dark:bg-black z-1 rounded-custom">
+          <div class="separator my-2">
+            <div class="px-2 bg-white dark:bg-black z-1 rounded-custom">
               <div class="text-caption uppercase">
                 {{ $t('queryBuilder.or') }}
               </div>

@@ -167,7 +167,7 @@ function handleSelect(listItem: IListItem<IRow>) {
       :selection-config="{ enabled: true }"
       :ui="{
         row: 'flex items-center rounded-custom w-full cursor-pointer px-0! [&.is-focused]:bg-slate-100 [&.is-focused]:dark:bg-slate-800',
-        rowGroupClass: () => 'flex items-end w-full p-x-1.5 p-t-1.5 p-b-0.5 cursor-default select-none',
+        rowGroupClass: () => 'flex items-end w-full px-1.5 pt-1.5 pb-0.5 cursor-default select-none',
       }"
       no-autofocus
       dense

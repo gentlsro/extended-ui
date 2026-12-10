@@ -309,7 +309,7 @@ function handleRemove() {
 
     <div class="resize-handle">
       <div
-        class="i-si:northwest-southeast-fill color-black dark:color-white"
+        class="i-si:northwest-southeast-fill text-black dark:text-white"
         @mousedown.stop.prevent="onMousedown"
       />
     </div>

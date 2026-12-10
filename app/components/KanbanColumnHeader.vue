@@ -98,7 +98,7 @@ function handleSelection(value: boolean) {
         {{ columnTitle }}
       </h6>
 
-      <span class="text-xs p-l-2">
+      <span class="text-xs pl-2">
         ({{ items.length }})
       </span>
     </slot>
