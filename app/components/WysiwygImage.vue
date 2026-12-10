@@ -275,33 +275,36 @@ function handleRemove() {
         <Separator vertical />
       </template>
 
-      <Btn
-        size="xs"
-        icon="i-iconoir:position"
-        @mousedown.stop.prevent
+      <Menu
+        @before-hide="isImageOptionsOpen = false"
+        @before-show="isImageOptionsOpen = true"
       >
-        <Menu
-          @before-hide="isImageOptionsOpen = false"
-          @before-show="isImageOptionsOpen = true"
-        >
+        <template #trigger="{ props: triggerProps }">
           <Btn
-            v-for="option in objectFitOptions"
-            :key="option.id"
-            :label="option.label"
-            :value="option.id"
-            size="xm"
-            :class="{ 'is-active': objectFit === option.id }"
-            @click="setObjectFit(option.id)"
+            size="xs"
+            icon="i-iconoir:position"
+            @mousedown.stop.prevent
+            v-bind="triggerProps"
           />
+        </template>
 
-          <Separator />
-          <Btn
-            size="xm"
-            :label="$t('general.reset')"
-            @click="setObjectFit(null)"
-          />
-        </Menu>
-      </Btn>
+        <Btn
+          v-for="option in objectFitOptions"
+          :key="option.id"
+          :label="option.label"
+          :value="option.id"
+          size="xm"
+          :class="{ 'is-active': objectFit === option.id }"
+          @click="setObjectFit(option.id)"
+        />
+
+        <Separator />
+        <Btn
+          size="xm"
+          :label="$t('general.reset')"
+          @click="setObjectFit(null)"
+        />
+      </Menu>
     </div>
 
     <div class="resize-handle">

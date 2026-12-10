@@ -69,35 +69,38 @@ onMounted(loadLanguages)
       class="wysiwyg-code-block__header"
       contenteditable="false"
     >
-      <Btn
+      <Menu
         v-if="isEditable"
-        class="wysiwyg-code-block__language-picker"
-        :label="languageName"
-        size="xs"
-        no-uppercase
-        no-bold
-        @mousedown.stop.prevent
+        ref="menuEl"
+        :no-arrow="false"
+        placement="bottom-start"
+        w="60"
       >
-        <div class="i-flowbite:chevron-right-outline rotate-90 h-3 w-3" />
+        <template #trigger="{ props: triggerProps }">
+          <Btn
+            class="wysiwyg-code-block__language-picker"
+            :label="languageName"
+            size="xs"
+            no-uppercase
+            no-bold
+            @mousedown.stop.prevent
+            v-bind="triggerProps"
+          >
+            <div class="i-flowbite:chevron-right-outline rotate-90 h-3 w-3" />
+          </Btn>
+        </template>
 
-        <Menu
-          ref="menuEl"
-          :no-arrow="false"
-          placement="bottom-start"
-          w="60"
-        >
-          <List
-            :items="languages"
-            :selection="languageItem?.id"
-            item-key="id"
-            item-label="name"
-            :selection-config="{ enabled: true }"
-            :search-config="{ inputProps: { size: 'sm', placeholder: $t('wysiwyg.codeBlock.selectLanguage') } }"
-            max-h="80"
-            @select:item="handleSelectLanguage($event.id)"
-          />
-        </Menu>
-      </Btn>
+        <List
+          :items="languages"
+          :selection="languageItem?.id"
+          item-key="id"
+          item-label="name"
+          :selection-config="{ enabled: true }"
+          :search-config="{ inputProps: { size: 'sm', placeholder: $t('wysiwyg.codeBlock.selectLanguage') } }"
+          max-h="80"
+          @select:item="handleSelectLanguage($event.id)"
+        />
+      </Menu>
 
       <span
         v-else
