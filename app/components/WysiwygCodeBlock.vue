@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
-import type Menu from '#layers/ui/app/components/Menu/Menu.vue'
-
 type ILanguage = {
   id: string
   name: string
@@ -22,7 +20,7 @@ const preEl = useTemplateRef<HTMLPreElement>('preEl')
 inject<(el: HTMLElement) => void>('nodeViewContentRef')?.(codeEl)
 onMounted(() => preEl.value?.append(codeEl))
 
-const menuEl = useTemplateRef<InstanceType<typeof Menu>>('menuEl')
+const menuEl = useTemplateRef('menuEl')
 const shikiLanguages = shallowRef<ILanguage[]>([])
 
 const isEditable = computed(() => props.editor.isEditable)
@@ -83,8 +81,8 @@ onMounted(loadLanguages)
             size="xs"
             no-uppercase
             no-bold
-            @mousedown.stop.prevent
             v-bind="triggerProps"
+            @mousedown.stop.prevent
           >
             <div class="i-flowbite:chevron-right-outline rotate-90 h-3 w-3" />
           </Btn>

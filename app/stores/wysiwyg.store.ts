@@ -9,7 +9,7 @@ import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
 import { WYSIWYG_MENU_COMMANDS } from '../constants/wysiwyg-menu-commands'
 
-import type List from '#layers/ui/app/components/List/List.vue'
+import type { IListExposed } from '#layers/ui/app/components/List/functions/list-get-exposed'
 
 type IPayload = {
   wysiwygId?: string
@@ -97,7 +97,7 @@ function createStore(injectionKey?: string) {
       return !readonly.value
     })
 
-    const mentionListEl = ref<InstanceType<typeof List>>()
+    const mentionListEl = ref<IListExposed>()
     const preMentionId = ref<string>()
     const mentionActive = ref<IWysiwygMention>()
     const mentionClass = ref<ClassType>()

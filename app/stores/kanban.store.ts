@@ -1,4 +1,4 @@
-import type { HorizontalScroller, KanbanContainer } from '#components'
+import type { KanbanContainer } from '#components'
 import Sortable from '../constants/kanban-sortable'
 
 import type { IKanbanProps } from '../types/kanban-props.type'
@@ -102,7 +102,8 @@ export function useKanbanStore(
     }
 
     const kanbanEl = ref<InstanceType<typeof KanbanContainer>>()
-    const kanbanHorizontalEl = ref<InstanceType<typeof HorizontalScroller>>()
+    // HorizontalScroller is a Vapor component: `InstanceType` cannot read it, so its exposed API is spelled out
+    const kanbanHorizontalEl = ref<{ scroll: (left: number, diff?: boolean) => void }>()
 
     const itemsByColumnId = computed<Record<string, IItem[]>>(() => {
       return items.value.reduce((agg, item) => {
