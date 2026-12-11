@@ -230,22 +230,17 @@ export function liveDrag(payload: {
           return
         }
 
-        // Resolve once, before the preview changes the text under the pointer.
-        const { lastX, lastY } = drag
-        const target = ghostTargetPos(view, lastX, lastY)
-        drag.dropTarget = target
+        moveGhost(drag.lastX, drag.lastY, box.left)
 
-        // Only the text wraps at the drop anchor. Keep the grabbed point under the pointer.
-        moveGhost(lastX, lastY, box.left)
-
-        const preview: IFreeWrapDrag | null = target === undefined
-          ? null
-          : {
-              pos: target,
-              left: box.wrapLeft,
-              width: box.width,
-              height: box.height,
-            }
+        // The editor can move as wrapping changes its height. Keep the ghost's
+        // offset from the editor stable throughout the layout pass.
+        const editor = view.dom.getBoundingClientRect()
+        const preview: IFreeWrapDrag = {
+          left: box.wrapLeft - editor.left,
+          top: box.top - editor.top,
+          width: box.width,
+          height: box.height,
+        }
 
         view.dispatch(view.state.tr
           .setMeta(WYSIWYG_FREE_WRAP_DRAG_META, preview)
@@ -551,7 +546,7 @@ export function liveDrag(payload: {
 
           drag.frame = undefined
 
-          // Wrap the text around the preview on its target line.
+          // Wrap the text around the moving image.
           if (drag.ghostMode === 'free') {
             publishFreeBox(view)
 
@@ -584,13 +579,9 @@ export function liveDrag(payload: {
         const freeX = ghostMode === 'free'
           ? freeBox(view, event.clientX, event.clientY)?.freeX
           : undefined
-        let dropTarget = drag.dropTarget
-
-        const moved = event.clientX !== drag.lastX || event.clientY !== drag.lastY
-
-        if (ghostMode && (dropTarget === undefined || (ghostMode === 'free' && (frame !== undefined || moved)))) {
-          dropTarget = ghostTargetPos(view, event.clientX, event.clientY)
-        }
+        const dropTarget = ghostMode
+          ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
+          : undefined
 
         removeGhost()
         drag = null
