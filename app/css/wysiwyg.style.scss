@@ -85,16 +85,6 @@
     display: none !important;
   }
 
-  // A floated image's drop: the paragraph it will anchor to, marked on the side it floats to
-  .tiptap .is-float-drop-target {
-    border-radius: calc(var(--spacing) * 1);
-    background: color-mix(in oklab, var(--color-primary) 8%, transparent);
-    box-shadow: inset 3px 0 0 var(--color-primary);
-
-    &[data-drop-side='right'] {
-      box-shadow: inset -3px 0 0 var(--color-primary);
-    }
-  }
 
   /* Placeholder (at the top) */
   .tiptap[contenteditable='true'] p.is-editor-empty:first-child::before {
@@ -676,15 +666,31 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
   }
 }
 
-// Follows the pointer while a floated image is dragged; in `body`, outside the editor
+// Follows the pointer while a floated image is dragged; in `body`, outside the editor. Moved with `transform`
+// only, so it stays on the compositor
 .wysiwyg-drag-ghost {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 10000;
   pointer-events: none;
+  will-change: transform;
   border-radius: calc(var(--spacing) * 1);
-  opacity: 0.85;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  opacity: 0.9;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
   object-fit: cover;
+}
+
+// Where the dragged floated image will land
+.wysiwyg-drop-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+  border: 2px dashed var(--color-primary);
+  border-radius: calc(var(--spacing) * 1);
+  background: color-mix(in oklab, var(--color-primary) 10%, transparent);
+  transition: transform 90ms ease-out;
 }
