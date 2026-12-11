@@ -338,7 +338,7 @@ function handleRemove() {
   &.ProseMirror-selectednode {
     outline-style: solid;
     outline-width: 1px;
-    outline-color: rgb(var(--color-secondary-rgb, 182 0 107));
+    outline-color: var(--color-secondary);
 
     .float-menu {
       display: flex;
@@ -412,7 +412,7 @@ function handleRemove() {
     }
 
     .is-active {
-      background-color: rgb(var(--color-primary-rgb, 7 89 133));
+      background-color: var(--color-primary);
       color: var(--color-white);
     }
 
@@ -433,7 +433,7 @@ function handleRemove() {
 }
 
 .is-active {
-  background-color: rgb(var(--color-primary-rgb, 7 89 133));
+  background-color: var(--color-primary);
   color: var(--color-white);
 }
 </style>

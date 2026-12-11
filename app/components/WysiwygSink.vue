@@ -124,9 +124,9 @@ const containerClasses = computed(() => {
 <style lang="scss" scoped>
 .wysiwyg-sink__content {
   &:deep(.is-active) {
-    color: rgb(var(--color-secondary-rgb, 182 0 107));
+    color: var(--color-secondary);
     &:where(.dark, .dark *) {
-      color: rgb(var(--color-secondary-rgb, 182 0 107));
+      color: var(--color-secondary);
     }
   }
 }

@@ -236,7 +236,7 @@ defineExpose({
       position: absolute;
       inset: 0px;
       border-radius: var(--radius-custom);
-      background-color: rgb(var(--color-primary-rgb, 7 89 133));
+      background-color: var(--color-primary);
       --tw-content: '';
       content: var(--tw-content);
     }

@@ -157,7 +157,7 @@ onMounted(() => {
     outline-style: solid;
     outline-width: 1px;
     outline-offset: 2px;
-    outline-color: rgb(var(--color-secondary-rgb, 182 0 107));
+    outline-color: var(--color-secondary);
     outline-style: solid;
   }
 }

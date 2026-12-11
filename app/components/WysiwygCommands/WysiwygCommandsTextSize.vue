@@ -280,9 +280,9 @@ function handleResetLineHeight() {
 
 <style lang="scss" scoped>
 .is-active {
-  color: rgb(var(--color-secondary-rgb, 182 0 107));
+  color: var(--color-secondary);
   &:where(.dark, .dark *) {
-    color: rgb(var(--color-secondary-rgb, 182 0 107));
+    color: var(--color-secondary);
   }
 }
 </style>

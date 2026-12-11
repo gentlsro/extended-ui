@@ -296,7 +296,7 @@ function handleSelect(listItem: IListItem<IRow>) {
         bottom: calc(var(--spacing) * 1.5);
         left: calc(var(--spacing) * -1);
         width: calc(var(--spacing) * 0.5);
-        background-color: rgb(var(--color-primary-rgb, 7 89 133));
+        background-color: var(--color-primary);
         --tw-content: '';
         content: var(--tw-content);
         &:where(.dark, .dark *) {

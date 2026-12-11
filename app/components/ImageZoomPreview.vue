@@ -672,7 +672,7 @@ async function save() {
   }
 
   .is-active {
-    background-color: rgb(var(--color-primary-rgb, 7 89 133));
+    background-color: var(--color-primary);
     color: var(--color-white);
   }
 }

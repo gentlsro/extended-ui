@@ -46,7 +46,7 @@
     text-decoration-line: underline;
 
     &:hover {
-      color: rgb(var(--color-secondary-rgb, 182 0 107));
+      color: var(--color-secondary);
     }
   }
 
@@ -292,7 +292,7 @@
       width: var(--spacing);
       border-top-left-radius: calc(infinity * 1px);
       border-bottom-left-radius: calc(infinity * 1px);
-      background-color: rgb(var(--color-info-rgb, 96 165 250));
+      background-color: var(--color-info);
       --tw-content: '';
       content: var(--tw-content);
     }
