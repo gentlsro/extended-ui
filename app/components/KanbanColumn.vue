@@ -236,15 +236,19 @@ defineExpose({
       position: absolute;
       inset: 0px;
       border-radius: var(--radius-custom);
-      background-color: var(--color-primary);
-      --tw-content: '';
-      content: var(--tw-content);
+      // The placeholder shows the card faded out where it will land
+      background-color: color-mix(in oklab, var(--color-surface-muted) 70%, transparent);
+      outline: 2px dashed var(--color-line);
+      outline-offset: -2px;
+      content: '';
     }
   }
 }
 
 :deep(.kanban-item) {
-  margin: calc(var(--spacing) * 2);
+  margin-inline: calc(var(--spacing) * 2);
+  margin-block: calc(var(--spacing) * 1.5);
+  border-radius: var(--radius-custom);
 }
 
 :global(.drag) {

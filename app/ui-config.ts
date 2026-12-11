@@ -24,22 +24,27 @@ export default extendUIConfig({
           dragClass: 'drag',
         },
         ui: {
-          containerClass: 'border border-neutral-500/20 bg-surface hover:border-dashed hover:border-neutral-500/70',
-          contentClass: 'rounded-custom py-1',
+          containerClass: 'border border-line bg-surface-muted',
+          contentClass: 'rounded-custom pb-1',
           itemClass: () => 'cursor-default kanban-item',
         },
       },
       containerProps: {
         ui: {
-          containerClass: 'flex gap-1',
-          contentClass: 'flex gap-1',
-          itemClass: () => 'min-w-80 max-w-80 rounded-custom',
+          containerClass: 'flex gap-3',
+          contentClass: 'flex gap-3',
+          itemClass: () => 'min-w-72 max-w-72 rounded-custom',
         },
       },
       selectionConfig: { enabled: true },
       columnsConfig: { reorderable: true },
     },
-    merge: ['selectionConfig', 'columnsConfig', 'columnConfiguration', 'containerProps'],
+    merge: [
+      'selectionConfig',
+      'columnsConfig',
+      'columnConfiguration',
+      'containerProps',
+    ],
   } satisfies IConfigItem<IKanbanProps>,
 
   wysiwyg: {

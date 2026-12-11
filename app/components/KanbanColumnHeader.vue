@@ -56,6 +56,12 @@ const columnTitle = computed(() => {
     : get(column.value, columnsConfig.value?.labelKey ?? 'name')
 })
 
+const columnColor = computed(() => {
+  return typeof columnsConfig.value?.getColor === 'function'
+    ? columnsConfig.value.getColor(column.value)
+    : get(column.value, columnsConfig.value?.colorKey ?? 'color') as string | undefined
+})
+
 function handleSelection(value: boolean) {
   itemsByColumnId.value?.[column.value.id]?.forEach(item => {
     kanbanStore.toggleItemSelection({
@@ -74,7 +80,7 @@ function handleSelection(value: boolean) {
       ui?.headerClass,
       selectionConfig?.enabled ? 'gap-1' : 'gap-2',
     ]"
-    :style="ui?.headerStyle"
+    :style="[columnColor ? { '--kanban-column-color': columnColor } : {}, ui?.headerStyle]"
   >
     <div
       v-if="isReorderable"
@@ -98,8 +104,8 @@ function handleSelection(value: boolean) {
         {{ columnTitle }}
       </h6>
 
-      <span class="text-xs pl-2">
-        ({{ items.length }})
+      <span class="kanban-column__header-count">
+        {{ items.length }}
       </span>
     </slot>
 
@@ -113,10 +119,43 @@ function handleSelection(value: boolean) {
 
 <style lang="scss" scoped>
 .kanban-column__header {
+  position: relative;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  padding: var(--spacing);
+  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 2) calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+  color: var(--color-ink);
   font-weight: var(--font-weight-semibold);
+
+  // The column's accent: its own colour (`columnsConfig.colorKey`) or a neutral line
+  &::after {
+    position: absolute;
+    right: calc(var(--spacing) * 2);
+    bottom: 0px;
+    left: calc(var(--spacing) * 2);
+    height: 3px;
+    border-radius: 0.25rem;
+    background-color: var(--kanban-column-color, var(--color-line));
+    content: '';
+  }
+
+  &-title {
+    font-size: var(--text-sm);
+  }
+
+  &-count {
+    flex-shrink: 0;
+    min-width: calc(var(--spacing) * 5);
+    border-radius: 9999px;
+    background-color: var(--color-surface);
+    padding-inline: calc(var(--spacing) * 1.5);
+    color: var(--color-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    line-height: calc(var(--spacing) * 5);
+    text-align: center;
+  }
 
   .handle {
     width: calc(var(--spacing) * 4);

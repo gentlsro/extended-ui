@@ -108,6 +108,16 @@ export type IKanbanProps = {
     getLabel?: (column: IItem) => string
 
     /**
+     * The property that holds the column's accent colour (any CSS colour), drawn under the header
+     */
+    colorKey?: string
+
+    /**
+     * A function to resolve the column's accent colour
+     */
+    getColor?: (column: IItem) => string | undefined
+
+    /**
      * When true, the columns will be reorderable (will show the drag handle for columns)
      */
     reorderable?: boolean | ((column: IItem) => boolean)
