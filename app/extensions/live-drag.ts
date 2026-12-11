@@ -10,6 +10,7 @@ import {
   wysiwygImageFloat,
   wysiwygImageFreeX,
 } from '../functions/wysiwyg-image-layout'
+import type { IFreeWrapDrag } from './free-wrap'
 
 type ILiveDragState = {
   pos: number
@@ -208,11 +209,12 @@ export function liveDrag(payload: {
         const content = contentBoxOf(view)
         const room = Math.max(0, content.right - content.left - box.width)
         const left = Math.min(Math.max(box.left, content.left), content.left + room)
+        // Preview the same precision stored in the document.
         const freeX = room > 0
-          ? (left - content.left) / room
+          ? Math.round((left - content.left) / room * 1000) / 1000
           : 0
 
-        return { ...box, left, freeX }
+        return { ...box, left: content.left + freeX * room, freeX }
       }
 
       // Tells the `freeWrap` extension where the dragged free image is, so the text makes room for it there
@@ -223,14 +225,24 @@ export function liveDrag(payload: {
           return
         }
 
-        moveGhost(drag.lastX, drag.lastY, box.left)
+        // Resolve once, before the preview changes the text under the pointer.
+        const { lastX, lastY } = drag
+        const target = ghostTargetPos(view, lastX, lastY)
+        drag.dropTarget = target
+        moveGhost(lastX, lastY, box)
+
+        const preview: IFreeWrapDrag | null = target === undefined
+          ? null
+          : {
+              pos: target,
+              left: box.left,
+              width: box.width,
+              height: box.height,
+              place: top => moveGhost(lastX, lastY, { left: box.left, top }),
+            }
+
         view.dispatch(view.state.tr
-          .setMeta(WYSIWYG_FREE_WRAP_DRAG_META, {
-            left: box.left,
-            top: box.top,
-            width: box.width,
-            height: box.height,
-          })
+          .setMeta(WYSIWYG_FREE_WRAP_DRAG_META, preview)
           .setMeta('addToHistory', false)
           .setMeta('preventUpdate', true))
       }
@@ -362,16 +374,20 @@ export function liveDrag(payload: {
         doc.body.append(ghost)
       }
 
-      function moveGhost(x: number, y: number, boxLeft?: number) {
+      function moveGhost(x: number, y: number, box?: { left: number, top: number }) {
         if (!drag?.ghost || !drag.ghostOffset) {
           return
         }
 
-        const left = boxLeft !== undefined && drag.boxOffset
-          ? boxLeft + drag.boxOffset.x
+        const left = box && drag.boxOffset
+          ? box.left + drag.boxOffset.x
           : x - drag.ghostOffset.x
 
-        drag.ghost.style.transform = `translate3d(${left}px, ${y - drag.ghostOffset.y}px, 0)`
+        const top = box && drag.boxOffset
+          ? box.top + drag.boxOffset.y
+          : y - drag.ghostOffset.y
+
+        drag.ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`
       }
 
       function removeGhost() {
@@ -533,7 +549,7 @@ export function liveDrag(payload: {
 
           drag.frame = undefined
 
-          // A free image: the text makes room for it where it is; where it lands is worked out on the drop
+          // Wrap the text around the preview on its target line.
           if (drag.ghostMode === 'free') {
             publishFreeBox(view)
 
@@ -561,19 +577,18 @@ export function liveDrag(payload: {
 
         const { isMoving, startPos, pos, node, frame, ghostMode } = drag
 
-        drag.lastX = event.clientX
-        drag.lastY = event.clientY
-
         // A free image lands on the line under its top edge, where it is across the text. Others where the
         // outline showed
         const freeX = ghostMode === 'free'
           ? freeBox(view, event.clientX, event.clientY)?.freeX
           : undefined
-        const dropTarget = ghostMode === 'free'
-          ? ghostTargetPos(view, event.clientX, event.clientY)
-          : ghostMode
-            ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
-            : undefined
+        let dropTarget = drag.dropTarget
+
+        const moved = event.clientX !== drag.lastX || event.clientY !== drag.lastY
+
+        if (ghostMode && (dropTarget === undefined || (ghostMode === 'free' && (frame !== undefined || moved)))) {
+          dropTarget = ghostTargetPos(view, event.clientX, event.clientY)
+        }
 
         removeGhost()
         drag = null
@@ -683,7 +698,7 @@ export function liveDrag(payload: {
       // no room in the line, so no spaces are added around it
       function moveFreeNode(view: EditorView, options: { node: PMNode, from: number, target: number, freeX: number }) {
         const { node, from, target } = options
-        const freeX = Math.round(wysiwygImageFreeX(options.freeX) * 1000) / 1000
+        const freeX = wysiwygImageFreeX(options.freeX)
         const tr = view.state.tr
         const moved = node.type.create({ ...node.attrs, freeX }, null, node.marks)
 

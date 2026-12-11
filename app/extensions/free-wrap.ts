@@ -26,10 +26,7 @@ type IObstacle = IRect & {
   /** The image; none for the image being dragged, which is drawn by the drag */
   el?: HTMLElement
   isPlaced: boolean
-  /** The image being dragged: where the pointer has it, not tied to a line */
   isDragged?: boolean
-  /** Its stretch of text was laid out */
-  isWalked?: boolean
 }
 
 type IBand = {
@@ -48,8 +45,14 @@ type IBand = {
  */
 type IBounds = { contentLeft: number, contentRight: number, x: number, y: number }
 
-/** Where the image being dragged is, in viewport coordinates, like the fixed ghost */
-export type IFreeWrapDrag = { left: number, top: number, width: number, height: number }
+/** A temporary image at the same word anchor used on drop. */
+export type IFreeWrapDrag = {
+  pos: number
+  left: number
+  width: number
+  height: number
+  place: (top: number) => void
+}
 
 type ILayout = {
   gaps: IGap[]
@@ -373,10 +376,12 @@ function freeImagesOf(state: EditorState) {
 
 // The line an inline position is on, read from the text next to it (the image there is drawn elsewhere). The text
 // after it first: an image dropped at the start of a line has the end of the line above before it
-function lineOfPos(view: EditorView, pos: number, lines: ILine[]) {
+function lineOfPos(view: EditorView, obstacle: IObstacle, lines: ILine[]) {
+  const { pos, isDragged } = obstacle
   const $pos = view.state.doc.resolve(pos)
   const candidates: [number, -1 | 1][] = []
-  const after = $pos.nodeAfter
+  // The preview has no node to skip at the insertion point.
+  const after = !isDragged && $pos.nodeAfter
     ? pos + $pos.nodeAfter.nodeSize
     : pos
 
@@ -458,26 +463,18 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   // The images, not yet placed: each is placed when the walk reaches the line it is on
   const obstacles: IObstacle[] = []
 
-  // The image being dragged is where the pointer has it, from the block under its top edge
   if (isDragRedone && current.drag) {
-    const left = current.drag.left
-    const top = current.drag.top
-    const at = view.posAtCoords({
-      left: contentLeft + 1,
-      top: Math.max(box.top + 1, top + 1),
-    })
+    const { pos, left, width, height } = current.drag
 
-    if (at) {
-      obstacles.push({
-        pos: at.pos,
-        isPlaced: true,
-        isDragged: true,
-        left,
-        right: left + current.drag.width,
-        top,
-        bottom: top + current.drag.height,
-      })
-    }
+    obstacles.push({
+      pos,
+      isPlaced: false,
+      isDragged: true,
+      left,
+      right: left + width,
+      top: 0,
+      bottom: height,
+    })
   }
 
   for (const { pos, node } of images) {
@@ -507,13 +504,15 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   // Hit tests (finding positions at a point) go through the images while they are worked around
   dom.classList.add('is-free-wrap-measuring')
 
+  const bounds = {
+    contentLeft,
+    contentRight,
+    x: box.left,
+    y: box.top,
+  }
+
   try {
-    walkBlocks(view, obstacles, layout, {
-      contentLeft,
-      contentRight,
-      x: box.left,
-      y: box.top,
-    })
+    walkBlocks(view, obstacles, layout, bounds)
   } finally {
     dom.classList.remove('is-free-wrap-measuring')
   }
@@ -532,6 +531,15 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
     ])
 
     return
+  }
+
+  // A centered editor can move as gaps are inserted. Position the fixed preview
+  // against the final layout, including any shift from the last gap.
+  const preview = obstacles.find(o => o.isDragged)
+
+  if (preview && current.drag && preview.isPlaced) {
+    followEditor(view, obstacles, bounds)
+    current.drag.place(preview.top)
   }
 
   // Keep where the images reach, for the next change to tell whether it needs a layout
@@ -600,10 +608,6 @@ function followEditor(view: EditorView, obstacles: IObstacle[], bounds: IBounds)
   }
 
   for (const obstacle of obstacles) {
-    if (obstacle.isDragged) {
-      continue
-    }
-
     obstacle.left += dx
     obstacle.right += dx
     obstacle.top += dy
@@ -631,7 +635,7 @@ function walkBlocks(
 
   for (;;) {
     const next = obstacles
-      .filter(o => !o.isPlaced || (o.isDragged && !o.isWalked))
+      .filter(o => !o.isPlaced)
       .sort((a, b) => a.pos - b.pos)[0]
 
     if (!next) {
@@ -656,9 +660,7 @@ function walkBlocks(
 
       const placed = obstacles.filter(o => o.isPlaced)
       const rect = el.getBoundingClientRect()
-      // An image of its own, or the dragged one reaching into it
       const hasPending = obstacles.some(o => !o.isPlaced && o.pos > pos && o.pos < blockEnd)
-        || (dragged && !dragged.isWalked && dragged.top < rect.bottom && dragged.bottom > rect.top)
       // How far down the images that start above this block reach
       const reach = Math.max(-Infinity, ...placed.filter(o => o.top < rect.top).map(o => o.bottom))
 
@@ -673,9 +675,8 @@ function walkBlocks(
       }
 
       band.to = blockEnd
-      if (dragged && dragged.top < rect.bottom && dragged.bottom > rect.top) {
+      if (dragged && dragged.pos > pos && dragged.pos < blockEnd) {
         band.isDrag = true
-        dragged.isWalked = true
       }
 
       // A block that does not wrap starts below the images it would run under
@@ -721,14 +722,9 @@ function walkBlocks(
       placeImage(next, next.el.getBoundingClientRect().top)
     }
 
-    next.isPlaced = true
-
-    // A placed ghost may belong to a later stretch. Only consume it here if it started this walk,
-    // including when it sits between blocks or past the last line.
-    if (next.isDragged) {
-      band.isDrag = true
+    if (!next.isPlaced) {
+      obstacles.splice(obstacles.indexOf(next), 1)
     }
-    next.isWalked = true
   }
 }
 
@@ -746,7 +742,7 @@ function layOutTextBlock(view: EditorView, options: {
   const blockEnd = pos + 1 + node.content.size
   // One character per position, inline nodes as one placeholder
   const text = node.textBetween(0, node.content.size, '￼', '￼')
-  const anchored = obstacles.filter(o => !o.isPlaced && o.pos >= blockStart && o.pos < blockEnd)
+  const anchored = obstacles.filter(o => !o.isPlaced && o.pos >= blockStart && o.pos <= blockEnd)
   // Where the lines done so far end, against the editor's top (it can move while the gaps go in)
   let settled = -Infinity
 
@@ -850,7 +846,7 @@ function layOutTextBlock(view: EditorView, options: {
 
     const now = lineAt(line)
     const lines = linesOfBlock()
-    const starting = anchored.filter(o => !o.isPlaced && lineOfPos(view, o.pos, lines)?.top === now.top)
+    const starting = anchored.filter(o => !o.isPlaced && lineOfPos(view, o, lines)?.top === now.top)
 
     for (const obstacle of starting) {
       placeImage(obstacle, now.top)
