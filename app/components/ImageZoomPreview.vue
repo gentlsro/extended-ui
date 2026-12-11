@@ -375,6 +375,8 @@ async function save() {
       base: 'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-neutral-950! text-white!',
       content: 'p-0! overflow-hidden! overscroll-none',
       header: 'flex items-center gap-2 px-3 py-1 border-b border-b-neutral-700 bg-neutral-950 text-white',
+      title: 'text-white',
+      close: 'text-neutral-400 hover:text-white',
     }"
     @hide="handleHide"
   >
