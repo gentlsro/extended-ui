@@ -1,5 +1,3 @@
-import type { EditorView } from '@tiptap/pm/view'
-
 type IRect = { left: number, right: number, top: number, bottom: number }
 
 /**
@@ -47,28 +45,4 @@ export function wysiwygTextLines(el: HTMLElement, skip: Element[] = []) {
   }
 
   return lines.sort((a, b) => a.top - b.top)
-}
-
-/**
- * The top of the line `pos` is on, from the text after it: where a free image whose position is `pos` starts (see
- * the `freeWrap` extension), so the drag outline shows it there
- */
-export function wysiwygLineTopAt(view: EditorView, pos: number) {
-  const $pos = view.state.doc.resolve(pos)
-  const coords = view.coordsAtPos(pos, 1)
-  const el = $pos.depth > 0
-    ? view.nodeDOM($pos.before())
-    : null
-
-  if (!(el instanceof HTMLElement)) {
-    return coords.top
-  }
-
-  // Without the free images drawn over the text
-  const skip = [
-    ...el.querySelectorAll('.wysiwyg-image-wrapper[data-layout="free"]'),
-  ]
-  const mid = (coords.top + coords.bottom) / 2
-
-  return wysiwygTextLines(el, skip).find(line => mid >= line.top && mid <= line.bottom)?.top ?? coords.top
 }

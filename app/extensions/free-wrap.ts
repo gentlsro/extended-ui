@@ -48,7 +48,7 @@ type IBand = {
  */
 type IBounds = { contentLeft: number, contentRight: number, x: number, y: number }
 
-/** Where the image being dragged is, against the editor's top left corner */
+/** Where the image being dragged is, in viewport coordinates, like the fixed ghost */
 export type IFreeWrapDrag = { left: number, top: number, width: number, height: number }
 
 type ILayout = {
@@ -460,8 +460,8 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
 
   // The image being dragged is where the pointer has it, from the block under its top edge
   if (isDragRedone && current.drag) {
-    const left = box.left + current.drag.left
-    const top = box.top + current.drag.top
+    const left = current.drag.left
+    const top = current.drag.top
     const at = view.posAtCoords({
       left: contentLeft + 1,
       top: Math.max(box.top + 1, top + 1),
@@ -588,8 +588,6 @@ function* blocksFrom(doc: PMNode, from: number): Generator<{ node: PMNode, pos: 
   yield* walk(doc, 0)
 }
 
-// Lays out the text beside the images, one stretch (band) at a time: from the block the next image is in, down to
-// the first block below every image placed so far. The text between the stretches is not measured
 // Moves the images' boxes (and the text's left and right) by as much as the editor moved since they were measured;
 // returns how far it moved down, for the other measures still held
 function followEditor(view: EditorView, obstacles: IObstacle[], bounds: IBounds) {
@@ -602,6 +600,10 @@ function followEditor(view: EditorView, obstacles: IObstacle[], bounds: IBounds)
   }
 
   for (const obstacle of obstacles) {
+    if (obstacle.isDragged) {
+      continue
+    }
+
     obstacle.left += dx
     obstacle.right += dx
     obstacle.top += dy
@@ -616,6 +618,8 @@ function followEditor(view: EditorView, obstacles: IObstacle[], bounds: IBounds)
   return dy
 }
 
+// Lays out the text beside the images, one stretch (band) at a time: from the block the next image is in, down to
+// the first block below every image placed so far. The text between the stretches is not measured
 function walkBlocks(
   view: EditorView,
   obstacles: IObstacle[],
@@ -636,8 +640,7 @@ function walkBlocks(
 
     const band: IBand = { from: next.pos, to: next.pos }
     let isFirst = true
-    let bandTop = Infinity
-    let bandBottom = -Infinity
+    const dragged = obstacles.find(o => o.isDragged)
 
     layout.bands.push(band)
 
@@ -655,7 +658,7 @@ function walkBlocks(
       const rect = el.getBoundingClientRect()
       // An image of its own, or the dragged one reaching into it
       const hasPending = obstacles.some(o => !o.isPlaced && o.pos > pos && o.pos < blockEnd)
-        || obstacles.some(o => o.isDragged && !o.isWalked && o.top < rect.bottom && o.bottom > rect.top)
+        || (dragged && !dragged.isWalked && dragged.top < rect.bottom && dragged.bottom > rect.top)
       // How far down the images that start above this block reach
       const reach = Math.max(-Infinity, ...placed.filter(o => o.top < rect.top).map(o => o.bottom))
 
@@ -670,8 +673,10 @@ function walkBlocks(
       }
 
       band.to = blockEnd
-      bandTop = Math.min(bandTop, rect.top)
-      bandBottom = Math.max(bandBottom, rect.bottom)
+      if (dragged && dragged.top < rect.bottom && dragged.bottom > rect.top) {
+        band.isDrag = true
+        dragged.isWalked = true
+      }
 
       // A block that does not wrap starts below the images it would run under
       if (!node.isTextblock || node.type.spec.code) {
@@ -718,16 +723,11 @@ function walkBlocks(
 
     next.isPlaced = true
 
-    for (const obstacle of obstacles) {
-      // The dragged image moves on the next frame: the stretches it reaches are laid out again then
-      if (obstacle.isDragged && obstacle.top < bandBottom && obstacle.bottom > bandTop) {
-        band.isDrag = true
-      }
-
-      obstacle.isWalked ||= obstacle.isPlaced
+    // A placed ghost may belong to a later stretch. Only consume it here if it started this walk,
+    // including when it sits between blocks or past the last line.
+    if (next.isDragged) {
+      band.isDrag = true
     }
-
-    // It is below the text (past the end of the document): nothing to make room in
     next.isWalked = true
   }
 }
@@ -750,9 +750,18 @@ function layOutTextBlock(view: EditorView, options: {
   // Where the lines done so far end, against the editor's top (it can move while the gaps go in)
   let settled = -Infinity
 
+  // Reading every range rect is expensive on long paragraphs. Only a decoration change
+  // can invalidate these measurements during this synchronous walk.
+  let measured: ILine[] | undefined
+  const linesOfBlock = () => measured ??= wysiwygTextLines(el, images)
+  const commitGaps = () => {
+    measured = undefined
+    setLayout(view, layout)
+  }
+
   // The line now at the place of `line` (a gap before it moved the text on it)
   const lineAt = (line: ILine) => {
-    return wysiwygTextLines(el, images).find(l => {
+    return linesOfBlock().find(l => {
       return (l.top + l.bottom) / 2 > line.top && (l.top + l.bottom) / 2 < line.bottom
     }) ?? line
   }
@@ -792,14 +801,14 @@ function layOutTextBlock(view: EditorView, options: {
         last.width = Math.floor(bounds.contentRight - Math.max(textLeftOf(el), bounds.contentLeft)) - 1
         last.height = Math.ceil(obstacle.bottom + MARGIN - bounds.y - last.top)
         settled = last.top + last.height
-        setLayout(view, layout)
+        commitGaps()
 
         return false
       }
 
       // Its top against the editor's, which can move meanwhile
       layout.gaps.push({ ...gap, top: now.top - bounds.y })
-      setLayout(view, layout)
+      commitGaps()
     }
 
     return true
@@ -809,7 +818,7 @@ function layOutTextBlock(view: EditorView, options: {
     followEditor(view, obstacles, bounds)
 
     // By its middle: a taller chip on a line reaches up into the line above
-    const line = wysiwygTextLines(el, images).find(l => (l.top + l.bottom) / 2 - bounds.y > settled)
+    const line = linesOfBlock().find(l => (l.top + l.bottom) / 2 - bounds.y > settled)
 
     if (!line) {
       return
@@ -825,6 +834,14 @@ function layOutTextBlock(view: EditorView, options: {
       continue
     }
 
+    if (anchored.every(o => o.isPlaced)) {
+      if (obstacles.every(o => o.bottom <= line.bottom || !o.isPlaced)) {
+        return
+      }
+
+      continue
+    }
+
     // Then the images whose position is on what is left of it start at its top, and get their gaps on it too
     const dy = followEditor(view, obstacles, bounds)
 
@@ -832,7 +849,7 @@ function layOutTextBlock(view: EditorView, options: {
     line.bottom += dy
 
     const now = lineAt(line)
-    const lines = wysiwygTextLines(el, images)
+    const lines = linesOfBlock()
     const starting = anchored.filter(o => !o.isPlaced && lineOfPos(view, o.pos, lines)?.top === now.top)
 
     for (const obstacle of starting) {
@@ -842,8 +859,11 @@ function layOutTextBlock(view: EditorView, options: {
     // The gaps go left to right: one for an image left of those already on the line moves the text after it, so
     // the line's gaps are made again, for all of its images
     if (starting.length) {
-      layout.gaps.length = gapCount
-      setLayout(view, layout)
+      if (layout.gaps.length !== gapCount) {
+        layout.gaps.length = gapCount
+        commitGaps()
+      }
+
       addGaps(line, [
         ...crossing,
         ...starting,

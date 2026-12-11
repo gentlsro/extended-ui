@@ -1,10 +1,10 @@
-/** Up to this height (in px) an image that is not floated stays in the line of text, like an icon */
 /**
  * The transaction meta that tells the `freeWrap` extension where the free image being dragged is (an
  * `IFreeWrapDrag`, or null once the drag ends), so the text makes room for it while it moves
  */
 export const WYSIWYG_FREE_WRAP_DRAG_META = 'wysiwygFreeWrapDrag'
 
+/** Up to this height (in px) an image that is not floated stays in the line of text, like an icon */
 export const WYSIWYG_INLINE_IMAGE_MAX_HEIGHT = 40
 
 /** Whether an image of this height stays in the line of text; a taller one (or one of unknown size) gets its own line */

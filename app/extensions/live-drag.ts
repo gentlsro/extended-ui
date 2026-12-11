@@ -10,7 +10,6 @@ import {
   wysiwygImageFloat,
   wysiwygImageFreeX,
 } from '../functions/wysiwyg-image-layout'
-import { wysiwygLineTopAt } from '../functions/wysiwyg-text-lines'
 
 type ILiveDragState = {
   pos: number
@@ -44,10 +43,6 @@ type IDrag = {
   size?: { width: number, height: number }
   /** Where the image is in its box (the padding around it), so the box follows the ghost */
   boxOffset?: { x: number, y: number }
-  /** A free image: where across the text it will land (`freeX`) */
-  freeX?: number
-  /** A free image: the left and right of the text, which the image stays between */
-  content?: { left: number, right: number }
 }
 
 const DRAG_THRESHOLD = 4
@@ -203,17 +198,18 @@ export function liveDrag(payload: {
 
       // Where a dragged free image is: the ghost's box (the image with its padding), kept inside the text across,
       // and where across the text that is (`freeX`)
-      function freeBox(x: number, y: number) {
+      function freeBox(view: EditorView, x: number, y: number) {
         const box = ghostBox(x, y)
 
-        if (!box || !drag?.content) {
+        if (!box) {
           return
         }
 
-        const room = Math.max(0, drag.content.right - drag.content.left - box.width)
-        const left = Math.min(Math.max(box.left, drag.content.left), drag.content.left + room)
+        const content = contentBoxOf(view)
+        const room = Math.max(0, content.right - content.left - box.width)
+        const left = Math.min(Math.max(box.left, content.left), content.left + room)
         const freeX = room > 0
-          ? (left - drag.content.left) / room
+          ? (left - content.left) / room
           : 0
 
         return { ...box, left, freeX }
@@ -221,19 +217,17 @@ export function liveDrag(payload: {
 
       // Tells the `freeWrap` extension where the dragged free image is, so the text makes room for it there
       function publishFreeBox(view: EditorView) {
-        const box = drag && freeBox(drag.lastX, drag.lastY)
+        const box = drag && freeBox(view, drag.lastX, drag.lastY)
 
         if (!drag || !box) {
           return
         }
 
-        const editor = view.dom.getBoundingClientRect()
-
-        drag.freeX = box.freeX
+        moveGhost(drag.lastX, drag.lastY, box.left)
         view.dispatch(view.state.tr
           .setMeta(WYSIWYG_FREE_WRAP_DRAG_META, {
-            left: box.left - editor.left,
-            top: box.top - editor.top,
+            left: box.left,
+            top: box.top,
             width: box.width,
             height: box.height,
           })
@@ -268,11 +262,6 @@ export function liveDrag(payload: {
       // Shows where a floated node will land; keeps the last target while the pointer is between paragraphs, so
       // the outline does not flicker
       function setDropTarget(view: EditorView, start: number | undefined) {
-        // A free image's outline follows the pointer across the text even when the line under it stays the same
-        if (drag?.ghostMode === 'free' && start === undefined) {
-          placePreview(view)
-        }
-
         if (!drag || start === undefined) {
           return
         }
@@ -287,13 +276,6 @@ export function liveDrag(payload: {
         }
 
         const caret = view.coordsAtPos(drag.dropTarget)
-
-        // A free image needs no outline: the text makes room for the image itself as it moves
-        if (drag.ghostMode === 'free') {
-          drag.preview.hidden = true
-
-          return
-        }
 
         // A caret where it will land in the line
         if (drag.ghostMode === 'inline') {
@@ -350,7 +332,6 @@ export function liveDrag(payload: {
         const rect = img.getBoundingClientRect()
         const doc = view.dom.ownerDocument
         const ghost = img.cloneNode() as HTMLImageElement
-        const preview = doc.createElement('div')
 
         ghost.removeAttribute('width')
         ghost.removeAttribute('height')
@@ -361,10 +342,15 @@ export function liveDrag(payload: {
         ghost.style.width = `${rect.width}px`
         ghost.style.height = `${rect.height}px`
 
-        preview.className = drag.ghostMode === 'inline'
-          ? 'wysiwyg-drop-caret'
-          : 'wysiwyg-drop-preview'
-        preview.hidden = true
+        if (drag.ghostMode !== 'free') {
+          const preview = doc.createElement('div')
+          preview.className = drag.ghostMode === 'inline'
+            ? 'wysiwyg-drop-caret'
+            : 'wysiwyg-drop-preview'
+          preview.hidden = true
+          drag.preview = preview
+          doc.body.append(preview)
+        }
 
         // The outline takes the box the node takes in the text (the image with its padding)
         const box = (nodeDom as Element).getBoundingClientRect()
@@ -372,25 +358,17 @@ export function liveDrag(payload: {
         drag.size = { width: box.width, height: box.height }
         drag.boxOffset = { x: rect.left - box.left, y: rect.top - box.top }
         drag.ghostOffset = { x: x - rect.left, y: y - rect.top }
-        drag.content = contentBoxOf(view)
         drag.ghost = ghost
-        drag.preview = preview
-        doc.body.append(preview, ghost)
-        moveGhost(x, y)
+        doc.body.append(ghost)
       }
 
-      function moveGhost(x: number, y: number) {
+      function moveGhost(x: number, y: number, boxLeft?: number) {
         if (!drag?.ghost || !drag.ghostOffset) {
           return
         }
 
-        // A free image stays inside the text across, where the text makes room for it
-        const box = drag.ghostMode === 'free'
-          ? freeBox(x, y)
-          : undefined
-
-        const left = box && drag.boxOffset
-          ? box.left + drag.boxOffset.x
+        const left = boxLeft !== undefined && drag.boxOffset
+          ? boxLeft + drag.boxOffset.x
           : x - drag.ghostOffset.x
 
         drag.ghost.style.transform = `translate3d(${left}px, ${y - drag.ghostOffset.y}px, 0)`
@@ -525,7 +503,7 @@ export function liveDrag(payload: {
           view.dom.classList.add('is-live-dragging')
           // The ghost copies the node's size, so before it leaves the layout
           if (drag.ghostMode) {
-            createGhost(view, event.clientX, event.clientY)
+            createGhost(view, drag.startX, drag.startY)
           }
 
           setDragging(
@@ -536,8 +514,16 @@ export function liveDrag(payload: {
           )
         }
 
-        if (drag.ghostMode) {
+        if (drag.ghostMode && drag.ghostMode !== 'free') {
           moveGhost(event.clientX, event.clientY)
+        }
+
+        scheduleMove(view)
+      }
+
+      function scheduleMove(view: EditorView) {
+        if (!drag) {
+          return
         }
 
         drag.frame ??= requestAnimationFrame(() => {
@@ -581,7 +567,7 @@ export function liveDrag(payload: {
         // A free image lands on the line under its top edge, where it is across the text. Others where the
         // outline showed
         const freeX = ghostMode === 'free'
-          ? freeBox(event.clientX, event.clientY)?.freeX
+          ? freeBox(view, event.clientX, event.clientY)?.freeX
           : undefined
         const dropTarget = ghostMode === 'free'
           ? ghostTargetPos(view, event.clientX, event.clientY)
@@ -765,21 +751,37 @@ export function liveDrag(payload: {
         const doc = view.dom.ownerDocument
         const move = (e: PointerEvent) => onPointerMove(view, e)
         const up = (e: PointerEvent) => onPointerUp(view, e)
-        const key = (e: KeyboardEvent) => {
-          // Escape puts the node back where the drag started
-          if (e.key === 'Escape' && drag) {
-            e.preventDefault()
-            const { pos, startPos, node } = drag
-            removeGhost()
-            drag = null
-            cleanup()
-            view.dom.classList.remove('is-live-dragging')
+        const cancel = () => {
+          if (!drag) {
+            return
+          }
 
-            const tr = view.state.tr
+          const { pos, startPos, node, frame } = drag
+
+          if (frame !== undefined) {
+            cancelAnimationFrame(frame)
+          }
+
+          removeGhost()
+          drag = null
+          cleanup()
+          view.dom.classList.remove('is-live-dragging')
+
+          const tr = view.state.tr
+
+          if (pos !== startPos) {
             tr.delete(pos, pos + node.nodeSize)
             tr.insert(startPos, node)
-            tr.setSelection(NodeSelection.create(tr.doc, startPos))
-            setDragging(view, null, tr)
+          }
+
+          tr.setSelection(NodeSelection.create(tr.doc, startPos))
+          setDragging(view, null, tr)
+        }
+
+        const key = (e: KeyboardEvent) => {
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            cancel()
           }
         }
 
@@ -787,17 +789,24 @@ export function liveDrag(payload: {
         // free image)
         const scroll = () => {
           if (drag?.ghostMode === 'free' && drag.isMoving) {
-            publishFreeBox(view)
+            scheduleMove(view)
           } else {
             placePreview(view)
           }
         }
 
+        const resize = drag.ghostMode === 'free'
+          ? new ResizeObserver(scroll)
+          : undefined
+
+        resize?.observe(view.dom)
+
         cleanup = () => {
+          resize?.disconnect()
           doc.removeEventListener('scroll', scroll, true)
           doc.removeEventListener('pointermove', move)
           doc.removeEventListener('pointerup', up)
-          doc.removeEventListener('pointercancel', up)
+          doc.removeEventListener('pointercancel', cancel)
           doc.removeEventListener('keydown', key, true)
           cleanup = () => {}
         }
@@ -805,7 +814,7 @@ export function liveDrag(payload: {
         doc.addEventListener('scroll', scroll, true)
         doc.addEventListener('pointermove', move)
         doc.addEventListener('pointerup', up)
-        doc.addEventListener('pointercancel', up)
+        doc.addEventListener('pointercancel', cancel)
         doc.addEventListener('keydown', key, true)
       }
 
@@ -871,7 +880,12 @@ export function liveDrag(payload: {
 
             return {
               destroy: () => {
+                if (drag?.frame !== undefined) {
+                  cancelAnimationFrame(drag.frame)
+                }
+
                 removeGhost()
+                drag = null
                 cleanup()
                 editorView.dom.removeEventListener('dragstart', onDragStart, true)
                 editorView.dom.removeEventListener('mousedown', onMouseDown, true)
