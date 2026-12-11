@@ -6,6 +6,7 @@ import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
+import { useWysiwygStaticWrap } from './useWysiwygStaticWrap'
 import { starterKit } from '../extensions/starter-kit'
 import { markdown } from '../extensions/markdown'
 import { code } from '../extensions/code'
@@ -18,7 +19,7 @@ import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
 import type { IWysiwygStaticRenderers } from '../functions/wysiwyg-static-html'
 import { escapeHtml, wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
 import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
-import { wysiwygImageFallbackFloat } from '../functions/wysiwyg-image-layout'
+import { wysiwygImageFallbackFloat, wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
@@ -402,7 +403,20 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         .filter(([name, value]) => name === 'src' || name === 'alt' || (value !== null && value !== undefined && value !== ''))
         .map(([name, value]) => `${name}="${escapeHtml(String(value))}"`)
         .join(' ')
-      // A free image cannot have the text on both sides without the editor: it wraps on its closer side
+      // A float with an inset reserves the correct side even without JavaScript.
+      // Keep the saved position for two-sided wrapping before hydration.
+      const pixels = Number(width)
+      if (wysiwygImageFloat({ float, height }) === 'free' && Number.isFinite(pixels) && pixels > 0) {
+        const x = wysiwygImageFreeX(freeX)
+        const side = x < 0.5
+          ? 'left'
+          : 'right'
+        const inset = Math.min(x, 1 - x)
+
+        return `<span class="wysiwyg-static-image" data-layout="free" data-side="${side}" data-free-x="${x}"`
+          + ` style="float:${side};--image-width:${pixels}px;--inset:${inset}"><img ${attrs}></span>`
+      }
+
       const side = wysiwygImageFallbackFloat({ float, height, freeX })
       const floatStyle = side === 'none'
         ? ''
@@ -429,6 +443,10 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       renderers: staticRenderers,
     })
   })
+
+  if (import.meta.server && staticHtml.value.includes('data-layout="free"')) {
+    useWysiwygStaticWrap()
+  }
 
   return {
     editor,

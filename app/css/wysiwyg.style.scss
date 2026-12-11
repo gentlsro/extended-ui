@@ -74,9 +74,30 @@
       white-space: nowrap;
     }
 
+    &:has(.wysiwyg-static-image[data-layout='free']) pre {
+      clear: both;
+    }
+
     .wysiwyg-static-image {
       display: inline-block;
       padding: var(--spacing);
+
+      &[data-layout='free'] {
+        --image-box: calc(var(--image-width) + 2 * var(--spacing));
+        --offset: max(0px, (100% - var(--image-box)) * var(--inset));
+
+        width: min(100%, var(--image-box));
+        margin: 2px 8px 16px var(--offset);
+        shape-outside: inset(0 0 16px);
+
+        &[data-side='right'] {
+          margin-inline: 8px var(--offset);
+        }
+
+        img {
+          height: attr(height px, auto);
+        }
+      }
 
       &[data-layout='inline'] {
         vertical-align: middle;
