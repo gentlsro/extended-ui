@@ -200,9 +200,13 @@ const searchConfig = computed(() => {
   border-width: 1px;
   border-color: light-dark(rgb(var(--color-border-rgb, 212 212 212)), rgb(var(--color-border-rgb, 82 82 82)));
   background-color: var(--color-white);
-  padding-bottom: var(--spacing);
   &:where(.dark, .dark *) {
     background-color: var(--color-neutral-950);
+  }
+
+  // The list pads its rows only inline; the same inset on all four sides
+  :deep(.list-content) {
+    padding: var(--spacing);
   }
 
   // The sections lay out and scroll their own rows
