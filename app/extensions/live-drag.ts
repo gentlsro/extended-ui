@@ -427,7 +427,8 @@ export function liveDrag(payload: {
           !dom
           || event.button !== 0
           || !view.editable
-          || target?.closest('button, input, textarea, select, [contenteditable="true"]:not(.ProseMirror)')
+          // Controls inside the node view (a resize handle, menus) have their own gestures
+          || target?.closest('button, input, textarea, select, [data-no-drag], [contenteditable="true"]:not(.ProseMirror)')
         ) {
           return
         }

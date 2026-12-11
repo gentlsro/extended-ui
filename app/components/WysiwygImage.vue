@@ -177,8 +177,8 @@ const objectFitOptions = [
   { label: 'Scale Down', id: 'scale-down' },
 ]
 
-// The image stays selected, so its menu stays open for the next change
-function setFloat(float: string) {
+// Changes the image's attributes and keeps it selected, so its outline and menu stay
+function setAttrs(attrs: Record<string, unknown>) {
   const pos = props.getPos()
 
   if (typeof pos !== 'number') {
@@ -189,9 +189,7 @@ function setFloat(float: string) {
     .command(({ tr }) => {
       tr.setNodeMarkup(pos, undefined, {
         ...props.node.attrs,
-        float: float === 'none'
-          ? null
-          : float,
+        ...attrs,
       })
 
       return true
@@ -200,45 +198,63 @@ function setFloat(float: string) {
     .run()
 }
 
+function setFloat(float: string) {
+  setAttrs({
+    float: float === 'none'
+      ? null
+      : float,
+  })
+}
+
 function setObjectFit(objectFit: string | null) {
   props.updateAttributes({ objectFit })
 }
 
-let isResizing = false
-let startX = 0
-let startY = 0
-let startWidth = 0
-let startHeight = 0
+const MIN_IMAGE_SIZE = 48
 
+let resize: { startX: number, startY: number, width: number, height: number, frame?: number } | null = null
+const isResizing = ref(false)
+
+// Resizes from the corner; the image keeps its proportions unless Shift is held
 function onMousedown(event: MouseEvent) {
-  isResizing = true
-  startX = event.clientX
-  startY = event.clientY
-  startWidth = Number.parseFloat(props.node.attrs.width)
-  startHeight = Number.parseFloat(props.node.attrs.height)
+  const img = (event.currentTarget as Element).closest('.wysiwyg-image-wrapper')?.querySelector('img')
+  const rect = img?.getBoundingClientRect()
+
+  resize = {
+    startX: event.clientX,
+    startY: event.clientY,
+    width: Number.parseFloat(props.node.attrs.width) || rect?.width || MIN_IMAGE_SIZE,
+    height: Number.parseFloat(props.node.attrs.height) || rect?.height || MIN_IMAGE_SIZE,
+  }
+  isResizing.value = true
 
   document.addEventListener('mousemove', onMousemove)
   document.addEventListener('mouseup', onMouseup)
 }
 
 function onMousemove(event: MouseEvent) {
-  if (!isResizing) {
+  if (!resize) {
     return
   }
 
-  const deltaX = event.clientX - startX
-  const deltaY = event.clientY - startY
+  const { startX, startY, width, height } = resize
+  const nextWidth = Math.max(MIN_IMAGE_SIZE, Math.round(width + event.clientX - startX))
+  const nextHeight = event.shiftKey
+    ? Math.max(MIN_IMAGE_SIZE, Math.round(height + event.clientY - startY))
+    : Math.round(nextWidth * height / width)
 
-  requestAnimationFrame(() => {
-    props.updateAttributes({
-      width: startWidth + deltaX,
-      height: startHeight + deltaY,
-    })
+  if (resize.frame) {
+    cancelAnimationFrame(resize.frame)
+  }
+
+  resize.frame = requestAnimationFrame(() => {
+    setAttrs({ width: nextWidth, height: nextHeight })
   })
 }
 
 function onMouseup() {
-  isResizing = false
+  resize = null
+  isResizing.value = false
 
   document.removeEventListener('mousemove', onMousemove)
   document.removeEventListener('mouseup', onMouseup)
@@ -265,6 +281,7 @@ function handleRemove() {
   <NodeViewWrapper
     as="span"
     class="wysiwyg-image-wrapper"
+    :data-resizing="isResizing || undefined"
     :style="{ float }"
     :data-upload-state="uploadState"
   >
@@ -339,6 +356,7 @@ function handleRemove() {
 
     <div
       class="float-menu"
+      data-no-drag
       :class="{ 'is-open': isImageOptionsOpen }"
     >
       <Btn
@@ -423,7 +441,10 @@ function handleRemove() {
       </Menu>
     </div>
 
-    <div class="resize-handle">
+    <div
+      class="resize-handle"
+      data-no-drag
+    >
       <div
         class="i-si:northwest-southeast-fill text-black dark:text-white"
         @mousedown.stop.prevent="onMousedown"
@@ -487,6 +508,21 @@ function handleRemove() {
 
     .float-menu {
       display: flex;
+    }
+  }
+
+  // While resizing only the handle shows, and the cursor stays the resize cursor. A data attribute, not a
+  // class: ProseMirror sets the selected class on this element, and a class binding would overwrite it
+  &[data-resizing] {
+    cursor: se-resize;
+
+    .float-menu,
+    .zoom-btn {
+      display: none !important;
+    }
+
+    .resize-handle {
+      display: block;
     }
   }
 
