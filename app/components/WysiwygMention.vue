@@ -80,7 +80,7 @@ const label = computed(() => {
     outline-style: solid;
     outline-width: 1px;
     outline-offset: 2px;
-    outline-color: var(--color-secondary);
+    outline-color: var(--color-secondary-ink);
     outline-style: solid;
   }
 

@@ -338,7 +338,7 @@ function handleRemove() {
   &.ProseMirror-selectednode {
     outline-style: solid;
     outline-width: 1px;
-    outline-color: var(--color-secondary);
+    outline-color: var(--color-secondary-ink);
 
     .float-menu {
       display: flex;
