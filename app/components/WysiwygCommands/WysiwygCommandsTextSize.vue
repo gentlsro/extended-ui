@@ -223,7 +223,7 @@ function handleResetLineHeight() {
             class="w-26"
             no-border
             :readonly="isActive()"
-            :ui="{ control: `text-[0.75rem]! font-mono leading-none pt-1! pb-0! ${isParagraphActive ? '' : 'opacity-50'}` }"
+            :ui="{ control: `text-[0.75rem]! font-mono ${isParagraphActive ? '' : 'opacity-50'}` }"
             @update:model-value="handleSetFontSize"
           >
             <template
