@@ -28,11 +28,8 @@ const mentionEl = ref<HTMLElement>()
 const LIST_SIZE = { width: '320px', maxWidth: '320px' }
 const SECTIONS_SIZE = { width: '360px', maxWidth: 'calc(100vw - 16px)' }
 
-const MentionItemComponent = computed(() => {
-  const { listItemComponent } = mentionActive.value?.render ?? {}
-
-  return listItemComponent ?? 'div'
-})
+// (without one, the List draws each option's label itself)
+const MentionItemComponent = computed(() => mentionActive.value?.render?.listItemComponent)
 
 function handleSelection(item: IItem) {
   if (!mentionActive.value || !editor.value) {
@@ -132,6 +129,8 @@ const searchConfig = computed(() => {
     hidden: true,
     focusFirstOnSearch: 'always' as const,
     syncWithLoad: !!mentionActive.value?.loadData?.onSearch,
+    // (the typing stays in the editor: a pick must not move the focus to the hidden search)
+    inputProps: { autofocus: false },
   }
 })
 </script>
@@ -160,7 +159,6 @@ const searchConfig = computed(() => {
         v-else
         ref="mentionListEl"
         v-model:search="mentionSearch"
-        no-autofocus
         :search-config
         :selection-config="{ enabled: true }"
         :load-data="mentionActive?.loadData"
