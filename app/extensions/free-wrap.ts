@@ -54,7 +54,7 @@ type ILayoutMeta = Omit<ILayout, 'decorations'>
 /** Space kept between a free image and the text around it */
 const MARGIN = 8
 /** A side of a free image narrower than this gets no text, as in Word: the line goes on past the image */
-const MIN_SIDE = 64
+const MIN_SIDE = 120
 /** Blocks that do not wrap: they start below a free image instead of running under it */
 const NON_WRAPPING = new Set([
   'codeBlock',
@@ -721,9 +721,10 @@ function gapFor(view: EditorView, options: {
   const imageRight = obstacle.right + MARGIN
   const mid = (line.top + line.bottom) / 2
   const textLeft = Math.max(textLeftOf(el), bounds.contentLeft)
+  const isLeftFree = imageLeft - textLeft < MIN_SIDE
 
-  // The text on this line stops before the image
-  if (line.right <= imageLeft && line.left < imageLeft) {
+  // The text on this line stops before the image (unless the room left of it is to stay free)
+  if (!isLeftFree && line.right <= imageLeft && line.left < imageLeft) {
     return
   }
 
@@ -736,7 +737,7 @@ function gapFor(view: EditorView, options: {
   let pos: number
   let left: number
 
-  if (imageLeft - textLeft < MIN_SIDE) {
+  if (isLeftFree) {
     // Too little room on the left: that side stays free
     pos = lineStart
     left = line.left
