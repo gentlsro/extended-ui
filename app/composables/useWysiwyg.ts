@@ -14,7 +14,7 @@ import { placeholder } from '../extensions/placeholder'
 import { horizontalLine } from '../extensions/horizontal-line'
 import { fontSize } from '../extensions/font-size'
 import { textStyle } from '../extensions/text-style'
-import { textAlignment } from '../extensions/text-alignment'
+import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
@@ -118,6 +118,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       ...(contentType.value === 'markdown' ? [markdown()] : []),
 
       starterKit(),
+      ...alignableBlocks(),
       clipboard(),
       wysiwygLinkNode(),
       code(),
@@ -301,11 +302,12 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
           ? inlineRichContentToText(_editor.getJSON(), getMentions())
           : wysiwygContentToMentionText(_editor.getJSON(), getMentions())
       } else if (contentType.value === 'html') {
-        value = getWysiwygHtmlWithMentionText(_editor, getMentions())
+        // The editor keeps an empty paragraph after a last list or heading to type into; it is not content
+        value = getWysiwygHtmlWithMentionText(_editor, getMentions()).replace(/(?:<p><\/p>)+$/, '')
       } else if (contentType.value === 'json') {
         value = _editor.getJSON()
       } else if (contentType.value === 'markdown') {
-        value = _editor.getMarkdown()
+        value = _editor.getMarkdown().replace(/(?:\s*\n&nbsp;)*\s*$/, '')
       }
     } catch {
       value = _editor.getText()

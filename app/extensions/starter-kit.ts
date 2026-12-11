@@ -18,6 +18,9 @@ export function starterKit(options?: StarterKitOptions) {
     },
     // Links come from `wysiwygLinkNode()`
     link: false,
+    // Paragraphs and headings come from `alignableBlocks()`, so their alignment survives markdown
+    paragraph: false,
+    heading: false,
     ...options,
   })
 }

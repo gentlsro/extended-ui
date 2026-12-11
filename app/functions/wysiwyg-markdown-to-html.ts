@@ -1,4 +1,4 @@
-import type { MarkedOptions, TokenizerAndRendererExtension } from 'marked'
+import type { MarkedOptions, RendererObject, TokenizerAndRendererExtension, Tokens } from 'marked'
 import { Marked } from 'marked'
 
 /**
@@ -8,6 +8,8 @@ import { Marked } from 'marked'
 const COLOR_WRAPPER_RE = /^\{color:([^}]+)\}([\s\S]*?)\{\/color\}/
 const FONT_SIZE_WRAPPER_RE = /^\{fs:([^}]+)\}([\s\S]*?)\{\/fs\}/
 const LINE_HEIGHT_WRAPPER_RE = /^\{lh:([^}]+)\}([\s\S]*?)\{\/lh\}/
+// `extensions/text-alignment.ts`: `{align:center}` opens a paragraph or a heading
+const ALIGN_MARKER_RE = /^\{align:(left|center|right|justify)\}/
 
 function escapeHtmlAttribute(value: string): string {
   return value
@@ -23,6 +25,20 @@ function escapeHtmlAttribute(value: string): string {
  * Export for tests or custom `Marked` instances.
  */
 export const wysiwygMarkdownExtensions: TokenizerAndRendererExtension[] = [
+  {
+    name: 'wysiwygAlign',
+    level: 'inline',
+    start: src => src.indexOf('{align:'),
+    tokenizer(src) {
+      const match = ALIGN_MARKER_RE.exec(src)
+
+      return match
+        ? { type: 'wysiwygAlign', raw: match[0], align: match[1] }
+        : undefined
+    },
+    // Opening a block, the block takes it (`wysiwygAlignRenderer`); anywhere else it is text
+    renderer: token => token.raw,
+  },
   {
     name: 'wysiwygFontSize',
     level: 'inline',
@@ -100,6 +116,32 @@ export const wysiwygMarkdownExtensions: TokenizerAndRendererExtension[] = [
   },
 ]
 
+function alignStyle(tokens?: Tokens.Generic[]) {
+  const first = tokens?.[0]
+
+  return first?.type === 'wysiwygAlign'
+    ? ` style="text-align: ${escapeHtmlAttribute(String(first.align))}"`
+    : ''
+}
+
+/** Paragraphs and headings opened by `{align:…}` render aligned */
+export const wysiwygAlignRenderer: RendererObject = {
+  paragraph(token) {
+    const style = alignStyle(token.tokens)
+
+    return style
+      ? `<p${style}>${this.parser.parseInline(token.tokens.slice(1))}</p>\n`
+      : false
+  },
+  heading(token) {
+    const style = alignStyle(token.tokens)
+
+    return style
+      ? `<h${token.depth}${style}>${this.parser.parseInline(token.tokens.slice(1))}</h${token.depth}>\n`
+      : false
+  },
+}
+
 /** `walkTokens` on `MarkedOptions` is wider than `Marked`/`MarkedExtension` accepts (array return). */
 export type WysiwygMarkdownToHtmlOptions = Omit<
   MarkedOptions,
@@ -118,6 +160,8 @@ function getWysiwygMarked(options?: WysiwygMarkdownToHtmlOptions): Marked {
     ...options,
     extensions: wysiwygMarkdownExtensions,
   })
+
+  instance.use({ renderer: wysiwygAlignRenderer })
 
   if (!options) {
     cachedMarked = instance
