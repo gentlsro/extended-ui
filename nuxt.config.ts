@@ -1,7 +1,13 @@
+import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'pathe'
+import { createRequire } from 'node:module'
+import { dirname, resolve } from 'pathe'
 
-const monacoEsmPath = resolve(import.meta.dirname, 'node_modules/monaco-editor/esm/vs')
+const uiRevision = 'ff28f14bd95216f4eb12274b486ae2921d845651'
+const hasUiLib = existsSync(resolve(import.meta.dirname, '../UI/nuxt.config.ts'))
+
+// Monaco is installed by the app (or by this layer when it runs on its own), so resolve it from here.
+const monacoEsmPath = resolve(dirname(createRequire(import.meta.url).resolve('monaco-editor/package.json')), 'esm/vs')
 
 // Monaco 0.54 references maps omitted from its package; Vite reads them before transform hooks run.
 const monacoFilesWithMissingSourceMaps = [
@@ -32,7 +38,13 @@ function stripMissingMonacoSourceMaps() {
 }
 
 export default defineNuxtConfig({
-  extends: ['@gentl/ui'],
+  extends: hasUiLib
+    ? ['../UI']
+    : [[
+        `github:gentlsro/UI#${uiRevision}`,
+        // Resolve the downloaded layer's packages through the same installation as Extended UI.
+        { giget: { dir: resolve(import.meta.dirname, `./node_modules/.gentl/ui-${uiRevision}`), force: true } },
+      ]],
 
   $meta: {
     name: 'extended-ui',
@@ -60,27 +72,27 @@ export default defineNuxtConfig({
       include: [
         '@floating-ui/dom',
         '@floating-ui/vue',
-        '@gentl/extended-ui > @shikijs/themes/one-dark-pro',
-        '@gentl/extended-ui > @shikijs/themes/one-light',
-        '@gentl/extended-ui > @tiptap/core',
-        '@gentl/extended-ui > @tiptap/extension-code',
-        '@gentl/extended-ui > @tiptap/extension-details',
-        '@gentl/extended-ui > @tiptap/extension-file-handler',
-        '@gentl/extended-ui > @tiptap/extension-heading',
-        '@gentl/extended-ui > @tiptap/extension-horizontal-rule',
-        '@gentl/extended-ui > @tiptap/extension-image',
-        '@gentl/extended-ui > @tiptap/extension-link',
-        '@gentl/extended-ui > @tiptap/extension-list',
-        '@gentl/extended-ui > @tiptap/extension-placeholder',
-        '@gentl/extended-ui > @tiptap/extension-text-align',
-        '@gentl/extended-ui > @tiptap/extension-text-style',
-        '@gentl/extended-ui > @tiptap/markdown',
-        '@gentl/extended-ui > @tiptap/pm/state',
-        '@gentl/extended-ui > @tiptap/starter-kit',
-        '@gentl/extended-ui > @tiptap/vue-3',
-        '@gentl/extended-ui > @typescript/ata',
+        '@shikijs/themes/one-dark-pro',
+        '@shikijs/themes/one-light',
+        '@tiptap/core',
+        '@tiptap/extension-code',
+        '@tiptap/extension-details',
+        '@tiptap/extension-file-handler',
+        '@tiptap/extension-heading',
+        '@tiptap/extension-horizontal-rule',
+        '@tiptap/extension-image',
+        '@tiptap/extension-link',
+        '@tiptap/extension-list',
+        '@tiptap/extension-placeholder',
+        '@tiptap/extension-text-align',
+        '@tiptap/extension-text-style',
+        '@tiptap/markdown',
+        '@tiptap/pm/state',
+        '@tiptap/starter-kit',
+        '@tiptap/vue-3',
+        '@typescript/ata',
         // Bundle the YAML worker's CommonJS dependencies before the dev server serves it as ESM.
-        '@gentl/extended-ui > monaco-yaml/yaml.worker.js',
+        'monaco-yaml/yaml.worker.js',
         'sortablejs',
       ],
     },
