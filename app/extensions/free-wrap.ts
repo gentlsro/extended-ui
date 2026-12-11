@@ -5,7 +5,7 @@ import type { EditorState, Transaction } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
+import { WYSIWYG_FREE_WRAP_DRAG_META, wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
 import { wysiwygTextLines } from '../functions/wysiwyg-text-lines'
 import { liveDragKey } from './live-drag'
 
@@ -23,8 +23,13 @@ type ILine = IRect
 
 type IObstacle = IRect & {
   pos: number
-  el: HTMLElement
+  /** The image; none for the image being dragged, which is drawn by the drag */
+  el?: HTMLElement
   isPlaced: boolean
+  /** The image being dragged: where the pointer has it, not tied to a line */
+  isDragged?: boolean
+  /** Its stretch of text was laid out */
+  isWalked?: boolean
 }
 
 type IBand = {
@@ -32,7 +37,19 @@ type IBand = {
   to: number
   /** A change since the last layout is in it: its lines are laid out again, and only those */
   isDirty?: boolean
+  /** The image being dragged reaches it: laid out again whenever it moves */
+  isDrag?: boolean
 }
+
+/**
+ * The left and right of the text, and where the editor was when the measures were taken: everything is measured
+ * against the window, and the editor itself can move while the gaps go in (one centered in its container moves up as
+ * it grows), so the images' boxes move along with it, see `followEditor`
+ */
+type IBounds = { contentLeft: number, contentRight: number, x: number, y: number }
+
+/** Where the image being dragged is, against the editor's top left corner */
+export type IFreeWrapDrag = { left: number, top: number, width: number, height: number }
 
 type ILayout = {
   gaps: IGap[]
@@ -47,9 +64,12 @@ type ILayout = {
   isFull: boolean
   /** The gaps and spacers as decorations, kept with the state so a change maps them instead of making them again */
   decorations: DecorationSet
+  /** The image being dragged, which the text makes room for while it moves (`WYSIWYG_FREE_WRAP_DRAG_META`) */
+  drag: IFreeWrapDrag | null
+  isDragDirty: boolean
 }
 
-type ILayoutMeta = Omit<ILayout, 'decorations'>
+type ILayoutMeta = Omit<ILayout, 'decorations' | 'drag' | 'isDragDirty'>
 
 /** Space kept between a free image and the text around it */
 const MARGIN = 8
@@ -91,16 +111,25 @@ export function freeWrap() {
               bands: [],
               isFull: true,
               decorations: DecorationSet.empty,
+              drag: null,
+              isDragDirty: false,
             }),
-            apply: (tr, value, _oldState, newState) => {
+            apply: (tr, current, _oldState, newState) => {
               const layout = tr.getMeta(freeWrapKey) as ILayoutMeta | undefined
 
               if (layout) {
                 return {
                   ...layout,
                   decorations: decorationsOf(newState.doc, layout),
+                  drag: current.drag,
+                  isDragDirty: false,
                 }
               }
+
+              const drag = tr.getMeta(WYSIWYG_FREE_WRAP_DRAG_META) as IFreeWrapDrag | null | undefined
+              const value = drag === undefined
+                ? current
+                : { ...current, drag, isDragDirty: true }
 
               if (!tr.docChanged) {
                 return value
@@ -119,12 +148,15 @@ export function freeWrap() {
                   pos: tr.mapping.map(spacer.pos),
                 })),
                 bands: value.bands.map((band, index) => ({
+                  ...band,
                   from: tr.mapping.map(band.from, -1),
                   to: tr.mapping.map(band.to, 1),
                   isDirty: band.isDirty || reach.bands.has(index),
                 })),
                 isFull: value.isFull || reach.isFull,
                 decorations: value.decorations.map(tr.mapping, tr.doc),
+                drag: value.drag,
+                isDragDirty: value.isDragDirty,
               }
             },
           },
@@ -215,7 +247,7 @@ export function freeWrap() {
 function isDirty(state: EditorState) {
   const layout = freeWrapKey.getState(state)
 
-  return !!layout && (layout.isFull || layout.bands.some(band => band.isDirty))
+  return !!layout && (layout.isFull || layout.isDragDirty || layout.bands.some(band => band.isDirty))
 }
 
 // What a change moves next to the free images: the stretches it is in (`bands`, by index) need a new layout, and one
@@ -309,7 +341,11 @@ function setLayout(view: EditorView, layout: ILayoutMeta) {
   const meta: ILayoutMeta = {
     gaps: [...layout.gaps],
     spacers: [...layout.spacers],
-    bands: layout.bands.map(band => ({ from: band.from, to: band.to })),
+    bands: layout.bands.map(band => ({
+      from: band.from,
+      to: band.to,
+      isDrag: band.isDrag,
+    })),
     isFull: false,
   }
 
@@ -385,7 +421,7 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   const isAll = isFull || current.isFull
   const dirty = isAll
     ? []
-    : only ?? current.bands.filter(band => band.isDirty)
+    : only ?? current.bands.filter(band => band.isDirty || (current.isDragDirty && band.isDrag))
   const isIn = (pos: number) => dirty.some(band => pos >= band.from && pos <= band.to)
   const isRedone = (band: IBand) => dirty.some(other => other.from === band.from && other.to === band.to)
 
@@ -407,8 +443,9 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   setLayout(view, layout)
 
   const images = freeImagesOf(view.state).filter(image => isAll || isIn(image.pos))
+  const isDragRedone = !!current.drag && (isAll || current.isDragDirty || dirty.some(band => band.isDrag))
 
-  if (!images.length) {
+  if (!images.length && !isDragRedone) {
     return
   }
 
@@ -420,6 +457,28 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
 
   // The images, not yet placed: each is placed when the walk reaches the line it is on
   const obstacles: IObstacle[] = []
+
+  // The image being dragged is where the pointer has it, from the block under its top edge
+  if (isDragRedone && current.drag) {
+    const left = box.left + current.drag.left
+    const top = box.top + current.drag.top
+    const at = view.posAtCoords({
+      left: contentLeft + 1,
+      top: Math.max(box.top + 1, top + 1),
+    })
+
+    if (at) {
+      obstacles.push({
+        pos: at.pos,
+        isPlaced: true,
+        isDragged: true,
+        left,
+        right: left + current.drag.width,
+        top,
+        bottom: top + current.drag.height,
+      })
+    }
+  }
 
   for (const { pos, node } of images) {
     const el = view.nodeDOM(pos)
@@ -449,7 +508,12 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   dom.classList.add('is-free-wrap-measuring')
 
   try {
-    walkBlocks(view, obstacles, layout, { contentLeft, contentRight })
+    walkBlocks(view, obstacles, layout, {
+      contentLeft,
+      contentRight,
+      x: box.left,
+      y: box.top,
+    })
   } finally {
     dom.classList.remove('is-free-wrap-measuring')
   }
@@ -481,6 +545,10 @@ function placeImage(obstacle: IObstacle, top: number) {
   obstacle.top = top
   obstacle.bottom = top + height
   obstacle.isPlaced = true
+
+  if (!obstacle.el) {
+    return
+  }
 
   // Absolutely positioned against the text block it is in (see the styles), so a change above that block moves it
   // along without a new layout
@@ -522,17 +590,45 @@ function* blocksFrom(doc: PMNode, from: number): Generator<{ node: PMNode, pos: 
 
 // Lays out the text beside the images, one stretch (band) at a time: from the block the next image is in, down to
 // the first block below every image placed so far. The text between the stretches is not measured
+// Moves the images' boxes (and the text's left and right) by as much as the editor moved since they were measured;
+// returns how far it moved down, for the other measures still held
+function followEditor(view: EditorView, obstacles: IObstacle[], bounds: IBounds) {
+  const box = view.dom.getBoundingClientRect()
+  const dx = box.left - bounds.x
+  const dy = box.top - bounds.y
+
+  if (!dx && !dy) {
+    return 0
+  }
+
+  for (const obstacle of obstacles) {
+    obstacle.left += dx
+    obstacle.right += dx
+    obstacle.top += dy
+    obstacle.bottom += dy
+  }
+
+  bounds.contentLeft += dx
+  bounds.contentRight += dx
+  bounds.x = box.left
+  bounds.y = box.top
+
+  return dy
+}
+
 function walkBlocks(
   view: EditorView,
   obstacles: IObstacle[],
   layout: ILayoutMeta,
-  bounds: { contentLeft: number, contentRight: number },
+  bounds: IBounds,
 ) {
   const { doc } = view.state
-  const images = obstacles.map(o => o.el)
+  const images = obstacles.flatMap(o => o.el ?? [])
 
   for (;;) {
-    const next = obstacles.filter(o => !o.isPlaced).sort((a, b) => a.pos - b.pos)[0]
+    const next = obstacles
+      .filter(o => !o.isPlaced || (o.isDragged && !o.isWalked))
+      .sort((a, b) => a.pos - b.pos)[0]
 
     if (!next) {
       return
@@ -540,23 +636,31 @@ function walkBlocks(
 
     const band: IBand = { from: next.pos, to: next.pos }
     let isFirst = true
+    let bandTop = Infinity
+    let bandBottom = -Infinity
 
     layout.bands.push(band)
 
     for (const { node, pos } of blocksFrom(doc, next.pos)) {
       const blockEnd = pos + node.nodeSize
-      const hasPending = obstacles.some(o => !o.isPlaced && o.pos > pos && o.pos < blockEnd)
       const el = view.nodeDOM(pos)
 
       if (!(el instanceof HTMLElement)) {
         continue
       }
 
+      followEditor(view, obstacles, bounds)
+
       const placed = obstacles.filter(o => o.isPlaced)
       const rect = el.getBoundingClientRect()
+      // An image of its own, or the dragged one reaching into it
+      const hasPending = obstacles.some(o => !o.isPlaced && o.pos > pos && o.pos < blockEnd)
+        || obstacles.some(o => o.isDragged && !o.isWalked && o.top < rect.bottom && o.bottom > rect.top)
+      // How far down the images that start above this block reach
+      const reach = Math.max(-Infinity, ...placed.filter(o => o.top < rect.top).map(o => o.bottom))
 
       // Below every image placed so far, with no image of its own: the text from here does not reach them
-      if (!isFirst && !hasPending && rect.top > Math.max(...placed.map(o => o.bottom)) + MARGIN) {
+      if (!isFirst && !hasPending && rect.top > reach + MARGIN) {
         break
       }
 
@@ -566,6 +670,8 @@ function walkBlocks(
       }
 
       band.to = blockEnd
+      bandTop = Math.min(bandTop, rect.top)
+      bandBottom = Math.max(bandBottom, rect.bottom)
 
       // A block that does not wrap starts below the images it would run under
       if (!node.isTextblock || node.type.spec.code) {
@@ -606,9 +712,23 @@ function walkBlocks(
     }
 
     // Its line was not found (it should not happen): it stays where it is, and the walk goes on to the next one
-    if (!next.isPlaced) {
+    if (!next.isPlaced && next.el) {
       placeImage(next, next.el.getBoundingClientRect().top)
     }
+
+    next.isPlaced = true
+
+    for (const obstacle of obstacles) {
+      // The dragged image moves on the next frame: the stretches it reaches are laid out again then
+      if (obstacle.isDragged && obstacle.top < bandBottom && obstacle.bottom > bandTop) {
+        band.isDrag = true
+      }
+
+      obstacle.isWalked ||= obstacle.isPlaced
+    }
+
+    // It is below the text (past the end of the document): nothing to make room in
+    next.isWalked = true
   }
 }
 
@@ -618,7 +738,7 @@ function layOutTextBlock(view: EditorView, options: {
   pos: number
   obstacles: IObstacle[]
   layout: ILayoutMeta
-  bounds: { contentLeft: number, contentRight: number }
+  bounds: IBounds
   images: Element[]
 }) {
   const { el, node, pos, obstacles, layout, bounds, images } = options
@@ -627,6 +747,7 @@ function layOutTextBlock(view: EditorView, options: {
   // One character per position, inline nodes as one placeholder
   const text = node.textBetween(0, node.content.size, '￼', '￼')
   const anchored = obstacles.filter(o => !o.isPlaced && o.pos >= blockStart && o.pos < blockEnd)
+  // Where the lines done so far end, against the editor's top (it can move while the gaps go in)
   let settled = -Infinity
 
   // The line now at the place of `line` (a gap before it moved the text on it)
@@ -638,8 +759,15 @@ function layOutTextBlock(view: EditorView, options: {
 
   // Gaps on `line` for the images that cross it, left to right; false when what follows fits on neither side of one
   // and its gap took the rest of the image's height instead
-  const addGaps = (line: ILine, crossing: IObstacle[]) => {
+  const addGaps = (from: ILine, crossing: IObstacle[]) => {
+    const line = { ...from }
+
     for (const obstacle of crossing.sort((a, b) => a.left - b.left)) {
+      const dy = followEditor(view, obstacles, bounds)
+
+      line.top += dy
+      line.bottom += dy
+
       const now = lineAt(line)
       const gap = gapFor(view, {
         line: now,
@@ -656,19 +784,21 @@ function layOutTextBlock(view: EditorView, options: {
       }
 
       // What comes after the last gap fits on neither side of the image (a wide chip, a long word), so it went on
-      // to this line: that gap's line takes the rest of the image's height, and it goes on below the image
+      // to this line: that gap's line takes the rest of the image's height, and it goes on below the image. (Two
+      // gaps at one place on the same line are two images next to each other there)
       const last = layout.gaps.at(-1)
 
-      if (last?.pos === gap.pos && !isNil(last.top)) {
+      if (last?.pos === gap.pos && !isNil(last.top) && last.top < now.top - bounds.y - 1) {
         last.width = Math.floor(bounds.contentRight - Math.max(textLeftOf(el), bounds.contentLeft)) - 1
-        last.height = Math.ceil(obstacle.bottom + MARGIN - last.top)
+        last.height = Math.ceil(obstacle.bottom + MARGIN - bounds.y - last.top)
         settled = last.top + last.height
         setLayout(view, layout)
 
         return false
       }
 
-      layout.gaps.push({ ...gap, top: now.top })
+      // Its top against the editor's, which can move meanwhile
+      layout.gaps.push({ ...gap, top: now.top - bounds.y })
       setLayout(view, layout)
     }
 
@@ -676,23 +806,31 @@ function layOutTextBlock(view: EditorView, options: {
   }
 
   for (let guard = 0; guard < 500; guard++) {
+    followEditor(view, obstacles, bounds)
+
     // By its middle: a taller chip on a line reaches up into the line above
-    const line = wysiwygTextLines(el, images).find(l => (l.top + l.bottom) / 2 > settled)
+    const line = wysiwygTextLines(el, images).find(l => (l.top + l.bottom) / 2 - bounds.y > settled)
 
     if (!line) {
       return
     }
 
-    settled = line.bottom
+    settled = line.bottom - bounds.y
 
     // First the images placed above: they decide what is left on this line
     const crossing = obstacles.filter(o => o.isPlaced && o.top < line.bottom && o.bottom > line.top)
+    const gapCount = layout.gaps.length
 
     if (!addGaps(line, crossing)) {
       continue
     }
 
     // Then the images whose position is on what is left of it start at its top, and get their gaps on it too
+    const dy = followEditor(view, obstacles, bounds)
+
+    line.top += dy
+    line.bottom += dy
+
     const now = lineAt(line)
     const lines = wysiwygTextLines(el, images)
     const starting = anchored.filter(o => !o.isPlaced && lineOfPos(view, o.pos, lines)?.top === now.top)
@@ -701,10 +839,56 @@ function layOutTextBlock(view: EditorView, options: {
       placeImage(obstacle, now.top)
     }
 
+    // The gaps go left to right: one for an image left of those already on the line moves the text after it, so
+    // the line's gaps are made again, for all of its images
     if (starting.length) {
-      addGaps(now, starting)
+      layout.gaps.length = gapCount
+      setLayout(view, layout)
+      addGaps(line, [
+        ...crossing,
+        ...starting,
+      ])
     }
   }
+}
+
+/**
+ * The first position in `from`..`to` at or past `x` on `line` (or the first one after the line), found from the
+ * positions' coordinates instead of a hit test: a hit test makes the browser bring the paint state of the whole page
+ * up to date, which on a long document costs more than the layout itself, and the layout asks for many of them
+ */
+function posOnLine(view: EditorView, options: { line: ILine, x: number, from: number, to: number }) {
+  const { line, x } = options
+  let low = options.from
+  let high = options.to
+
+  // Whether the character at `pos` comes before the point: on a line above, or on this line left of `x`
+  const isBefore = (pos: number) => {
+    const coords = view.coordsAtPos(pos, 1)
+    const mid = (coords.top + coords.bottom) / 2
+
+    if (mid < line.top) {
+      return true
+    }
+
+    if (mid > line.bottom) {
+      return false
+    }
+
+    return coords.left < x
+  }
+
+  while (low < high) {
+    const mid = (low + high) >> 1
+
+    if (isBefore(mid)) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+
+  return low
 }
 
 function gapFor(view: EditorView, options: {
@@ -714,12 +898,11 @@ function gapFor(view: EditorView, options: {
   blockStart: number
   blockEnd: number
   text: string
-  bounds: { contentLeft: number, contentRight: number }
+  bounds: IBounds
 }) {
   const { line, obstacle, el, blockStart, blockEnd, text, bounds } = options
   const imageLeft = obstacle.left - MARGIN
   const imageRight = obstacle.right + MARGIN
-  const mid = (line.top + line.bottom) / 2
   const textLeft = Math.max(textLeftOf(el), bounds.contentLeft)
   const isLeftFree = imageLeft - textLeft < MIN_SIDE
 
@@ -733,7 +916,12 @@ function gapFor(view: EditorView, options: {
     return
   }
 
-  const lineStart = view.posAtCoords({ left: line.left + 1, top: mid })?.pos ?? blockStart
+  const lineStart = posOnLine(view, {
+    line,
+    x: -Infinity,
+    from: blockStart,
+    to: blockEnd,
+  })
   let pos: number
   let left: number
 
@@ -742,7 +930,12 @@ function gapFor(view: EditorView, options: {
     pos = lineStart
     left = line.left
   } else {
-    const atImage = view.posAtCoords({ left: imageLeft - 1, top: mid })?.pos ?? blockEnd
+    const atImage = posOnLine(view, {
+      line,
+      x: imageLeft - 1,
+      from: lineStart,
+      to: blockEnd,
+    })
 
     pos = Math.min(Math.max(atImage, lineStart), blockEnd)
 

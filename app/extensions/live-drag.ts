@@ -4,7 +4,12 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { isInlineSizeImage, wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
+import {
+  isInlineSizeImage,
+  WYSIWYG_FREE_WRAP_DRAG_META,
+  wysiwygImageFloat,
+  wysiwygImageFreeX,
+} from '../functions/wysiwyg-image-layout'
 import { wysiwygLineTopAt } from '../functions/wysiwyg-text-lines'
 
 type ILiveDragState = {
@@ -39,8 +44,10 @@ type IDrag = {
   size?: { width: number, height: number }
   /** Where the image is in its box (the padding around it), so the box follows the ghost */
   boxOffset?: { x: number, y: number }
-  /** A free image: where across the text it will land (`freeX`), as the outline shows */
+  /** A free image: where across the text it will land (`freeX`) */
   freeX?: number
+  /** A free image: the left and right of the text, which the image stays between */
+  content?: { left: number, right: number }
 }
 
 const DRAG_THRESHOLD = 4
@@ -93,6 +100,12 @@ export function liveDrag(payload: {
         tr.setMeta(liveDragKey, pos === null
           ? null
           : { pos, isLifted })
+
+        // The text stops making room for a dragged free image
+        if (pos === null) {
+          tr.setMeta(WYSIWYG_FREE_WRAP_DRAG_META, null)
+        }
+
         tr.setMeta('addToHistory', false)
         tr.setMeta('preventUpdate', true)
         view.dispatch(tr)
@@ -142,7 +155,7 @@ export function liveDrag(payload: {
       }
 
       // A floated image sits at the side from the line it lands on, and the text after it fills the space beside it.
-      // A free image sits over the text from the line under its top edge: its position in the text is the start of
+      // A free image sits over the text from the line nearest its top edge: its position in the text is the start of
       // that line
       function ghostTargetPos(view: EditorView, x: number, y: number) {
         if (drag?.ghostMode === 'free') {
@@ -152,8 +165,10 @@ export function liveDrag(payload: {
             return
           }
 
+          // The line whose top is closest to the image's top, so it moves by at most half a line when it lands
           const contentLeft = contentBoxOf(view).left
-          const coords = textPosAtCoords(view, contentLeft + 1, box.top + 6)
+          const lineHeight = Number.parseFloat(getComputedStyle(view.dom).lineHeight) || 20
+          const coords = textPosAtCoords(view, contentLeft + 1, box.top + lineHeight / 2)
 
           if (coords === undefined) {
             return
@@ -184,6 +199,46 @@ export function liveDrag(payload: {
           width: drag.size.width,
           height: drag.size.height,
         }
+      }
+
+      // Where a dragged free image is: the ghost's box (the image with its padding), kept inside the text across,
+      // and where across the text that is (`freeX`)
+      function freeBox(x: number, y: number) {
+        const box = ghostBox(x, y)
+
+        if (!box || !drag?.content) {
+          return
+        }
+
+        const room = Math.max(0, drag.content.right - drag.content.left - box.width)
+        const left = Math.min(Math.max(box.left, drag.content.left), drag.content.left + room)
+        const freeX = room > 0
+          ? (left - drag.content.left) / room
+          : 0
+
+        return { ...box, left, freeX }
+      }
+
+      // Tells the `freeWrap` extension where the dragged free image is, so the text makes room for it there
+      function publishFreeBox(view: EditorView) {
+        const box = drag && freeBox(drag.lastX, drag.lastY)
+
+        if (!drag || !box) {
+          return
+        }
+
+        const editor = view.dom.getBoundingClientRect()
+
+        drag.freeX = box.freeX
+        view.dispatch(view.state.tr
+          .setMeta(WYSIWYG_FREE_WRAP_DRAG_META, {
+            left: box.left - editor.left,
+            top: box.top - editor.top,
+            width: box.width,
+            height: box.height,
+          })
+          .setMeta('addToHistory', false)
+          .setMeta('preventUpdate', true))
       }
 
       // The editor's content box: a free image's place across the text is a share of it
@@ -233,26 +288,9 @@ export function liveDrag(payload: {
 
         const caret = view.coordsAtPos(drag.dropTarget)
 
-        // Where the ghost is across the text (kept inside it), from the top of the line it lands on
+        // A free image needs no outline: the text makes room for the image itself as it moves
         if (drag.ghostMode === 'free') {
-          const box = ghostBox(drag.lastX, drag.lastY)
-
-          if (!box) {
-            return
-          }
-
-          const content = contentBoxOf(view)
-          const room = Math.max(0, content.right - content.left - box.width)
-          const left = Math.min(Math.max(box.left, content.left), content.left + room)
-          const top = wysiwygLineTopAt(view, drag.dropTarget)
-
-          drag.freeX = room > 0
-            ? (left - content.left) / room
-            : 0
-          drag.preview.style.transform = `translate3d(${left}px, ${top}px, 0)`
-          drag.preview.style.width = `${box.width}px`
-          drag.preview.style.height = `${box.height}px`
-          drag.preview.hidden = false
+          drag.preview.hidden = true
 
           return
         }
@@ -317,7 +355,9 @@ export function liveDrag(payload: {
         ghost.removeAttribute('width')
         ghost.removeAttribute('height')
         ghost.removeAttribute('style')
-        ghost.className = 'wysiwyg-drag-ghost'
+        ghost.className = drag.ghostMode === 'free'
+          ? 'wysiwyg-drag-ghost is-free'
+          : 'wysiwyg-drag-ghost'
         ghost.style.width = `${rect.width}px`
         ghost.style.height = `${rect.height}px`
 
@@ -332,6 +372,7 @@ export function liveDrag(payload: {
         drag.size = { width: box.width, height: box.height }
         drag.boxOffset = { x: rect.left - box.left, y: rect.top - box.top }
         drag.ghostOffset = { x: x - rect.left, y: y - rect.top }
+        drag.content = contentBoxOf(view)
         drag.ghost = ghost
         drag.preview = preview
         doc.body.append(preview, ghost)
@@ -339,9 +380,20 @@ export function liveDrag(payload: {
       }
 
       function moveGhost(x: number, y: number) {
-        if (drag?.ghost && drag.ghostOffset) {
-          drag.ghost.style.transform = `translate3d(${x - drag.ghostOffset.x}px, ${y - drag.ghostOffset.y}px, 0)`
+        if (!drag?.ghost || !drag.ghostOffset) {
+          return
         }
+
+        // A free image stays inside the text across, where the text makes room for it
+        const box = drag.ghostMode === 'free'
+          ? freeBox(x, y)
+          : undefined
+
+        const left = box && drag.boxOffset
+          ? box.left + drag.boxOffset.x
+          : x - drag.ghostOffset.x
+
+        drag.ghost.style.transform = `translate3d(${left}px, ${y - drag.ghostOffset.y}px, 0)`
       }
 
       function removeGhost() {
@@ -495,6 +547,13 @@ export function liveDrag(payload: {
 
           drag.frame = undefined
 
+          // A free image: the text makes room for it where it is; where it lands is worked out on the drop
+          if (drag.ghostMode === 'free') {
+            publishFreeBox(view)
+
+            return
+          }
+
           if (drag.ghostMode) {
             setDropTarget(view, ghostTargetPos(view, drag.lastX, drag.lastY))
 
@@ -514,11 +573,21 @@ export function liveDrag(payload: {
           return
         }
 
-        const { isMoving, startPos, pos, node, frame, ghostMode, freeX } = drag
-        // Where the outline showed it would land
-        const dropTarget = ghostMode
-          ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
+        const { isMoving, startPos, pos, node, frame, ghostMode } = drag
+
+        drag.lastX = event.clientX
+        drag.lastY = event.clientY
+
+        // A free image lands on the line under its top edge, where it is across the text. Others where the
+        // outline showed
+        const freeX = ghostMode === 'free'
+          ? freeBox(event.clientX, event.clientY)?.freeX
           : undefined
+        const dropTarget = ghostMode === 'free'
+          ? ghostTargetPos(view, event.clientX, event.clientY)
+          : ghostMode
+            ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
+            : undefined
 
         removeGhost()
         drag = null
@@ -714,8 +783,15 @@ export function liveDrag(payload: {
           }
         }
 
-        // The outline is fixed to the viewport; a scroll moves the paragraph under it
-        const scroll = () => placePreview(view)
+        // The outline is fixed to the viewport; a scroll moves the paragraph under it (and the text under a dragged
+        // free image)
+        const scroll = () => {
+          if (drag?.ghostMode === 'free' && drag.isMoving) {
+            publishFreeBox(view)
+          } else {
+            placePreview(view)
+          }
+        }
 
         cleanup = () => {
           doc.removeEventListener('scroll', scroll, true)

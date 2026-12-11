@@ -693,6 +693,11 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
   object-fit: cover;
 }
 
+// A dragged free image: the text makes room for it as it moves, so it shows as it will sit
+.wysiwyg-drag-ghost.is-free {
+  opacity: 1;
+}
+
 // Where the dragged floated image will land; over the lifted image, which would hide it
 .wysiwyg-drop-preview {
   position: fixed;
