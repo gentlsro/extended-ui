@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vitest'
 
 import { getInlineRichSelectionFormat } from '../app/functions/wysiwyg-inline-rich-selection'
 

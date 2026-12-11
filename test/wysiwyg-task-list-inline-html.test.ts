@@ -2,7 +2,7 @@
 import type { JSONContent } from '@tiptap/core'
 import { Editor } from '@tiptap/core'
 import { StarterKit } from '@tiptap/starter-kit'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vitest'
 
 import { list } from '../app/extensions/list'
 import { markdown } from '../app/extensions/markdown'

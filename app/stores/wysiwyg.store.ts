@@ -1,4 +1,3 @@
-import { keyBy } from 'lodash-es'
 import type { Extension } from '@tiptap/vue-3'
 import type { AllowedComponentProps, CSSProperties } from 'vue'
 import type { ClientRectObject } from '@floating-ui/dom'
@@ -106,7 +105,7 @@ function createStore(injectionKey?: string) {
     const mentionRect = ref<() => ClientRectObject>()
 
     const mentionByChar = computed(() => {
-      return keyBy(mentions.value, 'char')
+      return Object.fromEntries((mentions.value ?? []).map(mention => [mention.char, mention]))
     })
 
     const wysiwygPayload = computed(() => {
