@@ -54,7 +54,7 @@
     "shiki": "4.3.1",
     "sortablejs": "1.15.7",
     "swiper": "14.0.5",
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2",
+    "typescript": "6.0.3",
     "ultrahtml": "1.7.0",
     "utility-types": "3.11.0",
     "vue": "3.6.0-rc.17"
