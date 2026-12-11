@@ -135,6 +135,11 @@ const uploadState = computed(() => {
     : file.value.isUploaded ? 'uploaded' : 'pending'
 })
 
+// Uploading never changes the chip's width: a spinner replaces the icon and a thin bar fills the bottom edge
+const isBusy = computed(() => {
+  return uploadState.value === 'uploading' || (uploadState.value === 'pending' && !!uploadFilesImmediately)
+})
+
 const progress = computed(() => file.value instanceof FileModel
   ? file.value.uploadProgress
   : 100)
@@ -203,7 +208,7 @@ const downloadUrl = computedAsync(async () => {
       <span
         v-else
         class="wysiwyg-file__icon"
-        :class="icon"
+        :class="isBusy ? 'i-lucide:loader-circle wysiwyg-file__icon--spin' : icon"
       />
 
       <a
@@ -234,7 +239,7 @@ const downloadUrl = computedAsync(async () => {
         v-else
         class="wysiwyg-file__meta"
       >
-        {{ uploadState === 'uploading' ? `${progress}%` : size }}
+        {{ size }}
       </span>
 
       <button
@@ -260,9 +265,9 @@ const downloadUrl = computedAsync(async () => {
       </button>
 
       <span
-        v-if="uploadState === 'uploading' || uploadState === 'pending'"
+        v-if="isBusy"
         class="wysiwyg-file__progress"
-        :style="{ width: `${uploadState === 'pending' ? 0 : progress}%` }"
+        :style="{ transform: `scaleX(${progress / 100})` }"
       />
     </template>
 
@@ -366,15 +371,25 @@ const downloadUrl = computedAsync(async () => {
     position: absolute;
     bottom: 0px;
     left: 0px;
-    height: 2px;
+    width: 100%;
+    height: 1px;
     background-color: var(--color-primary);
-    transition: width 200ms;
+    transform-origin: left;
+    transition: transform 200ms;
+  }
+
+  &__icon--spin {
+    animation: wysiwyg-file-spin 900ms linear infinite;
   }
 
   &[data-state='uploading'],
   &[data-state='pending'] {
     .wysiwyg-file__name {
       color: var(--color-muted);
+    }
+
+    .wysiwyg-file__thumbnail {
+      opacity: 0.5;
     }
   }
 
@@ -387,6 +402,12 @@ const downloadUrl = computedAsync(async () => {
   &.ProseMirror-selectednode {
     outline: 2px solid var(--color-primary);
     outline-offset: 1px;
+  }
+}
+
+@keyframes wysiwyg-file-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 </style>
