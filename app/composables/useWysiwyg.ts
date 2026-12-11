@@ -352,7 +352,8 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
   })
 
   // Before the editor mounts (and on the server) the content shows as plain HTML, so a refresh is not empty
-  const staticHtml = computed(() => {
+  // Typed so the store's type does not depend on the extensions it renders with
+  const staticHtml: ComputedRef<string> = computed(() => {
     if (editor.value) {
       return ''
     }

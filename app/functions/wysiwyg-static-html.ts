@@ -307,7 +307,10 @@ function createMarkdownManager(extensions: AnyExtension[], schema: Schema) {
   const inlineTypes = new Set(Object.values(schema.nodes).filter(type => type.isInline).map(type => type.name))
 
   // Without a DOM the manager keeps HTML as literal text; the nodes the editor writes as HTML read back here
-  manager.parseHTMLToken = (token: { text?: string, raw?: string, block?: boolean }) => {
+  // `parseHTMLToken` is private in its types; this replaces it on this one instance
+  const overridable = manager as unknown as { parseHTMLToken: (token: { text?: string, raw?: string, block?: boolean }) => unknown }
+
+  overridable.parseHTMLToken = token => {
     const html = token.text || token.raw || ''
 
     if (!html.trim()) {

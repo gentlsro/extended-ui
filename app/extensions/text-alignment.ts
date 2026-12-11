@@ -47,10 +47,19 @@ const TextAlignMarker = Extension.create({
   parseMarkdown: (token: any) => ({ type: 'text', text: token.raw }),
 })
 
+// The stock markdown handlers (plain functions, they use no `this`)
+type IMarkdownHandlers = {
+  parseMarkdown?: (token: any, helpers: any) => any
+  renderMarkdown?: (node: any, helpers: any, ctx: any) => string
+}
+
+const paragraphMarkdown = Paragraph.config as IMarkdownHandlers
+const headingMarkdown = Heading.config as IMarkdownHandlers
+
 const AlignableParagraph = Paragraph.extend({
   parseMarkdown(token: any, helpers: any) {
     const { align, rest } = alignmentOf(token)
-    const node = this.parent?.(rest, helpers)
+    const node = paragraphMarkdown.parseMarkdown?.(rest, helpers)
 
     return align && node && !Array.isArray(node)
       ? {
@@ -61,7 +70,7 @@ const AlignableParagraph = Paragraph.extend({
   },
 
   renderMarkdown(node: any, helpers: any, ctx: any) {
-    const markdown = this.parent?.(node, helpers, ctx) ?? ''
+    const markdown = paragraphMarkdown.renderMarkdown?.(node, helpers, ctx) ?? ''
     const align = node.attrs?.textAlign
 
     return align && align !== 'left' && markdown
@@ -73,7 +82,7 @@ const AlignableParagraph = Paragraph.extend({
 const AlignableHeading = Heading.extend({
   parseMarkdown(token: any, helpers: any) {
     const { align, rest } = alignmentOf(token)
-    const node = this.parent?.(rest, helpers)
+    const node = headingMarkdown.parseMarkdown?.(rest, helpers)
 
     return align && node && !Array.isArray(node)
       ? {
@@ -84,7 +93,7 @@ const AlignableHeading = Heading.extend({
   },
 
   renderMarkdown(node: any, helpers: any, ctx: any) {
-    const markdown = this.parent?.(node, helpers, ctx) ?? ''
+    const markdown = headingMarkdown.renderMarkdown?.(node, helpers, ctx) ?? ''
     const align = node.attrs?.textAlign
 
     return align && align !== 'left' && markdown
