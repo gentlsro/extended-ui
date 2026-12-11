@@ -4,7 +4,7 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
+import { wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
 
 type ILiveDragState = {
   pos: number
@@ -23,11 +23,10 @@ type IDrag = {
   lastX: number
   lastY: number
   /**
-   * Nodes that would jump around if moved live stay put while a ghost follows the pointer, and land between two
-   * words on the drop: floated images (`float`, at the side from that line on) and images on a line of their own
-   * (`block`, they break the text there)
+   * Floated images would jump around if moved live: they stay put while a ghost follows the pointer, and land
+   * between two words on the drop, at the side from that line on
    */
-  ghostMode?: 'float' | 'block'
+  ghostMode?: 'float'
   /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
   grabX: number
   dropTarget?: number
@@ -93,18 +92,20 @@ export function liveDrag(payload: {
         view.dispatch(tr)
       }
 
-      function ghostModeOf(node: PMNode) {
-        if (node.attrs.float === 'left' || node.attrs.float === 'right') {
-          return 'float'
-        }
+      // The side a node floats to; a bigger image always floats, see `wysiwygImageFloat`
+      function floatOf(node: PMNode) {
+        return node.type.name === 'wysiwygImage'
+          ? wysiwygImageFloat(node.attrs)
+          : 'none'
+      }
 
-        // A bigger image is shown on a line of its own: moving it live pushes the text under the pointer away
-        if (node.type.name === 'wysiwygImage' && !isInlineSizeImage(node.attrs.height)) {
-          return 'block'
+      function ghostModeOf(node: PMNode) {
+        if (floatOf(node) !== 'none') {
+          return 'float'
         }
       }
 
-      // Between two words in the text under the pointer, for an image on a line of its own
+      // Between two words in the text under the pointer
       function blockTargetPos(view: EditorView, x: number, y: number) {
         const coords = textPosAtCoords(view, x, y)
 
@@ -122,8 +123,7 @@ export function liveDrag(payload: {
         return target
       }
 
-      // Both kinds land between two words: a floated image then sits at the side from that line on, and the text
-      // after it fills the space beside it
+      // A floated image sits at the side from the line it lands on, and the text after it fills the space beside it
       function ghostTargetPos(view: EditorView, x: number, y: number) {
         return blockTargetPos(view, x, y)
       }
@@ -146,16 +146,6 @@ export function liveDrag(payload: {
 
         const caret = view.coordsAtPos(drag.dropTarget)
 
-        // A caret where the text will break
-        if (drag.ghostMode === 'block') {
-          drag.preview.style.transform = `translate3d(${caret.left - 1}px, ${caret.top}px, 0)`
-          drag.preview.style.width = '3px'
-          drag.preview.style.height = `${caret.bottom - caret.top}px`
-          drag.preview.hidden = false
-
-          return
-        }
-
         const blockDom = view.nodeDOM(view.state.doc.resolve(drag.dropTarget).before())
 
         if (!(blockDom instanceof HTMLElement)) {
@@ -173,7 +163,7 @@ export function liveDrag(payload: {
         const top = fitsOnLine
           ? caret.top
           : caret.bottom
-        const left = drag.node.attrs.float === 'left'
+        const left = floatOf(drag.node) === 'left'
           ? contentLeft
           : contentRight - width
 
@@ -210,9 +200,7 @@ export function liveDrag(payload: {
         ghost.style.width = `${rect.width}px`
         ghost.style.height = `${rect.height}px`
 
-        preview.className = drag.ghostMode === 'block'
-          ? 'wysiwyg-drop-caret'
-          : 'wysiwyg-drop-preview'
+        preview.className = 'wysiwyg-drop-preview'
         preview.hidden = true
 
         // The outline takes the box the node takes in the text (the image with its padding)

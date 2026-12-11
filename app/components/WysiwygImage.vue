@@ -8,7 +8,7 @@ import {
   uploadWysiwygImage,
   wysiwygImageUploads,
 } from '../functions/insert-file-image'
-import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
+import { isInlineSizeImage, wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
@@ -45,32 +45,14 @@ const size = computed(() => {
   return { width, height }
 })
 
-/**
- * Not floated: a small image (an icon, a badge) stays in the line of text; a bigger one gets a line of its own, so
- * it does not stretch the line it sits on
- */
+// A bigger image always wraps the text around it; only a small one (an icon, a badge) can sit in the line
+const float = computed(() => wysiwygImageFloat(props.node.attrs))
+const canSitInLine = computed(() => isInlineSizeImage(props.node.attrs.height))
+
 const layout = computed(() => {
-  if (float.value !== 'none') {
-    return 'float'
-  }
-
-  return isInlineSizeImage(props.node.attrs.height)
+  return float.value === 'none'
     ? 'inline'
-    : 'block'
-})
-
-// What the middle (no wrapping) button does for this image: a small one sits in the line of text, a bigger one
-// is centred on a line of its own
-const noWrapLabel = computed(() => {
-  return isInlineSizeImage(props.node.attrs.height)
-    ? $t('wysiwyg.imageInline')
-    : $t('wysiwyg.imageOwnLine')
-})
-
-const float = computed(() => {
-  const float = props.node.attrs.float
-
-  return float ?? 'none'
+    : 'float'
 })
 
 const objectFit = computed(() => {
@@ -395,12 +377,13 @@ function handleRemove() {
       />
 
       <Btn
+        v-if="canSitInLine"
         size="xs"
         icon="i-material-symbols:format-image-break-left-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'none' }"
-        :aria-label="noWrapLabel"
-        :tooltip="{ label: noWrapLabel }"
+        :aria-label="$t('wysiwyg.imageInline')"
+        :tooltip="{ label: $t('wysiwyg.imageInline') }"
         data-testid="wysiwyg-image-float-none"
         @mousedown.stop.prevent="setFloat('none')"
       />
@@ -487,15 +470,15 @@ function handleRemove() {
   border-radius: var(--radius-custom);
   padding: var(--spacing);
 
-  // On its own line (see `layout`); `fit-content` keeps the outline and the menu on the image
-  &[data-layout='block'] {
-    display: block;
-    width: fit-content;
-    margin-inline: auto;
-  }
-
+  // A small image in the line of text: its menu sits above it instead of covering it
   &[data-layout='inline'] {
     vertical-align: middle;
+
+    .float-menu {
+      top: auto;
+      bottom: calc(100% + var(--spacing));
+    }
+
   }
 
   .wysiwyg-image {
@@ -644,6 +627,11 @@ function handleRemove() {
 
     .zoom-btn {
       display: flex !important;
+    }
+
+    // No room for it on a small image in the line of text
+    &[data-layout='inline'] .zoom-btn {
+      display: none !important;
     }
   }
 }

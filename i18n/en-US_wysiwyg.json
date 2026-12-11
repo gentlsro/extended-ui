@@ -2,7 +2,6 @@
   "wysiwyg": {
     "imageFloatLeft": "Image on the left, text wraps on the right",
     "imageInline": "In the line of text",
-    "imageOwnLine": "Centred on its own line, no text beside it",
     "imageFloatRight": "Image on the right, text wraps on the left",
     "h1": "H1",
     "h2": "H2",
