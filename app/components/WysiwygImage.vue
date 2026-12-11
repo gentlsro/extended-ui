@@ -502,6 +502,8 @@ function handleRemove() {
   &[data-layout='free'] {
     position: absolute;
     z-index: 1;
+    // Its own width: placed near the right edge it would otherwise shrink to the room left of it
+    width: max-content;
     left: var(--free-left, auto);
     top: var(--free-top, auto);
   }

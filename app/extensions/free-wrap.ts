@@ -26,7 +26,12 @@ type IObstacle = IRect & {
   isPlaced: boolean
 }
 
-type IBand = { from: number, to: number }
+type IBand = {
+  from: number
+  to: number
+  /** A change since the last layout is in it: its lines are laid out again, and only those */
+  isDirty?: boolean
+}
 
 type ILayout = {
   gaps: IGap[]
@@ -37,9 +42,13 @@ type ILayout = {
    * text next to an image (an image moves along with the block it is in), so typing there costs no layout
    */
   bands: IBand[]
-  /** A change since the last layout reaches the images (or adds one) */
-  isDirty: boolean
+  /** Everything is laid out again: a change brought in a free image, or the layout has not run yet */
+  isFull: boolean
+  /** The gaps and spacers as decorations, kept with the state so a change maps them instead of making them again */
+  decorations: DecorationSet
 }
+
+type ILayoutMeta = Omit<ILayout, 'decorations'>
 
 /** Space kept between a free image and the text around it */
 const MARGIN = 8
@@ -79,18 +88,24 @@ export function freeWrap() {
               gaps: [],
               spacers: [],
               bands: [],
-              isDirty: true,
+              isFull: true,
+              decorations: DecorationSet.empty,
             }),
             apply: (tr, value, _oldState, newState) => {
-              const layout = tr.getMeta(freeWrapKey) as ILayout | undefined
+              const layout = tr.getMeta(freeWrapKey) as ILayoutMeta | undefined
 
               if (layout) {
-                return layout
+                return {
+                  ...layout,
+                  decorations: decorationsOf(newState.doc, layout),
+                }
               }
 
               if (!tr.docChanged) {
                 return value
               }
+
+              const reach = reachesImages(tr, value, newState)
 
               // Until the next layout, the gaps move with the text
               return {
@@ -102,36 +117,19 @@ export function freeWrap() {
                   ...spacer,
                   pos: tr.mapping.map(spacer.pos),
                 })),
-                bands: value.bands.map(band => ({
+                bands: value.bands.map((band, index) => ({
                   from: tr.mapping.map(band.from, -1),
                   to: tr.mapping.map(band.to, 1),
+                  isDirty: band.isDirty || reach.bands.has(index),
                 })),
-                isDirty: value.isDirty || reachesImages(tr, value, newState),
+                isFull: value.isFull || reach.isFull,
+                decorations: value.decorations.map(tr.mapping, tr.doc),
               }
             },
           },
 
           props: {
-            decorations(state) {
-              const layout = freeWrapKey.getState(state)
-
-              if (!layout || (!layout.gaps.length && !layout.spacers.length)) {
-                return null
-              }
-
-              return DecorationSet.create(state.doc, [
-                ...layout.gaps.map(({ pos, width, height }) => Decoration.widget(pos, () => createGap(width, height), {
-                  side: -1,
-                  key: `gap:${width}:${height ?? ''}`,
-                  ignoreSelection: true,
-                })),
-                ...layout.spacers.map(({ pos, height }) => Decoration.widget(pos, () => createSpacer(height), {
-                  side: -1,
-                  key: `spacer:${height}`,
-                  ignoreSelection: true,
-                })),
-              ])
-            },
+            decorations: state => freeWrapKey.getState(state)?.decorations,
           },
 
           view: view => {
@@ -151,18 +149,17 @@ export function freeWrap() {
               queueMicrotask(() => {
                 isScheduled = false
 
-                const state = freeWrapKey.getState(view.state)
-
-                if (view.isDestroyed || view.composing || !(state?.isDirty || force)) {
+                if (view.isDestroyed || view.composing || !(isDirty(view.state) || force)) {
                   return
                 }
 
-                force = false
+                const isFull = force
 
+                force = false
                 isLayingOut = true
 
                 try {
-                  layOut(view)
+                  layOut(view, isFull)
                 } finally {
                   isLayingOut = false
                 }
@@ -196,7 +193,10 @@ export function freeWrap() {
                 const isLiftChanged = liveDragKey.getState(view.state)?.isLifted
                   !== liveDragKey.getState(prevState)?.isLifted
 
-                if (freeWrapKey.getState(view.state)?.isDirty || isLiftChanged) {
+                // A lifted image is out of the text until it is dropped: the text closes up where it was
+                if (isLiftChanged) {
+                  relayout()
+                } else if (isDirty(view.state)) {
                   schedule()
                 }
               },
@@ -211,12 +211,20 @@ export function freeWrap() {
   })
 }
 
-// Whether a change can move the text next to a free image: it starts before the end of that text, or it brings a
-// free image in (pasted, moved there, or an image set to free)
+function isDirty(state: EditorState) {
+  const layout = freeWrapKey.getState(state)
+
+  return !!layout && (layout.isFull || layout.bands.some(band => band.isDirty))
+}
+
+// What a change moves next to the free images: the stretches it is in (`bands`, by index) need a new layout, and one
+// that brings a free image in from outside them (pasted, moved there, or an image set to free) needs a full one
 function reachesImages(tr: Transaction, layout: ILayout, state: EditorState) {
   const size = state.doc.content.size
+  const bands = new Set<number>()
+  let isFull = false
 
-  return tr.steps.some((step, index) => {
+  tr.steps.forEach((step, index) => {
     // The range the step changes, in the document it applies to: a replace or a mark change has `from` and `to`,
     // an attribute change has `pos`
     const raw = step as unknown as { from?: number, to?: number, pos?: number }
@@ -224,24 +232,50 @@ function reachesImages(tr: Transaction, layout: ILayout, state: EditorState) {
     const stop = raw.to ?? start + 1
     const before = tr.mapping.slice(0, index)
 
-    if (layout.bands.some(band => stop >= before.map(band.from, -1) && start <= before.map(band.to, 1))) {
-      return true
-    }
+    layout.bands.forEach((band, bandIndex) => {
+      if (stop >= before.map(band.from, -1) && start <= before.map(band.to, 1)) {
+        bands.add(bandIndex)
+      }
+    })
 
     // The same range in the final document, with what the step put there
     const after = tr.mapping.slice(index)
     const from = Math.min(after.map(start, -1), size)
     const to = Math.min(Math.max(after.map(stop, 1), from), size)
-    let found = false
 
-    state.doc.nodesBetween(from, to, node => {
-      found ||= node.type.name === 'wysiwygImage' && wysiwygImageFloat(node.attrs) === 'free'
+    state.doc.nodesBetween(from, to, (node, pos) => {
+      const isFree = node.type.name === 'wysiwygImage' && wysiwygImageFloat(node.attrs) === 'free'
 
-      return !found
+      if (isFree && !layout.bands.some((band, bandIndex) => {
+        return bands.has(bandIndex) && pos >= tr.mapping.map(band.from, -1) && pos < tr.mapping.map(band.to, 1)
+      })) {
+        isFull = true
+      }
+
+      return !isFull
     })
-
-    return found
   })
+
+  return { bands, isFull }
+}
+
+function decorationsOf(doc: PMNode, layout: ILayoutMeta) {
+  if (!layout.gaps.length && !layout.spacers.length) {
+    return DecorationSet.empty
+  }
+
+  return DecorationSet.create(doc, [
+    ...layout.gaps.map(({ pos, width, height }) => Decoration.widget(pos, () => createGap(width, height), {
+      side: -1,
+      key: `gap:${width}:${height ?? ''}`,
+      ignoreSelection: true,
+    })),
+    ...layout.spacers.map(({ pos, height }) => Decoration.widget(pos, () => createSpacer(height), {
+      side: -1,
+      key: `spacer:${height}`,
+      ignoreSelection: true,
+    })),
+  ])
 }
 
 function createGap(width: number, height?: number) {
@@ -270,13 +304,16 @@ function createSpacer(height: number) {
   return el
 }
 
-function setLayout(view: EditorView, layout: ILayout) {
+function setLayout(view: EditorView, layout: ILayoutMeta) {
+  const meta: ILayoutMeta = {
+    gaps: [...layout.gaps],
+    spacers: [...layout.spacers],
+    bands: layout.bands.map(band => ({ from: band.from, to: band.to })),
+    isFull: false,
+  }
+
   view.dispatch(view.state.tr
-    .setMeta(freeWrapKey, {
-      ...layout,
-      gaps: [...layout.gaps],
-      spacers: [...layout.spacers],
-    })
+    .setMeta(freeWrapKey, meta)
     .setMeta('addToHistory', false)
     .setMeta('preventUpdate', true))
 }
@@ -371,17 +408,40 @@ function textLeftOf(el: HTMLElement) {
   return rect.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.textIndent || '0')
 }
 
-function layOut(view: EditorView) {
-  const images = freeImagesOf(view.state)
-  const layout: ILayout = {
-    gaps: [],
-    spacers: [],
-    bands: [],
-    isDirty: false,
+// Lays out the text beside the free images again: all of it (`isFull`, or after a change that brought one in), or
+// only the stretches a change was in (or `only` these). The rest keeps its gaps
+function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
+  const current = freeWrapKey.getState(view.state)
+
+  if (!current) {
+    return
   }
 
-  // Start from the text without gaps: where each image sits depends on the lines above it only
+  const isAll = isFull || current.isFull
+  const dirty = isAll
+    ? []
+    : only ?? current.bands.filter(band => band.isDirty)
+  const isIn = (pos: number) => dirty.some(band => pos >= band.from && pos <= band.to)
+  const isRedone = (band: IBand) => dirty.some(other => other.from === band.from && other.to === band.to)
+
+  // Start from the text without those gaps: where each image sits depends on the lines above it only
+  const layout: ILayoutMeta = isAll
+    ? {
+        gaps: [],
+        spacers: [],
+        bands: [],
+        isFull: false,
+      }
+    : {
+        gaps: current.gaps.filter(gap => !isIn(gap.pos)),
+        spacers: current.spacers.filter(spacer => !isIn(spacer.pos)),
+        bands: current.bands.filter(band => !isRedone(band)),
+        isFull: false,
+      }
+
   setLayout(view, layout)
+
+  const images = freeImagesOf(view.state).filter(image => isAll || isIn(image.pos))
 
   if (!images.length) {
     return
@@ -418,6 +478,8 @@ function layOut(view: EditorView) {
     })
   }
 
+  const kept = layout.bands.length
+
   // Hit tests (finding positions at a point) go through the images while they are worked around
   dom.classList.add('is-free-wrap-measuring')
 
@@ -427,7 +489,24 @@ function layOut(view: EditorView) {
     dom.classList.remove('is-free-wrap-measuring')
   }
 
+  // A stretch grew into one that was kept: the images there reach each other's text, so both again, as one
+  const fresh = layout.bands.slice(kept)
+  const reached = layout.bands.slice(0, kept).filter(other => fresh.some(band => {
+    return band.from < other.to && other.from < band.to
+  }))
+
+  if (!isAll && reached.length) {
+    setLayout(view, layout)
+    layOut(view, false, [
+      ...fresh,
+      ...reached,
+    ])
+
+    return
+  }
+
   // Keep where the images reach, for the next change to tell whether it needs a layout
+  layout.bands.sort((a, b) => a.from - b.from)
   setLayout(view, layout)
 }
 
@@ -481,7 +560,7 @@ function* blocksFrom(doc: PMNode, from: number): Generator<{ node: PMNode, pos: 
 function walkBlocks(
   view: EditorView,
   obstacles: IObstacle[],
-  layout: ILayout,
+  layout: ILayoutMeta,
   bounds: { contentLeft: number, contentRight: number },
 ) {
   const { doc } = view.state
@@ -573,7 +652,7 @@ function layOutTextBlock(view: EditorView, options: {
   node: PMNode
   pos: number
   obstacles: IObstacle[]
-  layout: ILayout
+  layout: ILayoutMeta
   bounds: { contentLeft: number, contentRight: number }
   imageRects: () => DOMRect[]
 }) {
