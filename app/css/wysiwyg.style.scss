@@ -72,6 +72,15 @@
       display: inline-block;
       padding: var(--spacing);
 
+      &[data-layout='block'] {
+        display: block;
+        width: fit-content;
+      }
+
+      &[data-layout='inline'] {
+        vertical-align: middle;
+      }
+
       img {
         display: block;
         max-width: 100%;
@@ -678,21 +687,35 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
   pointer-events: none;
   will-change: transform;
   border-radius: calc(var(--spacing) * 1);
-  opacity: 0.9;
+  opacity: 0.75;
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
   object-fit: cover;
 }
 
-// Where the dragged floated image will land
+// Where the dragged floated image will land; over the lifted image, which would hide it
 .wysiwyg-drop-preview {
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 9999;
+  z-index: 10001;
   pointer-events: none;
   will-change: transform;
   border: 2px dashed var(--color-primary);
   border-radius: calc(var(--spacing) * 1);
   background: color-mix(in oklab, var(--color-primary) 10%, transparent);
   transition: transform 90ms ease-out;
+}
+
+// Where the dragged image (on a line of its own) will break the text
+.wysiwyg-drop-caret {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10001;
+  pointer-events: none;
+  will-change: transform;
+  border-radius: 2px;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+  transition: transform 60ms ease-out;
 }

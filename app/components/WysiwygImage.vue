@@ -8,6 +8,7 @@ import {
   uploadWysiwygImage,
   wysiwygImageUploads,
 } from '../functions/insert-file-image'
+import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
@@ -42,6 +43,20 @@ const size = computed(() => {
   const height = props.node.attrs.height
 
   return { width, height }
+})
+
+/**
+ * Not floated: a small image (an icon, a badge) stays in the line of text; a bigger one gets a line of its own, so
+ * it does not stretch the line it sits on
+ */
+const layout = computed(() => {
+  if (float.value !== 'none') {
+    return 'float'
+  }
+
+  return isInlineSizeImage(props.node.attrs.height)
+    ? 'inline'
+    : 'block'
 })
 
 const float = computed(() => {
@@ -282,6 +297,7 @@ function handleRemove() {
     as="span"
     class="wysiwyg-image-wrapper"
     :data-resizing="isResizing || undefined"
+    :data-layout="layout"
     :style="{ float }"
     :data-upload-state="uploadState"
   >
@@ -372,7 +388,7 @@ function handleRemove() {
 
       <Btn
         size="xs"
-        icon="i-material-symbols:format-image-inline-left-rounded"
+        icon="i-material-symbols:format-image-break-left-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'none' }"
         :aria-label="$t('wysiwyg.imageInline')"
@@ -462,6 +478,16 @@ function handleRemove() {
   cursor: default;
   border-radius: var(--radius-custom);
   padding: var(--spacing);
+
+  // On its own line (see `layout`); `fit-content` keeps the outline and the menu on the image
+  &[data-layout='block'] {
+    display: block;
+    width: fit-content;
+  }
+
+  &[data-layout='inline'] {
+    vertical-align: middle;
+  }
 
   .wysiwyg-image {
     display: block;

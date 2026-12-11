@@ -18,6 +18,7 @@ import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
 import type { IWysiwygStaticRenderers } from '../functions/wysiwyg-static-html'
 import { escapeHtml, wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
 import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
+import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
@@ -403,8 +404,13 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       const floatStyle = isFloated
         ? ` style="float: ${float}"`
         : ''
+      const layout = isFloated
+        ? 'float'
+        : isInlineSizeImage(height)
+          ? 'inline'
+          : 'block'
 
-      return `<span class="wysiwyg-static-image"${floatStyle}><img ${attrs}></span>`
+      return `<span class="wysiwyg-static-image" data-layout="${layout}"${floatStyle}><img ${attrs}></span>`
     },
   }
 

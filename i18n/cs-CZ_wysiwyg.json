@@ -1,7 +1,7 @@
 {
   "wysiwyg": {
     "imageFloatLeft": "Vlevo, text obtéká",
-    "imageInline": "V řádku s textem",
+    "imageInline": "V textu, na vlastním řádku (malé obrázky zůstanou v řádku)",
     "imageFloatRight": "Vpravo, text obtéká",
     "h1": "H1",
     "h2": "H2",

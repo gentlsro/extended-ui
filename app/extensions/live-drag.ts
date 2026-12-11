@@ -4,6 +4,8 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
+import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
+
 type ILiveDragState = { pos: number } | null
 
 type IDrag = {
@@ -16,8 +18,12 @@ type IDrag = {
   frame?: number
   lastX: number
   lastY: number
-  /** Floated (left/right): it stays put and a ghost follows the pointer, see `floatTargetPos` */
-  isFloating: boolean
+  /**
+   * Nodes that would jump around if moved live stay put while a ghost follows the pointer: floated images
+   * (`float`, they anchor at a paragraph's start) and images on a line of their own (`block`, they land between
+   * two words and break the text there)
+   */
+  ghostMode?: 'float' | 'block'
   /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
   grabX: number
   dropTarget?: number
@@ -82,8 +88,39 @@ export function liveDrag(payload: {
         view.dispatch(tr)
       }
 
-      function isFloated(node: PMNode) {
-        return node.attrs.float === 'left' || node.attrs.float === 'right'
+      function ghostModeOf(node: PMNode) {
+        if (node.attrs.float === 'left' || node.attrs.float === 'right') {
+          return 'float'
+        }
+
+        // A bigger image is shown on a line of its own: moving it live pushes the text under the pointer away
+        if (node.type.name === 'wysiwygImage' && !isInlineSizeImage(node.attrs.height)) {
+          return 'block'
+        }
+      }
+
+      // Between two words in the text under the pointer, for an image on a line of its own
+      function blockTargetPos(view: EditorView, x: number, y: number) {
+        const coords = textPosAtCoords(view, x, y)
+
+        if (coords === undefined || !drag) {
+          return
+        }
+
+        const target = snapToWordBoundary(view, coords)
+        const $target = view.state.doc.resolve(target)
+
+        if (!$target.parent.type.contentMatch.matchType(drag.node.type)) {
+          return
+        }
+
+        return target
+      }
+
+      function ghostTargetPos(view: EditorView, x: number, y: number) {
+        return drag?.ghostMode === 'block'
+          ? blockTargetPos(view, x, y)
+          : floatTargetPos(view, x, y)
       }
 
       // The textblock under the pointer, for a floated node: its content start, where the node will anchor
@@ -120,6 +157,18 @@ export function liveDrag(payload: {
 
       function placePreview(view: EditorView) {
         if (!drag?.preview || !drag.size || drag.dropTarget === undefined) {
+          return
+        }
+
+        // A caret where the text will break
+        if (drag.ghostMode === 'block') {
+          const caret = view.coordsAtPos(drag.dropTarget)
+
+          drag.preview.style.transform = `translate3d(${caret.left - 1}px, ${caret.top}px, 0)`
+          drag.preview.style.width = '3px'
+          drag.preview.style.height = `${caret.bottom - caret.top}px`
+          drag.preview.hidden = false
+
           return
         }
 
@@ -168,7 +217,9 @@ export function liveDrag(payload: {
         ghost.style.width = `${rect.width}px`
         ghost.style.height = `${rect.height}px`
 
-        preview.className = 'wysiwyg-drop-preview'
+        preview.className = drag.ghostMode === 'block'
+          ? 'wysiwyg-drop-caret'
+          : 'wysiwyg-drop-preview'
         preview.hidden = true
 
         drag.size = { width: rect.width, height: rect.height }
@@ -313,12 +364,12 @@ export function liveDrag(payload: {
           view.dom.classList.add('is-live-dragging')
           setDragging(view, drag.pos, view.state.tr.setSelection(NodeSelection.create(view.state.doc, drag.pos)))
 
-          if (drag.isFloating) {
+          if (drag.ghostMode) {
             createGhost(view, event.clientX, event.clientY)
           }
         }
 
-        if (drag.isFloating) {
+        if (drag.ghostMode) {
           moveGhost(event.clientX, event.clientY)
         }
 
@@ -329,8 +380,8 @@ export function liveDrag(payload: {
 
           drag.frame = undefined
 
-          if (drag.isFloating) {
-            setDropTarget(view, floatTargetPos(view, drag.lastX, drag.lastY))
+          if (drag.ghostMode) {
+            setDropTarget(view, ghostTargetPos(view, drag.lastX, drag.lastY))
 
             return
           }
@@ -348,10 +399,10 @@ export function liveDrag(payload: {
           return
         }
 
-        const { isMoving, startPos, pos, node, frame, isFloating } = drag
+        const { isMoving, startPos, pos, node, frame, ghostMode } = drag
         // Where the outline showed it would land
-        const dropTarget = isFloating
-          ? floatTargetPos(view, event.clientX, event.clientY) ?? drag.dropTarget
+        const dropTarget = ghostMode
+          ? ghostTargetPos(view, event.clientX, event.clientY) ?? drag.dropTarget
           : undefined
 
         removeGhost()
@@ -372,8 +423,23 @@ export function liveDrag(payload: {
           return
         }
 
+        // An image on a line of its own never moved either: it lands between the words it was dropped on
+        if (ghostMode === 'block') {
+          setDragging(view, null)
+
+          if (dropTarget === undefined || dropTarget === pos || dropTarget === pos + node.nodeSize) {
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+
+            return
+          }
+
+          view.dispatch(moveNode(view, node, pos, dropTarget))
+
+          return
+        }
+
         // A floated node never moved: it anchors at the start of the paragraph it was dropped on
-        if (isFloating) {
+        if (ghostMode === 'float') {
           setDragging(view, null)
 
           const $from = view.state.doc.resolve(pos)
@@ -404,36 +470,47 @@ export function liveDrag(payload: {
         setDragging(view, null, revert)
 
         if (startPos !== pos) {
-          const tr = view.state.tr
-          const charAt = (at: number) => at >= 0 && at < tr.doc.content.size
-            ? tr.doc.textBetween(at, at + 1, undefined, '\uFFFC')
-            : ''
+          // `pos` is where it is in the document without it, like `startPos`: in the document with it at
+          // `startPos`, that is after it when it moves forward
+          const target = pos > startPos
+            ? pos + node.nodeSize
+            : pos
 
-          tr.delete(startPos, startPos + node.nodeSize)
-
-          // The gap it leaves keeps one space, not two
-          if (charAt(startPos - 1) === ' ' && charAt(startPos) === ' ') {
-            tr.delete(startPos, startPos + 1)
-          }
-
-          let insertAt = tr.mapping.slice(1).map(pos)
-          tr.insert(insertAt, node)
-
-          // And a space from the words around it where it lands
-          if (WORD_CHAR.test(charAt(insertAt + node.nodeSize))) {
-            tr.insertText(' ', insertAt + node.nodeSize)
-          }
-
-          if (WORD_CHAR.test(charAt(insertAt - 1))) {
-            tr.insertText(' ', insertAt)
-            insertAt++
-          }
-
-          tr.setSelection(NodeSelection.create(tr.doc, insertAt))
-          view.dispatch(tr)
+          view.dispatch(moveNode(view, node, startPos, target))
         } else {
           view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, startPos)))
         }
+      }
+
+      // Moves `node` from `from` to `target` (a position in the current document) in one step, tidying the spaces
+      // around the gap it leaves and the words it lands between
+      function moveNode(view: EditorView, node: PMNode, from: number, target: number) {
+        const tr = view.state.tr
+        const charAt = (at: number) => at >= 0 && at < tr.doc.content.size
+          ? tr.doc.textBetween(at, at + 1, undefined, '\uFFFC')
+          : ''
+
+        tr.delete(from, from + node.nodeSize)
+
+        // The gap it leaves keeps one space, not two
+        if (charAt(from - 1) === ' ' && charAt(from) === ' ') {
+          tr.delete(from, from + 1)
+        }
+
+        let insertAt = tr.mapping.map(target)
+        tr.insert(insertAt, node)
+
+        // And a space from the words around it where it lands
+        if (WORD_CHAR.test(charAt(insertAt + node.nodeSize))) {
+          tr.insertText(' ', insertAt + node.nodeSize)
+        }
+
+        if (WORD_CHAR.test(charAt(insertAt - 1))) {
+          tr.insertText(' ', insertAt)
+          insertAt++
+        }
+
+        return tr.setSelection(NodeSelection.create(tr.doc, insertAt))
       }
 
       let cleanup = () => {}
@@ -470,7 +547,7 @@ export function liveDrag(payload: {
           lastX: event.clientX,
           lastY: event.clientY,
           isMoving: false,
-          isFloating: isFloated(found.node),
+          ghostMode: ghostModeOf(found.node),
           grabX: event.clientX - dom.getBoundingClientRect().left,
         }
 
