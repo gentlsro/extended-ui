@@ -23,7 +23,7 @@ const VOID_TAGS = new Set([
   'wbr',
 ])
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -82,7 +82,27 @@ function renderMark(mark: Mark, inner: string) {
   }
 }
 
-function renderNode(node: ProseMirrorNode): string {
+/** Markup for node types whose node view draws more than their `renderHTML` (mentions, files, floated images) */
+export type IWysiwygStaticRenderers = Record<
+  string,
+  (node: ProseMirrorNode, renderContent: (node: ProseMirrorNode) => string) => string | undefined
+>
+
+function renderNode(node: ProseMirrorNode, renderers: IWysiwygStaticRenderers = {}): string {
+  const custom = renderers[node.type.name]?.(node, parent => {
+    let html = ''
+
+    parent.forEach(child => {
+      html += renderNode(child, renderers)
+    })
+
+    return html
+  })
+
+  if (custom !== undefined) {
+    return custom
+  }
+
   if (node.isText) {
     return node.marks.toReversed().reduce((inner, mark) => renderMark(mark, inner), escapeHtml(node.text ?? ''))
   }
@@ -90,7 +110,7 @@ function renderNode(node: ProseMirrorNode): string {
   let content = ''
 
   node.forEach(child => {
-    content += renderNode(child)
+    content += renderNode(child, renderers)
   })
 
   const toDOM = node.type.spec.toDOM
@@ -360,8 +380,9 @@ export function wysiwygContentToStaticHtml(payload: {
   content: unknown
   contentType: 'html' | 'json' | 'markdown'
   extensions: AnyExtension[]
+  renderers?: IWysiwygStaticRenderers
 }): string {
-  const { content, contentType, extensions } = payload
+  const { content, contentType, extensions, renderers } = payload
 
   if (content === null || content === undefined || content === '') {
     return ''
@@ -381,7 +402,7 @@ export function wysiwygContentToStaticHtml(payload: {
     }
 
     const doc = schema.nodeFromJSON(json)
-    let html = renderNode(doc)
+    let html = renderNode(doc, renderers)
 
     // The editor keeps an empty paragraph to type into after a last list, heading or quote: same height before it mounts
     const hasTrailingNode = flattenExtensions(extensions).some(extension => extension.name === 'trailingNode')

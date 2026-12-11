@@ -44,6 +44,58 @@
     transition: opacity 120ms;
   }
 
+  // The server render (until the editor mounts): what the node views draw, close enough not to shift
+  .tiptap.is-static {
+    .wysiwyg-static-mention {
+      border-radius: calc(var(--spacing) * 1);
+      padding: 1px calc(var(--spacing) * 1);
+      background: color-mix(in oklab, var(--color-secondary-ink) 12%, transparent);
+      color: var(--color-secondary-ink);
+      font-weight: var(--font-weight-medium);
+      white-space: nowrap;
+    }
+
+    .wysiwyg-static-file {
+      display: inline-flex;
+      align-items: center;
+      max-width: calc(var(--spacing) * 80);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-custom);
+      background: var(--color-surface-muted);
+      padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 9);
+      line-height: calc(var(--spacing) * 5.5);
+      vertical-align: bottom;
+      white-space: nowrap;
+    }
+
+    .wysiwyg-static-image {
+      display: inline-block;
+      padding: var(--spacing);
+
+      img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+    }
+  }
+
+  // The image's own controls stay out of the way of a drag
+  .tiptap.is-live-dragging :is(.float-menu, .zoom-btn, .resize-handle) {
+    display: none !important;
+  }
+
+  // A floated image's drop: the paragraph it will anchor to, marked on the side it floats to
+  .tiptap .is-float-drop-target {
+    border-radius: calc(var(--spacing) * 1);
+    background: color-mix(in oklab, var(--color-primary) 8%, transparent);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+
+    &[data-drop-side='right'] {
+      box-shadow: inset -3px 0 0 var(--color-primary);
+    }
+  }
+
   /* Placeholder (at the top) */
   .tiptap[contenteditable='true'] p.is-editor-empty:first-child::before {
     color: #9ca3af;
@@ -622,4 +674,17 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
       background: var(--list-grip) no-repeat calc(var(--task-grip-gutter) - 14px) center / 8px 12px;
     }
   }
+}
+
+// Follows the pointer while a floated image is dragged; in `body`, outside the editor
+.wysiwyg-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  pointer-events: none;
+  border-radius: calc(var(--spacing) * 1);
+  opacity: 0.85;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  object-fit: cover;
 }

@@ -4,7 +4,11 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-type ILiveDragState = { pos: number } | null
+type ILiveDragState = {
+  pos: number
+  /** A floated node's drop: the textblock it will anchor to */
+  dropTarget?: { from: number, to: number }
+} | null
 
 type IDrag = {
   node: PMNode
@@ -16,6 +20,13 @@ type IDrag = {
   frame?: number
   lastX: number
   lastY: number
+  /** Floated (left/right): it stays put and a ghost follows the pointer, see `floatTargetPos` */
+  isFloating: boolean
+  /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
+  grabX: number
+  dropTarget?: number
+  ghost?: HTMLElement
+  ghostOffset?: { x: number, y: number }
 }
 
 const DRAG_THRESHOLD = 4
@@ -26,7 +37,12 @@ export const liveDragKey = new PluginKey<ILiveDragState>('wysiwygLiveDrag')
 /**
  * Drags inline atoms (files, images) through the text instead of using the browser's drag and drop: the node
  * itself moves to the pointer once per frame, so the text reflows around it as it will after the drop, and the
- * whole drag is one undo step
+ * whole drag is one undo step.
+ *
+ * A floated image is not where its position in the text is: it sits at the side of the paragraph it is anchored
+ * in, so moving it live made it jump around away from the pointer. It stays put instead, a ghost of it follows
+ * the pointer, the paragraph under the pointer shows it will take it, and the drop anchors it at that
+ * paragraph's start
  */
 export function liveDrag(payload: {
   /** CSS selector of the node views that drag this way */
@@ -66,6 +82,96 @@ export function liveDrag(payload: {
         view.dispatch(tr)
       }
 
+      function isFloated(node: PMNode) {
+        return node.attrs.float === 'left' || node.attrs.float === 'right'
+      }
+
+      // The textblock under the pointer, for a floated node: its content start, where the node will anchor
+      function floatTargetPos(view: EditorView, x: number, y: number) {
+        const coords = view.posAtCoords({ left: x, top: y })
+
+        if (!coords || !drag) {
+          return
+        }
+
+        const $pos = view.state.doc.resolve(coords.pos)
+
+        for (let depth = $pos.depth; depth >= 0; depth--) {
+          const node = $pos.node(depth)
+
+          if (node.inlineContent) {
+            return node.type.contentMatch.matchType(drag.node.type)
+              ? $pos.start(depth)
+              : undefined
+          }
+        }
+      }
+
+      function setDropTarget(view: EditorView, start: number | undefined) {
+        if (!drag || drag.dropTarget === start) {
+          return
+        }
+
+        drag.dropTarget = start
+
+        const $start = start === undefined
+          ? undefined
+          : view.state.doc.resolve(start)
+        const dropTarget = $start
+          ? {
+              from: $start.before(),
+              to: $start.after(),
+            }
+          : undefined
+
+        view.dispatch(view.state.tr
+          .setMeta(liveDragKey, { pos: drag.pos, dropTarget })
+          .setMeta('addToHistory', false)
+          .setMeta('preventUpdate', true))
+      }
+
+      function createGhost(view: EditorView, x: number, y: number) {
+        if (!drag) {
+          return
+        }
+
+        const nodeDom = view.nodeDOM(drag.pos)
+        const img = nodeDom instanceof Element
+          ? nodeDom.querySelector('img')
+          : null
+
+        if (!img) {
+          return
+        }
+
+        const rect = img.getBoundingClientRect()
+        const scale = Math.min(1, 200 / Math.max(rect.width, 1))
+        const ghost = img.cloneNode() as HTMLImageElement
+
+        ghost.removeAttribute('width')
+        ghost.removeAttribute('height')
+        ghost.className = 'wysiwyg-drag-ghost'
+        Object.assign(ghost.style, {
+          width: `${rect.width * scale}px`,
+          height: `${rect.height * scale}px`,
+        })
+
+        drag.ghostOffset = { x: (x - rect.left) * scale, y: (y - rect.top) * scale }
+        drag.ghost = ghost
+        view.dom.ownerDocument.body.append(ghost)
+        moveGhost(x, y)
+      }
+
+      function moveGhost(x: number, y: number) {
+        if (drag?.ghost && drag.ghostOffset) {
+          drag.ghost.style.transform = `translate(${x - drag.ghostOffset.x}px, ${y - drag.ghostOffset.y}px)`
+        }
+      }
+
+      function removeGhost() {
+        drag?.ghost?.remove()
+      }
+
       // Never into the middle of a word: to whichever end of it is closer
       function snapToWordBoundary(view: EditorView, pos: number) {
         const $pos = view.state.doc.resolve(pos)
@@ -99,6 +205,17 @@ export function liveDrag(payload: {
           : end)
       }
 
+      // A position in text near the pointer: in the gap between two blocks, the closest line above or below
+      function textPosAtCoords(view: EditorView, x: number, y: number) {
+        for (const dy of [0, 8, -8, 16, -16]) {
+          const coords = view.posAtCoords({ left: x, top: y + dy })
+
+          if (coords && view.state.doc.resolve(coords.pos).parent.inlineContent) {
+            return coords.pos
+          }
+        }
+      }
+
       // The position the node would move to for the pointer at `x`, `y`, if any
       function targetPos(view: EditorView, x: number, y: number) {
         if (!drag) {
@@ -107,22 +224,29 @@ export function liveDrag(payload: {
 
         // Over the node itself: stay put, so the node does not jitter between its own edges
         const nodeDom = view.nodeDOM(drag.pos)
+        const rect = nodeDom instanceof Element
+          ? nodeDom.getBoundingClientRect()
+          : undefined
 
-        if (nodeDom instanceof Element) {
-          const rect = nodeDom.getBoundingClientRect()
-
-          if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
-            return
-          }
-        }
-
-        const coords = view.posAtCoords({ left: x, top: y })
-
-        if (!coords) {
+        if (rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
           return
         }
 
-        const target = snapToWordBoundary(view, coords.pos)
+        // The node's left edge goes where the text is, so the spot it was grabbed at stays under the pointer.
+        // Text after the node on its line moves back by the node's width once the node leaves, so look that far on
+        let left = x - drag.grabX
+
+        if (rect && left > rect.left && y >= rect.top && y <= rect.bottom) {
+          left += rect.width
+        }
+
+        const coords = textPosAtCoords(view, left, y)
+
+        if (coords === undefined) {
+          return
+        }
+
+        const target = snapToWordBoundary(view, coords)
 
         if (target >= drag.pos && target <= drag.pos + drag.node.nodeSize) {
           return
@@ -170,6 +294,14 @@ export function liveDrag(payload: {
           drag.isMoving = true
           view.dom.classList.add('is-live-dragging')
           setDragging(view, drag.pos, view.state.tr.setSelection(NodeSelection.create(view.state.doc, drag.pos)))
+
+          if (drag.isFloating) {
+            createGhost(view, event.clientX, event.clientY)
+          }
+        }
+
+        if (drag.isFloating) {
+          moveGhost(event.clientX, event.clientY)
         }
 
         drag.frame ??= requestAnimationFrame(() => {
@@ -178,6 +310,13 @@ export function liveDrag(payload: {
           }
 
           drag.frame = undefined
+
+          if (drag.isFloating) {
+            setDropTarget(view, floatTargetPos(view, drag.lastX, drag.lastY))
+
+            return
+          }
+
           const target = targetPos(view, drag.lastX, drag.lastY)
 
           if (target !== undefined) {
@@ -191,7 +330,12 @@ export function liveDrag(payload: {
           return
         }
 
-        const { isMoving, startPos, pos, node, frame } = drag
+        const { isMoving, startPos, pos, node, frame, isFloating } = drag
+        const dropTarget = isFloating
+          ? floatTargetPos(view, event.clientX, event.clientY)
+          : undefined
+
+        removeGhost()
         drag = null
 
         if (frame) {
@@ -205,6 +349,29 @@ export function liveDrag(payload: {
         // A click: select the node
         if (!isMoving) {
           view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+
+          return
+        }
+
+        // A floated node never moved: it anchors at the start of the paragraph it was dropped on
+        if (isFloating) {
+          setDragging(view, null)
+
+          const $from = view.state.doc.resolve(pos)
+          const isSameAnchor = dropTarget === undefined || (dropTarget === $from.start() && $from.parentOffset === 0)
+
+          if (isSameAnchor) {
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+
+            return
+          }
+
+          const tr = view.state.tr
+          tr.delete(pos, pos + node.nodeSize)
+          const insertAt = tr.mapping.map(dropTarget)
+          tr.insert(insertAt, node)
+          tr.setSelection(NodeSelection.create(tr.doc, insertAt))
+          view.dispatch(tr)
 
           return
         }
@@ -283,6 +450,8 @@ export function liveDrag(payload: {
           lastX: event.clientX,
           lastY: event.clientY,
           isMoving: false,
+          isFloating: isFloated(found.node),
+          grabX: event.clientX - dom.getBoundingClientRect().left,
         }
 
         const doc = view.dom.ownerDocument
@@ -293,6 +462,7 @@ export function liveDrag(payload: {
           if (e.key === 'Escape' && drag) {
             e.preventDefault()
             const { pos, startPos, node } = drag
+            removeGhost()
             drag = null
             cleanup()
             view.dom.classList.remove('is-live-dragging')
@@ -335,6 +505,10 @@ export function liveDrag(payload: {
               return value
                 ? {
                     pos: tr.mapping.map(value.pos),
+                    dropTarget: value.dropTarget && {
+                      from: tr.mapping.map(value.dropTarget.from),
+                      to: tr.mapping.map(value.dropTarget.to),
+                    },
                   }
                 : null
             },
@@ -351,8 +525,18 @@ export function liveDrag(payload: {
                 return null
               }
 
+              const { dropTarget } = value
+
               return DecorationSet.create(state.doc, [
                 Decoration.node(value.pos, value.pos + node.nodeSize, { class: 'is-live-dragged' }),
+                ...(dropTarget
+                  ? [
+                      Decoration.node(dropTarget.from, dropTarget.to, {
+                        'class': 'is-float-drop-target',
+                        'data-drop-side': node.attrs.float,
+                      }),
+                    ]
+                  : []),
               ])
             },
           },
@@ -376,6 +560,7 @@ export function liveDrag(payload: {
 
             return {
               destroy: () => {
+                removeGhost()
                 cleanup()
                 editorView.dom.removeEventListener('dragstart', onDragStart, true)
                 editorView.dom.removeEventListener('mousedown', onMouseDown, true)

@@ -15,7 +15,9 @@ import { horizontalLine } from '../extensions/horizontal-line'
 import { fontSize } from '../extensions/font-size'
 import { textStyle } from '../extensions/text-style'
 import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
-import { wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
+import type { IWysiwygStaticRenderers } from '../functions/wysiwyg-static-html'
+import { escapeHtml, wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
+import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
@@ -351,6 +353,61 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     }
   })
 
+  // What the node views draw, as plain HTML (styled by `.is-static` in `wysiwyg.style.scss`), so the content
+  // does not shift when the editor takes over
+  const staticRenderers: IWysiwygStaticRenderers = {
+    mention: node => {
+      const mention = findWysiwygMention(payload.mentions ?? [], node.attrs.mentionType)
+      const label = (mention?.char ?? '') + (node.attrs.label ?? node.attrs.id ?? '') + (mention?.appendChar ?? '')
+
+      return `<span class="wysiwyg-static-mention">${escapeHtml(label)}</span>`
+    },
+    wysiwygFile: node => {
+      const name = String(node.attrs.filepath ?? '').split('/').at(-1) || '…'
+
+      return `<span class="wysiwyg-static-file">${escapeHtml(name)}</span>`
+    },
+    // The node view's markup, with its toggle; a closed section hides its content
+    details: (node, renderContent) => {
+      const isOpen = !!node.attrs.open
+      const summary = node.child(0)
+      const content = node.childCount > 1
+        ? node.child(1)
+        : undefined
+      const openClass = isOpen
+        ? 'is-open'
+        : ''
+      const hidden = isOpen
+        ? ''
+        : ' hidden'
+      const contentHtml = content
+        ? `<div data-type="detailsContent"${hidden}>${renderContent(content)}</div>`
+        : ''
+
+      return `<div data-type="details" class="${openClass}"><button type="button" tabindex="-1"></button>`
+        + `<div><summary>${renderContent(summary)}</summary>${contentHtml}</div></div>`
+    },
+    wysiwygImage: node => {
+      const { src, alt, width, height, float, style } = node.attrs
+      const attrs = Object.entries({
+        src: src ?? '',
+        alt: alt ?? '',
+        width,
+        height,
+        style,
+      })
+        .filter(([name, value]) => name === 'src' || name === 'alt' || (value !== null && value !== undefined && value !== ''))
+        .map(([name, value]) => `${name}="${escapeHtml(String(value))}"`)
+        .join(' ')
+      const isFloated = float === 'left' || float === 'right'
+      const floatStyle = isFloated
+        ? ` style="float: ${float}"`
+        : ''
+
+      return `<span class="wysiwyg-static-image"${floatStyle}><img ${attrs}></span>`
+    },
+  }
+
   // Before the editor mounts (and on the server) the content shows as plain HTML, so a refresh is not empty
   // Typed so the store's type does not depend on the extensions it renders with
   const staticHtml: ComputedRef<string> = computed(() => {
@@ -362,6 +419,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       content: toEditorContent(payload.model.value, payload.mentions ?? []),
       contentType: editorContentType.value,
       extensions: extensions.value,
+      renderers: staticRenderers,
     })
   })
 
