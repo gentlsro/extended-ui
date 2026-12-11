@@ -1,7 +1,9 @@
 import { StarterKit } from '@tiptap/starter-kit'
+import { MarkdownManager } from '@tiptap/markdown'
 import { describe, expect, it } from 'vitest'
 
 import { list } from '../app/extensions/list'
+import { markdown } from '../app/extensions/markdown'
 import { alignableBlocks, textAlignment } from '../app/extensions/text-alignment'
 import { wysiwygContentToStaticHtml } from '../app/functions/wysiwyg-static-html'
 
@@ -22,6 +24,18 @@ const extensions = [
 ]
 
 describe('wysiwyg static HTML', () => {
+  it('keeps task tokenizers local to each render', () => {
+    const marked = new MarkdownManager({ extensions: [] }).instance
+    const count = () => marked.defaults.extensions?.block?.length ?? 0
+    const before = count()
+    for (let i = 0; i < 3; i++) {
+      const html = wysiwygContentToStaticHtml({ content: '- [x] Done', contentType: 'markdown', extensions })
+      expect(html).toContain('data-type="taskList"')
+    }
+    expect(count()).toBe(before)
+    expect(markdown().options.marked).not.toBe(markdown().options.marked)
+  })
+
   it('renders markdown through the schema', () => {
     const html = wysiwygContentToStaticHtml({
       content: '## {align:center}Title\n\nSome **bold** & <b>raw</b> text\n\n- [x] Done\n- [ ] Open',

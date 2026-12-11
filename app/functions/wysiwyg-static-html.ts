@@ -4,6 +4,7 @@ import { MarkdownManager } from '@tiptap/markdown'
 import type { DOMOutputSpec, Mark, Node as ProseMirrorNode, Schema, TagParseRule } from '@tiptap/pm/model'
 import type { ElementNode, Node as HtmlNode } from 'ultrahtml'
 import { ELEMENT_NODE, parse, TEXT_NODE } from 'ultrahtml'
+import { createEditorParser } from '../extensions/markdown'
 
 /**
  * The editor's content as HTML without a DOM, for the server render and the moment before the editor mounts:
@@ -340,6 +341,7 @@ function htmlNodesToJson(nodes: HtmlNode[], schema: Schema): JSONContent[] {
 function createMarkdownManager(extensions: AnyExtension[], schema: Schema) {
   const manager = new MarkdownManager({
     extensions,
+    marked: createEditorParser(),
     markedOptions: { gfm: true },
   })
   const inlineTypes = new Set(Object.values(schema.nodes).filter(type => type.isInline).map(type => type.name))

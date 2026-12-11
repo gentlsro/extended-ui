@@ -17,11 +17,12 @@ const { isFocused, isEditable, allowFiles, allowImages } = useWysiwygStore()
 
 const sinkEl = useTemplateRef('sinkEl')
 const hasActiveMenu = ref(false)
+const toolsOpen = ref(false)
 
 const isRendered = computed(() => isEditable.value && !!props.enabled)
 
 const isVisible = computed(() => {
-  return isRendered.value && (hasActiveMenu.value || isFocused.value || !!props.alwaysVisible)
+  return isRendered.value && (toolsOpen.value || hasActiveMenu.value || isFocused.value || !!props.alwaysVisible)
 })
 
 // A toolbar in the flow keeps its row while hidden, so focusing the editor does not push the content around
@@ -36,7 +37,10 @@ useMutationObserver(
       return targetClasslist.contains('is-menu-active') || targetClasslist.contains('is-dialog-active')
     })
   },
-  { subtree: true, attributeFilter: ['class'] },
+  {
+    subtree: true,
+    attributeFilter: ['class'],
+  },
 )
 
 const containerClass = computed(() => {
@@ -89,11 +93,13 @@ const containerClasses = computed(() => {
   >
     <slot name="prepend" />
 
+    <WysiwygTools @open="toolsOpen = $event" />
+
     <HorizontalScroller
       class="wysiwyg-sink__content"
       :class="contentClass"
       :style="contentStyle"
-      :ui="{ contentClass: () => `flex gap-1 items-center overflow-auto` }"
+      :ui="{ contentClass: () => `flex gap-0.5 items-center overflow-auto` }"
     >
       <WysiwygCommandsHistory />
 
@@ -133,7 +139,9 @@ const containerClasses = computed(() => {
 
 <style lang="scss" scoped>
 .wysiwyg-sink {
-  transition: opacity 150ms ease, visibility 150ms;
+  transition:
+    opacity 150ms ease,
+    visibility 150ms;
 
   &.is-idle {
     visibility: hidden;

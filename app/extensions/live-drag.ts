@@ -232,14 +232,21 @@ export function liveDrag(payload: {
 
         moveGhost(drag.lastX, drag.lastY, box.left)
 
-        // The editor can move as wrapping changes its height. Keep the ghost's
-        // offset from the editor stable throughout the layout pass.
+        // The editor can move vertically when the text wraps. The ghost
+        // stays under the pointer in viewport coordinates.
         const editor = view.dom.getBoundingClientRect()
+        drag.dropTarget = undefined
         const preview: IFreeWrapDrag = {
           left: box.wrapLeft - editor.left,
-          top: box.top - editor.top,
+          viewportTop: box.top,
           width: box.width,
           height: box.height,
+          // Reuse the anchor measured before the gaps changed the line breaks.
+          onLine(pos) {
+            if (drag && view.state.doc.resolve(pos).parent.type.contentMatch.matchType(drag.node.type)) {
+              drag.dropTarget = wordStartOf(view, pos)
+            }
+          },
         }
 
         view.dispatch(view.state.tr
@@ -572,7 +579,45 @@ export function liveDrag(payload: {
           return
         }
 
-        const { isMoving, startPos, pos, node, frame, ghostMode } = drag
+        const pending = drag.frame !== undefined
+        if (drag.frame !== undefined) {
+          cancelAnimationFrame(drag.frame)
+          drag.frame = undefined
+        }
+
+        if (drag.isMoving && drag.ghostMode === 'free'
+          && (pending || drag.lastX !== event.clientX || drag.lastY !== event.clientY)) {
+          // A fast release can beat both the lift layout and the next frame.
+          // Let the lift settle before measuring the final pointer position,
+          // then let freeWrap publish the line before removing the preview.
+          const released = drag
+          drag.lastX = event.clientX
+          drag.lastY = event.clientY
+          queueMicrotask(() => {
+            if (drag !== released || view.isDestroyed) {
+              return
+            }
+
+            publishFreeBox(view)
+            queueMicrotask(() => {
+              if (drag === released && !view.isDestroyed) {
+                finishDrop(view, event)
+              }
+            })
+          })
+
+          return
+        }
+
+        finishDrop(view, event)
+      }
+
+      function finishDrop(view: EditorView, event: PointerEvent) {
+        if (!drag) {
+          return
+        }
+
+        const { isMoving, startPos, pos, node, ghostMode } = drag
 
         // A free image lands on the line under its top edge, where it is across the text. Others where the
         // outline showed
@@ -585,10 +630,6 @@ export function liveDrag(payload: {
 
         removeGhost()
         drag = null
-
-        if (frame) {
-          cancelAnimationFrame(frame)
-        }
 
         cleanup()
         view.dom.classList.remove('is-live-dragging')
@@ -803,8 +844,16 @@ export function liveDrag(payload: {
           }
         }
 
+        // The gaps can change the height and move a centered editor. Feeding
+        // that change back into the preview can alternate between two lines.
+        let width = view.dom.clientWidth
         const resize = drag.ghostMode === 'free'
-          ? new ResizeObserver(scroll)
+          ? new ResizeObserver(() => {
+              if (width !== view.dom.clientWidth) {
+                width = view.dom.clientWidth
+                scroll()
+              }
+            })
           : undefined
 
         resize?.observe(view.dom)

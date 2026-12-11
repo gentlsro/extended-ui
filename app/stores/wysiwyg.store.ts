@@ -6,8 +6,6 @@ import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 import type { IWysiwygEmitsFncs } from '../types/wysiwyg-emits-fncs.type'
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
-import { WYSIWYG_MENU_COMMANDS } from '../constants/wysiwyg-menu-commands'
-
 import type { IListExposed } from '#layers/ui/app/components/List/functions/list-get-exposed'
 
 type IPayload = {
@@ -162,6 +160,7 @@ function createStore(injectionKey?: string) {
       editor,
       staticHtml,
       commit,
+      emitOnBlur: wysiwygProps?.emitOnBlur,
 
       emits,
     }

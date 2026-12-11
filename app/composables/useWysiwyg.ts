@@ -25,6 +25,7 @@ import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
 import { fileHandler } from '../extensions/file-handler'
 import { liveDrag } from '../extensions/live-drag'
+import { documentSearch } from '../extensions/document-search'
 import { freeWrap } from '../extensions/free-wrap'
 import { details } from '../extensions/details'
 import { inlinePreset } from '../extensions/inline-preset'
@@ -63,7 +64,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       return payload.contentType as NonNullable<IWysiwygProps['contentType']>
     }
 
-    return typeof payload?.model.value === 'string' ? 'html' : 'json'
+    return typeof payload?.model.value === 'string'
+      ? 'html'
+      : 'json'
   })
 
   // Mentions (the store is not available until the editor is created)
@@ -86,13 +89,17 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
   }
 
   const editorContentType = computed(() => {
-    return contentType.value === 'text' ? 'json' : contentType.value
+    return contentType.value === 'text'
+      ? 'json'
+      : contentType.value
   })
 
   function getMentionExtensions() {
     return payload.mentions?.length
       ? [
-          wysiwygMentionNode({ getWysiwygStore: () => payload.getWysiwygStore() }),
+          wysiwygMentionNode({
+            getWysiwygStore: () => payload.getWysiwygStore(),
+          }),
           wysiwygPreMentionNode(),
         ]
       : []
@@ -106,26 +113,42 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
           marks: isInlineRich,
           isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
         }),
-        ...(isInlineRich ? [...inlineRichTextStyle(), inlineRichSelection()] : []),
-        ...(payload?.placeholder ? [placeholder(payload?.placeholder)] : []),
+        ...(isInlineRich
+          ? [
+              ...inlineRichTextStyle(),
+              inlineRichSelection(),
+            ]
+          : []),
+        ...(payload?.placeholder
+          ? [
+              placeholder(payload?.placeholder),
+            ]
+          : []),
         ...getMentionExtensions(),
         ...(payload.onSubmit
-          ? [submit({
-              onSubmit: payload.onSubmit,
-              submitOnEnter: payload.submitOnEnter,
-              isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
-            })]
+          ? [
+              submit({
+                onSubmit: payload.onSubmit,
+                submitOnEnter: payload.submitOnEnter,
+                isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
+              }),
+            ]
           : []),
         ...(payload?.extensions || []),
       ]
     }
 
     return [
-      ...(contentType.value === 'markdown' ? [markdown()] : []),
+      ...(contentType.value === 'markdown'
+        ? [
+            markdown(),
+          ]
+        : []),
 
       starterKit(),
       ...alignableBlocks(),
       clipboard(),
+      documentSearch,
       wysiwygLinkNode(),
       code(),
       wysiwygCodeBlockNode(),
@@ -134,25 +157,46 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       fontSize(),
       textAlignment(),
       ...list(),
-      ...(payload?.placeholder ? [placeholder(payload?.placeholder)] : []),
+      ...(payload?.placeholder
+        ? [
+            placeholder(payload?.placeholder),
+          ]
+        : []),
 
-      ...(payload?.image ? [wysiwygImageNode()] : []),
+      ...(payload?.image
+        ? [
+            wysiwygImageNode(),
+          ]
+        : []),
 
       ...getMentionExtensions(),
 
       ...(payload.allowFiles
-        ? [fileHandler({ getStore: () => payload.getWysiwygStore() })]
+        ? [
+            fileHandler({
+              getStore: () => payload.getWysiwygStore(),
+            }),
+          ]
         : []),
       fileNode(),
-      liveDrag({ selector: '.wysiwyg-image-wrapper, .wysiwyg-file', types: ['wysiwygImage', 'wysiwygFile'] }),
-      ...(payload?.image ? [freeWrap()] : []),
+      liveDrag({
+        selector: '.wysiwyg-image-wrapper, .wysiwyg-file',
+        types: ['wysiwygImage', 'wysiwygFile'],
+      }),
+      ...(payload?.image
+        ? [
+            freeWrap(),
+          ]
+        : []),
 
       ...(payload.onSubmit
-        ? [submit({
-            onSubmit: payload.onSubmit,
-            submitOnEnter: payload.submitOnEnter,
-            isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
-          })]
+        ? [
+            submit({
+              onSubmit: payload.onSubmit,
+              submitOnEnter: payload.submitOnEnter,
+              isMentionActive: () => !!payload.getWysiwygStore().mentionActive.value,
+            }),
+          ]
         : []),
 
       ...details(),
@@ -174,7 +218,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
         // Handle link click with Ctrl/Cmd
         if (target.classList.contains('link') || target.closest('.link')) {
-          const linkEl = target.classList.contains('link') ? target : target.closest('.link') as HTMLElement
+          const linkEl = target.classList.contains('link')
+            ? target
+            : target.closest('.link') as HTMLElement
           const href = linkEl?.getAttribute('href')
 
           if (isCtrl && href) {
@@ -193,7 +239,10 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         handlePaste: (_view, event, slice) => {
           const html = event.clipboardData?.getData('text/html') ?? ''
           const text = html.includes('data-pm-slice=')
-            ? wysiwygContentToMentionText({ type: 'doc', content: slice.content.toJSON() }, getMentions())
+            ? wysiwygContentToMentionText({
+                type: 'doc',
+                content: slice.content.toJSON(),
+              }, getMentions())
             : event.clipboardData?.getData('text/plain')
           const { editor } = payload.getWysiwygStore()
 

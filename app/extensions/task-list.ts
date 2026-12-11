@@ -7,6 +7,7 @@ import type { TaskListOptions } from '@tiptap/extension-list'
  * Matches a markdown task item, bulleted (`- [ ] Task`) or numbered (`1. [ ] Task`)
  */
 const TASK_ITEM_MARKDOWN_REGEX = /^(\s*)([-+*]|\d+[.)])\s+\[([ x])\]\s(.*)$/i
+const TASK_START = /^\s*(?:[-+*]|\d+[.)])\s+\[[ x]\]\s/i
 
 /**
  * Block-level HTML that starts a block of its own (CommonMark HTML blocks 1–6), inline HTML such as
@@ -66,7 +67,9 @@ function parseTaskItems(src: string, lexer: MarkdownLexerConfiguration) {
     }
 
     const indentLevel = match[1]!.length
-    const contentLines = [match[4]!.trimStart()]
+    const contentLines = [
+      match[4]!.trimStart(),
+    ]
 
     consume()
 
@@ -106,11 +109,15 @@ function parseTaskItems(src: string, lexer: MarkdownLexerConfiguration) {
       numeric: /\d/.test(match[2]!),
       text: mainContent,
       tokens: lexer.inlineTokens(mainContent),
-      nestedTokens: nestedContent.trim() ? parseNestedContent(nestedContent, lexer) : undefined,
+      nestedTokens: nestedContent.trim()
+        ? parseNestedContent(nestedContent, lexer)
+        : undefined,
     })
   }
 
-  return items.length ? { items, raw } : undefined
+  return items.length
+    ? { items, raw }
+    : undefined
 }
 
 function parseNestedContent(content: string, lexer: MarkdownLexerConfiguration) {
@@ -123,10 +130,21 @@ function parseNestedContent(content: string, lexer: MarkdownLexerConfiguration) 
   // Only checkbox items are consumed, keep the rest (plain bullets, ...) as siblings
   const remainder = content.slice(nestedList.raw!.length)
 
-  return remainder.trim() ? [nestedList, ...lexer.blockTokens(remainder)] : [nestedList]
+  return remainder.trim()
+    ? [
+        nestedList,
+        ...lexer.blockTokens(remainder),
+      ]
+    : [nestedList]
 }
 
 function tokenizeTaskList(src: string, lexer: MarkdownLexerConfiguration): ITaskListToken | undefined {
+  // Marked passes the whole remaining document for every block. Only split
+  // it into lines when a task actually starts here.
+  if (!TASK_START.test(src)) {
+    return
+  }
+
   const result = parseTaskItems(src, lexer)
 
   if (!result) {
@@ -207,11 +225,7 @@ export function taskList(options?: Partial<TaskListOptions>) {
     markdownTokenizer: {
       name: 'taskList',
       level: 'block',
-      start: src => {
-        const index = src.match(/^\s*(?:[-+*]|\d+[.)])\s+\[[ x]\]\s/i)?.index
-
-        return index ?? -1
-      },
+      start: src => src.search(TASK_START),
       tokenize: (src, _tokens, lexer) => tokenizeTaskList(src, lexer),
     },
   }).configure({

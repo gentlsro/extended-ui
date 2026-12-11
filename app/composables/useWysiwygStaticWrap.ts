@@ -36,7 +36,7 @@ export function useWysiwygStaticWrap() {
 
       // Keep the float for clearance, replacing its one-sided exclusion with
       // a gap before the first word that reaches the image on each line.
-      image.style.shapeOutside = 'inset(0 100% 0 0)'
+      image.style.shapeOutside = 'inset(100% 0 0 0)'
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
       walker.currentNode = image
       const range = document.createRange()

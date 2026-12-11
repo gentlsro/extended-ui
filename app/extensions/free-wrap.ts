@@ -30,8 +30,8 @@ type IObstacle = IRect & {
   isDragged?: boolean
   /** Its stretch of text was laid out */
   isWalked?: boolean
-  /** The preview has reached its first text line during this pass. */
-  hasLine?: boolean
+  /** First line used for the drag preview, measured relative to the editor. */
+  line?: { pos: number, top: number }
 }
 
 type IBand = {
@@ -50,8 +50,14 @@ type IBand = {
  */
 type IBounds = { contentLeft: number, contentRight: number, x: number, y: number }
 
-/** The ghost in editor coordinates, independent of temporary shifts while reflowing. */
-export type IFreeWrapDrag = { left: number, top: number, width: number, height: number }
+/** Horizontal offset in the editor and vertical position under the pointer. */
+export type IFreeWrapDrag = {
+  left: number
+  viewportTop: number
+  width: number
+  height: number
+  onLine: (pos: number) => void
+}
 
 type ILayout = {
   gaps: IGap[]
@@ -411,9 +417,53 @@ function textLeftOf(el: HTMLElement) {
   return rect.left + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.textIndent || '0')
 }
 
+function layOut(view: EditorView, isFull: boolean) {
+  const drag = freeWrapKey.getState(view.state)?.drag
+  if (!drag) {
+    layOutPass(view, { isFull })
+
+    return
+  }
+
+  // Wrapping can recenter the editor. Measure again against its settled top
+  // before painting, keeping the ghost fixed. Two adjacent lines can each
+  // move the other under the pointer, so stop on a cycle and use the closer one.
+  const tried = new Set<number>()
+  let best: { offset: number, distance: number } | undefined
+  let line: IObstacle['line']
+  let offset = 0
+
+  for (let pass = 0; pass < 3; pass++) {
+    const next = drag.viewportTop - view.dom.getBoundingClientRect().top
+    if (tried.has(next)) {
+      break
+    }
+
+    offset = next
+    tried.add(offset)
+    line = layOutPass(view, { isFull: pass === 0 && isFull, offset })
+    if (!line) {
+      break
+    }
+
+    const distance = Math.abs(view.dom.getBoundingClientRect().top + line.top - drag.viewportTop)
+    if (!best || distance < best.distance) {
+      best = { offset, distance }
+    }
+  }
+
+  if (best && best.offset !== offset) {
+    line = layOutPass(view, { isFull: false, offset: best.offset })
+  }
+  if (line) {
+    drag.onLine(line.pos)
+  }
+}
+
 // Lays out the text beside the free images again: all of it (`isFull`, or after a change that brought one in), or
 // only the stretches a change was in (or `only` these). The rest keeps its gaps
-function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
+function layOutPass(view: EditorView, options: { isFull: boolean, only?: IBand[], offset?: number }): IObstacle['line'] {
+  const { isFull, only, offset } = options
   const current = freeWrapKey.getState(view.state)
 
   if (!current) {
@@ -423,7 +473,7 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   const isAll = isFull || current.isFull
   const dirty = isAll
     ? []
-    : only ?? current.bands.filter(band => band.isDirty || (current.isDragDirty && band.isDrag))
+    : only ?? current.bands.filter(band => band.isDirty || band.isDrag)
   const isIn = (pos: number) => dirty.some(band => pos >= band.from && pos <= band.to)
   const isRedone = (band: IBand) => dirty.some(other => other.from === band.from && other.to === band.to)
 
@@ -445,9 +495,7 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   setLayout(view, layout)
 
   const images = freeImagesOf(view.state).filter(image => isAll || isIn(image.pos))
-  const isDragRedone = !!current.drag && (isAll || current.isDragDirty || dirty.some(band => band.isDrag))
-
-  if (!images.length && !isDragRedone) {
+  if (!images.length && !current.drag) {
     return
   }
 
@@ -461,9 +509,9 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
   const obstacles: IObstacle[] = []
 
   // The image being dragged is where the pointer has it, from the block under its top edge
-  if (isDragRedone && current.drag) {
+  if (current.drag && !isNil(offset)) {
     const left = box.left + current.drag.left
-    const top = box.top + current.drag.top
+    const top = box.top + offset
     const at = view.posAtCoords({
       left: contentLeft + 1,
       top: Math.max(box.top + 1, top + 1),
@@ -528,17 +576,22 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
 
   if (!isAll && reached.length) {
     setLayout(view, layout)
-    layOut(view, false, [
-      ...fresh,
-      ...reached,
-    ])
 
-    return
+    return layOutPass(view, {
+      isFull: false,
+      offset,
+      only: [
+        ...fresh,
+        ...reached,
+      ],
+    })
   }
 
   // Keep where the images reach, for the next change to tell whether it needs a layout
   layout.bands.sort((a, b) => a.from - b.from)
   setLayout(view, layout)
+
+  return obstacles.find(o => o.isDragged)?.line
 }
 
 function placeImage(obstacle: IObstacle, top: number) {
@@ -827,14 +880,22 @@ function layOutTextBlock(view: EditorView, options: {
 
     // Choose the line while walking the reflowed text, before the preview
     // itself can change which words are under its top edge.
-    if (preview && !preview.hasLine && (line.top + line.bottom) / 2 >= preview.top && line.top < preview.bottom) {
+    if (preview && !preview.line && (line.top + line.bottom) / 2 >= preview.top && line.top < preview.bottom) {
       placeImage(preview, line.top)
-      preview.hasLine = true
+      preview.line = {
+        pos: posOnLine(view, {
+          line,
+          x: -Infinity,
+          from: blockStart,
+          to: blockEnd,
+        }),
+        top: line.top - bounds.y,
+      }
     }
 
     // First the images placed above: they decide what is left on this line
     const crossing = obstacles.filter(o => {
-      return o.isPlaced && (!o.isDragged || o.hasLine) && o.top < line.bottom && o.bottom > line.top
+      return o.isPlaced && (!o.isDragged || o.line) && o.top < line.bottom && o.bottom > line.top
     })
     const gapCount = layout.gaps.length
 

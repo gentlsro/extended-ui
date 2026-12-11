@@ -14,6 +14,7 @@ function handleToggleCodeBlock() {
       icon="i-material-symbols:code-blocks-outline-rounded"
       :label="$t('wysiwyg.commands.codeBlock')"
       shortcut="mod+alt+c"
+      :disabled="!editor?.can().toggleCodeBlock()"
       :active="!!(editor?.isActive('codeBlock'))"
       @click.stop.prevent="handleToggleCodeBlock"
     />
