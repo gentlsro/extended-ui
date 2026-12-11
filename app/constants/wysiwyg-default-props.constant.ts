@@ -27,7 +27,7 @@ export const WYSIWYG_DEFAULT_PROPS = {
       } as const
     },
     mentionClass() {
-      const base = 'bg-primary/5 dark:bg-primary/35 border border-primary text-primary dark:text-white'
+      const base = 'bg-secondary-ink/12 text-secondary-ink'
 
       return {
         base,

@@ -17,6 +17,13 @@ const isEditable = computed(() => editor.value?.isEditable)
 // A mention of a picker's section renders as that section says
 const mentionItem = computed(() => findWysiwygMention(mentions.value ?? [], node.value.attrs.mentionType))
 
+// Sectioned mentions carry no trigger character; the section's icon tells a task from a doc
+const sectionIcon = computed(() => {
+  return !mentionItem.value?.char && 'icon' in (mentionItem.value ?? {})
+    ? (mentionItem.value as { icon?: string }).icon
+    : undefined
+})
+
 const label = computed(() => {
   const { resolveFnc } = mentionItem.value ?? {}
 
@@ -55,7 +62,11 @@ const label = computed(() => {
       :class="mentionClass"
       :style="mentionStyle"
     >
-      {{ label }}
+      <span
+        v-if="sectionIcon"
+        class="wysiwyg-mention__icon"
+        :class="sectionIcon"
+      />{{ label }}
     </span>
 
     <Component
@@ -71,9 +82,7 @@ const label = computed(() => {
 
 <style lang="scss" scoped>
 .wysiwyg-mention {
-  display: inline-flex;
-  align-items: center;
-  vertical-align: top;
+  display: inline;
 
   &.ProseMirror-selectednode {
     border-radius: var(--radius-custom);
@@ -88,12 +97,23 @@ const label = computed(() => {
     cursor: move;
   }
 
+  // Sits in the line like text: same line height, a tint instead of a border
   &__text {
-    border-radius: var(--radius-custom);
-    padding-inline: calc(var(--spacing) * 1.5);
-    padding-block: 1px;
-    text-wrap: nowrap;
-    font-style: italic;
+    border-radius: calc(var(--spacing) * 1);
+    padding: 1px calc(var(--spacing) * 1);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+
+  &__icon {
+    display: inline-block;
+    width: 0.95em;
+    height: 0.95em;
+    margin-right: 0.2em;
+    vertical-align: -0.12em;
+    opacity: 0.8;
   }
 }
 </style>
