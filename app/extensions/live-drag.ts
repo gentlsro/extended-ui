@@ -6,7 +6,11 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { isInlineSizeImage } from '../functions/wysiwyg-image-layout'
 
-type ILiveDragState = { pos: number } | null
+type ILiveDragState = {
+  pos: number
+  /** Out of the layout while a ghost stands in for it, so the drop target is found in the layout after the drop */
+  isLifted?: boolean
+} | null
 
 type IDrag = {
   node: PMNode
@@ -35,7 +39,8 @@ type IDrag = {
 }
 
 const DRAG_THRESHOLD = 4
-const WORD_CHAR = /[\p{L}\p{N}_'’-]/u
+// What a drop does not split: a word with the punctuation around it, up to the spaces
+const NON_SPACE = /[^\s\uFFFC]/u
 
 export const liveDragKey = new PluginKey<ILiveDragState>('wysiwygLiveDrag')
 
@@ -79,10 +84,10 @@ export function liveDrag(payload: {
       }
 
       // The moves during a drag stay out of the history and the model: the model updates once, on the drop
-      function setDragging(view: EditorView, pos: number | null, tr = view.state.tr) {
+      function setDragging(view: EditorView, pos: number | null, tr = view.state.tr, isLifted = false) {
         tr.setMeta(liveDragKey, pos === null
           ? null
-          : { pos })
+          : { pos, isLifted })
         tr.setMeta('addToHistory', false)
         tr.setMeta('preventUpdate', true)
         view.dispatch(tr)
@@ -157,14 +162,22 @@ export function liveDrag(payload: {
           return
         }
 
-        // At the side of the paragraph, from the line it lands on
+        // At the side of the paragraph, from the line it lands on; on the next line when it does not fit beside the
+        // text before it on that one
         const rect = blockDom.getBoundingClientRect()
+        const style = getComputedStyle(blockDom)
+        const contentLeft = rect.left + Number.parseFloat(style.paddingLeft)
+        const contentRight = rect.right - Number.parseFloat(style.paddingRight)
         const { width, height } = drag.size
+        const fitsOnLine = caret.left - contentLeft + width <= contentRight - contentLeft
+        const top = fitsOnLine
+          ? caret.top
+          : caret.bottom
         const left = drag.node.attrs.float === 'left'
-          ? rect.left
-          : rect.right - width
+          ? contentLeft
+          : contentRight - width
 
-        drag.preview.style.transform = `translate3d(${left}px, ${caret.top}px, 0)`
+        drag.preview.style.transform = `translate3d(${left}px, ${top}px, 0)`
         drag.preview.style.width = `${width}px`
         drag.preview.style.height = `${height}px`
         drag.preview.hidden = false
@@ -202,7 +215,10 @@ export function liveDrag(payload: {
           : 'wysiwyg-drop-preview'
         preview.hidden = true
 
-        drag.size = { width: rect.width, height: rect.height }
+        // The outline takes the box the node takes in the text (the image with its padding)
+        const box = (nodeDom as Element).getBoundingClientRect()
+
+        drag.size = { width: box.width, height: box.height }
         drag.ghostOffset = { x: x - rect.left, y: y - rect.top }
         drag.ghost = ghost
         drag.preview = preview
@@ -221,7 +237,8 @@ export function liveDrag(payload: {
         drag?.preview?.remove()
       }
 
-      // Never into the middle of a word: to whichever end of it is closer
+      // Never into the middle of a word, nor between a word and its punctuation: to whichever space around it is
+      // closer
       function snapToWordBoundary(view: EditorView, pos: number) {
         const $pos = view.state.doc.resolve(pos)
 
@@ -232,7 +249,7 @@ export function liveDrag(payload: {
         // One character per position: inline atoms read as a single placeholder
         const text = $pos.parent.textBetween(0, $pos.parent.content.size, undefined, '\uFFFC')
         const offset = $pos.parentOffset
-        const isWordChar = (char?: string) => !!char && WORD_CHAR.test(char)
+        const isWordChar = (char?: string) => !!char && NON_SPACE.test(char)
 
         if (!isWordChar(text[offset - 1]) || !isWordChar(text[offset])) {
           return pos
@@ -342,11 +359,17 @@ export function liveDrag(payload: {
 
           drag.isMoving = true
           view.dom.classList.add('is-live-dragging')
-          setDragging(view, drag.pos, view.state.tr.setSelection(NodeSelection.create(view.state.doc, drag.pos)))
-
+          // The ghost copies the node's size, so before it leaves the layout
           if (drag.ghostMode) {
             createGhost(view, event.clientX, event.clientY)
           }
+
+          setDragging(
+            view,
+            drag.pos,
+            view.state.tr.setSelection(NodeSelection.create(view.state.doc, drag.pos)),
+            !!drag.ghostMode,
+          )
         }
 
         if (drag.ghostMode) {
@@ -382,7 +405,7 @@ export function liveDrag(payload: {
         const { isMoving, startPos, pos, node, frame, ghostMode } = drag
         // Where the outline showed it would land
         const dropTarget = ghostMode
-          ? ghostTargetPos(view, event.clientX, event.clientY) ?? drag.dropTarget
+          ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
           : undefined
 
         removeGhost()
@@ -457,12 +480,12 @@ export function liveDrag(payload: {
         let insertAt = tr.mapping.map(target)
         tr.insert(insertAt, node)
 
-        // And a space from the words around it where it lands
-        if (WORD_CHAR.test(charAt(insertAt + node.nodeSize))) {
+        // And a space from the text around it where it lands
+        if (NON_SPACE.test(charAt(insertAt + node.nodeSize))) {
           tr.insertText(' ', insertAt + node.nodeSize)
         }
 
-        if (WORD_CHAR.test(charAt(insertAt - 1))) {
+        if (NON_SPACE.test(charAt(insertAt - 1))) {
           tr.insertText(' ', insertAt)
           insertAt++
         }
@@ -563,6 +586,7 @@ export function liveDrag(payload: {
 
               return value
                 ? {
+                    ...value,
                     pos: tr.mapping.map(value.pos),
                   }
                 : null
@@ -581,7 +605,11 @@ export function liveDrag(payload: {
               }
 
               return DecorationSet.create(state.doc, [
-                Decoration.node(value.pos, value.pos + node.nodeSize, { class: 'is-live-dragged' }),
+                Decoration.node(value.pos, value.pos + node.nodeSize, {
+                  class: value.isLifted
+                    ? 'is-live-dragged is-lifted'
+                    : 'is-live-dragged',
+                }),
               ])
             },
           },

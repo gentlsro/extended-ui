@@ -131,6 +131,32 @@ type ISimpleSelector = { tag?: string, attrs: Array<{ name: string, value?: stri
 const SELECTOR_RE = /^([a-z][\w-]*|\*)?((?:\[[\w-]+(?:="[^"]*")?\])*)$/i
 const SELECTOR_ATTR_RE = /\[([\w-]+)(?:="([^"]*)")?\]/g
 
+const parseRulesCache = new WeakMap<Schema, ReturnType<typeof collectParseRules>>()
+
+// Highest priority first, as ProseMirror's own parser takes them (a task list's `ul[data-type="taskList"]` before
+// a bullet list's `ul`); equal ones in schema order
+function collectParseRules(schema: Schema) {
+  const byPriority = <T>(types: T[], rulesOf: (type: T) => TagParseRule[]) => types
+    .flatMap(type => rulesOf(type).map(rule => ({ type, rule })))
+    .sort((a, b) => (b.rule.priority ?? 50) - (a.rule.priority ?? 50))
+
+  return {
+    nodes: byPriority(Object.values(schema.nodes), type => (type.spec.parseDOM ?? []) as TagParseRule[]),
+    marks: byPriority(Object.values(schema.marks), type => (type.spec.parseDOM ?? []) as TagParseRule[]),
+  }
+}
+
+function parseRulesOf(schema: Schema) {
+  let rules = parseRulesCache.get(schema)
+
+  if (!rules) {
+    rules = collectParseRules(schema)
+    parseRulesCache.set(schema, rules)
+  }
+
+  return rules
+}
+
 // `tag`, `tag[attr]` and `tag[attr="value"]`, the selectors parse rules use; anything else does not match
 function parseSelector(selector: string): ISimpleSelector[] | undefined {
   const parts = selector.split(',').map(part => part.trim())
@@ -263,56 +289,48 @@ function htmlNodesToJson(nodes: HtmlNode[], schema: Schema): JSONContent[] {
       return []
     }
 
-    for (const nodeType of Object.values(schema.nodes)) {
-      const rules = (nodeType.spec.parseDOM ?? []) as TagParseRule[]
-
-      for (const rule of rules) {
-        if (!rule.tag || !matchesSelector(node, rule.tag)) {
-          continue
-        }
-
-        const attrs = rule.getAttrs
-          ? rule.getAttrs(toElementLike(node) as any)
-          : rule.attrs
-
-        if (attrs === false) {
-          continue
-        }
-
-        const content = nodeType.isLeaf
-          ? undefined
-          : htmlNodesToJson(node.children, schema)
-
-        return [
-          {
-            type: nodeType.name,
-            attrs: attrs ?? undefined,
-            ...(content?.length
-              ? { content }
-              : {}),
-          },
-        ]
+    for (const { type: nodeType, rule } of parseRulesOf(schema).nodes) {
+      if (!rule.tag || !matchesSelector(node, rule.tag)) {
+        continue
       }
+
+      const attrs = rule.getAttrs
+        ? rule.getAttrs(toElementLike(node) as any)
+        : rule.attrs
+
+      if (attrs === false) {
+        continue
+      }
+
+      const content = nodeType.isLeaf
+        ? undefined
+        : htmlNodesToJson(node.children, schema)
+
+      return [
+        {
+          type: nodeType.name,
+          attrs: attrs ?? undefined,
+          ...(content?.length
+            ? { content }
+            : {}),
+        },
+      ]
     }
 
-    for (const markType of Object.values(schema.marks)) {
-      const rules = (markType.spec.parseDOM ?? []) as TagParseRule[]
-
-      for (const rule of rules) {
-        if (!rule.tag || !matchesSelector(node, rule.tag)) {
-          continue
-        }
-
-        const attrs = rule.getAttrs
-          ? rule.getAttrs(toElementLike(node) as any)
-          : rule.attrs
-
-        if (attrs === false) {
-          continue
-        }
-
-        return withMark(htmlNodesToJson(node.children, schema), { type: markType.name, attrs: attrs ?? undefined })
+    for (const { type: markType, rule } of parseRulesOf(schema).marks) {
+      if (!rule.tag || !matchesSelector(node, rule.tag)) {
+        continue
       }
+
+      const attrs = rule.getAttrs
+        ? rule.getAttrs(toElementLike(node) as any)
+        : rule.attrs
+
+      if (attrs === false) {
+        continue
+      }
+
+      return withMark(htmlNodesToJson(node.children, schema), { type: markType.name, attrs: attrs ?? undefined })
     }
 
     return htmlNodesToJson(node.children, schema)

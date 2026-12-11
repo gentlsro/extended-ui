@@ -35,6 +35,18 @@ describe('wysiwyg static HTML', () => {
     expect(html).toContain('data-checked="true"')
   })
 
+  it('reads a task list from HTML as a task list, not a bullet list', () => {
+    const html = wysiwygContentToStaticHtml({
+      content: '<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><label><input type="checkbox"></label><div><p>Done</p></div></li></ul>',
+      contentType: 'html',
+      extensions,
+    })
+
+    expect(html).toContain('<ul data-type="taskList">')
+    expect(html).toContain('data-checked="true"')
+    expect(html).toContain('<p>Done</p>')
+  })
+
   it('renders JSON', () => {
     const html = wysiwygContentToStaticHtml({
       content: {

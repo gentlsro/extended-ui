@@ -59,6 +59,14 @@ const layout = computed(() => {
     : 'block'
 })
 
+// What the middle (no wrapping) button does for this image: a small one sits in the line of text, a bigger one
+// is centred on a line of its own
+const noWrapLabel = computed(() => {
+  return isInlineSizeImage(props.node.attrs.height)
+    ? $t('wysiwyg.imageInline')
+    : $t('wysiwyg.imageOwnLine')
+})
+
 const float = computed(() => {
   const float = props.node.attrs.float
 
@@ -391,8 +399,8 @@ function handleRemove() {
         icon="i-material-symbols:format-image-break-left-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'none' }"
-        :aria-label="$t('wysiwyg.imageInline')"
-        :tooltip="{ label: $t('wysiwyg.imageInline') }"
+        :aria-label="noWrapLabel"
+        :tooltip="{ label: noWrapLabel }"
         data-testid="wysiwyg-image-float-none"
         @mousedown.stop.prevent="setFloat('none')"
       />
@@ -483,6 +491,7 @@ function handleRemove() {
   &[data-layout='block'] {
     display: block;
     width: fit-content;
+    margin-inline: auto;
   }
 
   &[data-layout='inline'] {

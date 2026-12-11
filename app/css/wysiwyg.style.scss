@@ -44,6 +44,12 @@
     transition: opacity 120ms;
   }
 
+  // A ghost stands in for it while it is dragged; out of the layout, the drop target is found in the layout the
+  // drop will leave
+  .tiptap .is-lifted {
+    display: none !important;
+  }
+
   // The server render (until the editor mounts): what the node views draw, close enough not to shift
   .tiptap.is-static {
     .wysiwyg-static-mention {
@@ -75,6 +81,7 @@
       &[data-layout='block'] {
         display: block;
         width: fit-content;
+        margin-inline: auto;
       }
 
       &[data-layout='inline'] {
