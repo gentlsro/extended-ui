@@ -43,7 +43,13 @@ function handleSelection(item: IItem) {
 
   // When `replace` is true, we resolve and replace the mention with plain text
   if (replace) {
-    const resolvedText = resolveFnc?.(item.id) ?? displayText
+    const resolvedText = resolveFnc?.({
+      id: item.id,
+      label: item.label ?? item.id,
+      resolvedLabel: displayText,
+      mention: mentionActive.value,
+      type,
+    }) ?? displayText
 
     editor.value.commands.replacePreMentionWithText(resolvedText)
 

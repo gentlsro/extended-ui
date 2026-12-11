@@ -91,6 +91,7 @@ onMounted(() => {
               props.updateAttributes({ filepath: file.path })
             }
           },
+          onError: error => console.error('[Wysiwyg] File upload failed', error),
         })
       }
     }

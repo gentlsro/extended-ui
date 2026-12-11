@@ -98,7 +98,11 @@ defineExpose({
 
     <WysiwygMentionPicker />
 
-    <slot name="sink">
+    <!-- The toolbar's commands are for the full editor; inline presets have no blocks to format -->
+    <slot
+      v-if="!preset || preset === 'full'"
+      name="sink"
+    >
       <WysiwygSink
         v-bind="sinkProps"
       >

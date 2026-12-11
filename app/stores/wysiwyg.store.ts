@@ -96,6 +96,10 @@ function createStore(injectionKey?: string) {
       return !readonly.value
     })
 
+    // The toolbar offers files and images only when the editor takes them
+    const allowFiles = computed(() => !!wysiwygProps?.allowFiles)
+    const allowImages = computed(() => !!wysiwygProps?.image)
+
     const mentionListEl = ref<IListExposed>()
     const preMentionId = ref<string>()
     const mentionActive = ref<IWysiwygMention>()
@@ -135,6 +139,8 @@ function createStore(injectionKey?: string) {
       isFocused,
       model,
       isEditable,
+      allowFiles,
+      allowImages,
       files,
 
       contentType,

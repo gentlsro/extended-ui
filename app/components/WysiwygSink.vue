@@ -13,7 +13,7 @@ const mergedProps = computed(() => {
   return getComponentMergedProps('wysiwygSink', props) as IWysiwygSinkProps
 })
 
-const { isFocused, isEditable } = useWysiwygStore()
+const { isFocused, isEditable, allowFiles, allowImages } = useWysiwygStore()
 
 const sinkEl = useTemplateRef('sinkEl')
 const hasActiveMenu = ref(false)
@@ -107,8 +107,8 @@ const containerClasses = computed(() => {
 
       <div class="flex gap-px">
         <WysiwygCommandsLink />
-        <WysiwygCommandsFile />
-        <WysiwygCommandsImage />
+        <WysiwygCommandsFile v-if="allowFiles" />
+        <WysiwygCommandsImage v-if="allowImages" />
       </div>
 
       <div class="flex gap-px">

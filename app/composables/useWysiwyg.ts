@@ -317,7 +317,11 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       return
     }
 
-    const currentContent = getCurrentContent(editor.value)
+    // JSON content compares as text: `getJSON()` is a new object every time
+    const currentValue = getCurrentContent(editor.value)
+    const currentContent = typeof currentValue === 'object' && currentValue !== null
+      ? JSON.stringify(currentValue)
+      : currentValue
     const newContent = typeof newVal === 'object'
       ? JSON.stringify(newVal)
       : isInlineRich

@@ -177,7 +177,7 @@ function handleResetLineHeight() {
       </template>
 
       <div
-        class="flex flex-col gap-px p-1"
+        class="flex flex-col gap-px"
       >
         <span
           class="text-[0.875rem] font-semibold pl-[2px]"
@@ -219,7 +219,7 @@ function handleResetLineHeight() {
             ref="fontSizeInputEl"
             v-model="fontSize"
             size="sm"
-            class="w-22"
+            class="w-26"
             no-border
             :readonly="isActive()"
             :ui="{ control: `text-[0.75rem]! font-mono leading-none pt-1! pb-0! ${isParagraphActive ? '' : 'opacity-50'}` }"
@@ -242,7 +242,6 @@ function handleResetLineHeight() {
             :label="$t('general.reset')"
             class="text-negative"
             :disabled="isActive()"
-            disalbe-style="flat"
             @click.stop.prevent="handleReset"
           />
         </div>
