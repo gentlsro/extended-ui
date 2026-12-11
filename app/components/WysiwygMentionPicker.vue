@@ -196,7 +196,7 @@ const searchConfig = computed(() => {
   background-color: var(--color-white);
   padding-bottom: var(--spacing);
   &:where(.dark, .dark *) {
-    background-color: var(--color-dark-950);
+    background-color: var(--color-neutral-950);
   }
 
   // The sections lay out and scroll their own rows

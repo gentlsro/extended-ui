@@ -29,8 +29,7 @@ type IThemeSurface = {
 }
 
 /**
- * Editor themes that blend into the surface the editor sits on (`bg-white` /
- * `dark:bg-dark-950`), so the editor reads as part of the panel rather than a
+ * Editor themes that blend into the surface the editor sits on (`bg-surface`), so the editor reads as part of the panel rather than a
  * separate slab. Widget colours (suggestions, hovers) come from the One themes.
  */
 export function registerMonacoThemes(monaco: typeof Monaco) {

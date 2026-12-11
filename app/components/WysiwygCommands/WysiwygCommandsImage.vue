@@ -48,7 +48,7 @@ async function handleAddImage(files: FileModel[]) {
                 v-for="(file, idx) in imageFiles"
                 :key="idx"
                 :file
-                class="bg-white dark:bg-dark-950 cursor-pointer"
+                class="bg-surface cursor-pointer"
                 no-download-button
                 @click.stop.prevent="handleAddImage([file as FileModel])"
               />
@@ -57,7 +57,7 @@ async function handleAddImage(files: FileModel[]) {
 
           <div class="separator my-2">
             <div class="px-2 bg-white dark:bg-black z-1 rounded-custom">
-              <div class="text-caption uppercase">
+              <div class="text-sm tracking-wide text-ca uppercase">
                 {{ $t('queryBuilder.or') }}
               </div>
             </div>

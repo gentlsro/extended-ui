@@ -372,9 +372,9 @@ async function save() {
     no-transition
     :title="$t('imageZoom.preview')"
     :ui="{
-      base: 'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-dark-950! text-white!',
+      base: 'w-screen! h-[100dvh]! max-w-none! max-h-none! rounded-none! overflow-hidden! bg-neutral-950! text-white!',
       content: 'p-0! overflow-hidden! overscroll-none',
-      header: 'flex items-center gap-2 px-3 py-1 border-b border-b-neutral-700 bg-dark-950 text-white',
+      header: 'flex items-center gap-2 px-3 py-1 border-b border-b-neutral-700 bg-neutral-950 text-white',
     }"
     @hide="handleHide"
   >
@@ -634,7 +634,7 @@ async function save() {
   border-radius: var(--radius-custom);
   background-color: color-mix(in srgb, oklch(25.2% 0 0) 70%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-dark) 70%, transparent);
+    background-color: color-mix(in oklab, var(--color-neutral-800) 70%, transparent);
   }
   padding-inline: calc(var(--spacing) * 3);
   padding-block: var(--spacing);
@@ -661,12 +661,12 @@ async function save() {
   border-radius: var(--radius-custom);
   background-color: color-mix(in srgb, oklch(25.2% 0 0) 70%, transparent);
   @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-dark) 70%, transparent);
+    background-color: color-mix(in oklab, var(--color-neutral-800) 70%, transparent);
   }
   padding: calc(var(--spacing) * 2);
 
-  // UnoCSS attributify matches the native `disabled` attribute with the light-mode `disabled` shortcut (`bg-light-300`).
-  :deep(.btn.is-disabled) {
+  // The global `[disabled]` colours are for light surfaces; this toolbar sits on black.
+  :deep(.btn[data-disabled]) {
     background-color: transparent !important;
     color: var(--color-white) !important;
   }

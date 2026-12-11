@@ -107,7 +107,7 @@ defineExpose({
         v-bind="drawerProps"
       >
         <div
-          class="flex flex-col flex-grow overflow-auto bg-slate-100 dark:bg-dark-950 p-1 rounded-custom mx-1"
+          class="flex flex-col flex-grow overflow-auto bg-surface-muted p-1 rounded-custom mx-1"
         >
           <Wysiwyg
             v-bind="wysiwygProps"

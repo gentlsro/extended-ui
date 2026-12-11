@@ -104,7 +104,7 @@
   hr {
     background-color: var(--color-slate-300);
     &:where(.dark, .dark *) {
-      background-color: var(--color-dark-700);
+      background-color: var(--color-neutral-800);
     }
     height: 1px;
     padding: 0;
@@ -372,7 +372,7 @@
       font-weight: var(--font-weight-semibold);
       color: var(--color-neutral-800);
       &:where(.dark, .dark *) {
-        background-color: var(--color-dark-700);
+        background-color: var(--color-neutral-800);
       }
       &:where(.dark, .dark *) {
         color: var(--color-neutral-200);
@@ -384,7 +384,7 @@
       font-weight: var(--font-weight-semibold);
       color: var(--color-neutral-800);
       &:where(.dark, .dark *) {
-        background-color: var(--color-dark-700);
+        background-color: var(--color-neutral-800);
       }
       &:where(.dark, .dark *) {
         color: var(--color-neutral-200);
@@ -406,7 +406,7 @@
       &:where(.dark, .dark *) {
         background-color: color-mix(in srgb, oklch(22.21% 0 0) 60%, transparent);
         @supports (color: color-mix(in lab, red, red)) {
-          background-color: color-mix(in oklab, var(--color-dark-700) 60%, transparent);
+          background-color: color-mix(in oklab, var(--color-neutral-800) 60%, transparent);
         }
       }
     }

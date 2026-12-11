@@ -24,7 +24,7 @@ export default extendUIConfig({
           dragClass: 'drag',
         },
         ui: {
-          containerClass: 'border border-neutral-500/20 bg-white dark:bg-dark-900 hover:border-dashed hover:border-neutral-500/70',
+          containerClass: 'border border-neutral-500/20 bg-surface hover:border-dashed hover:border-neutral-500/70',
           contentClass: 'rounded-custom py-1',
           itemClass: () => 'cursor-default kanban-item',
         },
@@ -49,7 +49,7 @@ export default extendUIConfig({
       allowFiles: true,
       commandBtnProps: {
         size: 'xm',
-        class: 'color-ca bg-white/90 dark:bg-black/90',
+        class: 'text-ca bg-white/90 dark:bg-black/90',
         noBold: true,
         noUppercase: true,
         noDim: false,

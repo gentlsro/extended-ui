@@ -123,7 +123,7 @@ onMounted(() => {
       </span>
 
       <span
-        class="text-caption line-clamp-3"
+        class="text-sm tracking-wide text-ca line-clamp-3"
       >
         {{ filePath?.split('/').at(-1) }}
       </span>

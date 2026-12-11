@@ -1,7 +1,7 @@
 export const WYSIWYG_SINK_DEFAULT_PROPS = {
   ui: {
     containerClass(payload: { placement: 'top' | 'bottom', floating: boolean }) {
-      const base = 'relative flex gap-2 items-center w-full shrink-0 overflow-auto p-1 dark:bg-dark-950/90 bg-white/90'
+      const base = 'relative flex gap-2 items-center w-full shrink-0 overflow-auto p-1 bg-surface/90'
 
       const placementTop = '[&.placement--top]:order-first'
 

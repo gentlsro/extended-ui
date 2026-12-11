@@ -534,7 +534,7 @@ async function formatCode() {
     &:where(.dark, .dark *) {
       background-color: color-mix(in srgb, oklch(13.44% 0 0) 80%, transparent);
       @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-dark-950) 80%, transparent);
+        background-color: color-mix(in oklab, var(--color-neutral-950) 80%, transparent);
       }
     }
   }

@@ -169,7 +169,7 @@ function handleResetLineHeight() {
         <Btn
           v-bind="{ ...commandBtnProps, ...triggerProps }"
           :icon="btnProps.icon"
-          class="!gap-x-0 !pl-1 color-ca"
+          class="gap-x-0! pl-1! text-ca"
           :class="btnProps.class"
         >
           <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
@@ -180,7 +180,7 @@ function handleResetLineHeight() {
         class="flex flex-col gap-px p-1"
       >
         <span
-          class="font-rem-14 font-semibold pl-[2px]"
+          class="text-[0.875rem] font-semibold pl-[2px]"
         >
           {{ $t('wysiwyg.headings') }}
         </span>
@@ -200,7 +200,7 @@ function handleResetLineHeight() {
 
       <div class="flex flex-col">
         <span
-          class="font-rem-14 font-semibold pl-[2px]"
+          class="text-[0.875rem] font-semibold pl-[2px]"
         >
           {{ $t('wysiwyg.paragraph') }}
         </span>
@@ -222,7 +222,7 @@ function handleResetLineHeight() {
             class="w-22"
             no-border
             :readonly="isActive()"
-            :ui="{ control: `font-rem-12! font-mono leading-none pt-1! pb-0! ${isParagraphActive ? '' : 'disabled'}` }"
+            :ui="{ control: `text-[0.75rem]! font-mono leading-none pt-1! pb-0! ${isParagraphActive ? '' : 'opacity-50'}` }"
             @update:model-value="handleSetFontSize"
           >
             <template
@@ -230,7 +230,7 @@ function handleResetLineHeight() {
               #append
             >
               <span
-                class="font-rem-12 text-caption"
+                class="text-[0.75rem] tracking-wide text-ca"
               >
                 px
               </span>
@@ -250,7 +250,7 @@ function handleResetLineHeight() {
 
       <div class="flex flex-col gap-px">
         <span
-          class="font-rem-14 font-semibold pl-[2px]"
+          class="text-[0.875rem] font-semibold pl-[2px]"
         >
           {{ $t('wysiwyg.lineHeight') }}
         </span>

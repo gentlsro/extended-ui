@@ -48,7 +48,7 @@ function handleHide() {
       <Form
         :ui="{
           controls: 'pt-2',
-          content: 'bg-white dark:bg-dark-950 rounded-custom',
+          content: 'bg-surface rounded-custom',
         }"
         :focus-first-input="false"
         @submit="handleSubmit"
@@ -66,14 +66,14 @@ function handleHide() {
               class="flex flex-col py-1"
             >
               <span>{{ item.ref.name }}</span>
-              <span class="text-caption">{{ formatBytes(item.ref.size) }}</span>
+              <span class="text-sm tracking-wide text-ca">{{ formatBytes(item.ref.size) }}</span>
             </div>
           </template>
         </Selector>
 
         <div class="separator">
           <div class="h-px bg-ca" />
-          <span class="text-caption">{{ $t('queryBuilder.or') }}</span>
+          <span class="text-sm tracking-wide text-ca">{{ $t('queryBuilder.or') }}</span>
           <div class="h-px bg-ca" />
         </div>
 
