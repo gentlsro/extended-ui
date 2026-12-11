@@ -9,11 +9,12 @@ export function isInlineSizeImage(height: unknown) {
 }
 
 /**
- * The side an image floats to, the text wrapping around it. A bigger image always wraps (on the left unless it
- * says otherwise): one that does not leaves an empty gap beside it. Only a small one sits in the line of text
+ * The side an image floats to, the text wrapping around it, or `none` when it sits in the line of text (set
+ * explicitly with `float: 'none'`). An image with no setting sits in the line when it is small, and wraps on the
+ * left when it is bigger
  */
 export function wysiwygImageFloat(attrs: { float?: unknown, height?: unknown }): 'left' | 'right' | 'none' {
-  if (attrs.float === 'left' || attrs.float === 'right') {
+  if (attrs.float === 'left' || attrs.float === 'right' || attrs.float === 'none') {
     return attrs.float
   }
 

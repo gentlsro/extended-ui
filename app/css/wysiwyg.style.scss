@@ -706,3 +706,17 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
   background: color-mix(in oklab, var(--color-primary) 10%, transparent);
   transition: transform 90ms ease-out;
 }
+
+// Where the dragged image (in the line of text) will land
+.wysiwyg-drop-caret {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10001;
+  pointer-events: none;
+  will-change: transform;
+  border-radius: 2px;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+  transition: transform 60ms ease-out;
+}

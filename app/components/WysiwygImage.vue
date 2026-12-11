@@ -203,12 +203,9 @@ function setAttrs(attrs: Record<string, unknown>) {
     .run()
 }
 
+// `none` is stored too: a bigger image with no setting wraps on the left, see `wysiwygImageFloat`
 function setFloat(float: string) {
-  setAttrs({
-    float: float === 'none'
-      ? null
-      : float,
-  })
+  setAttrs({ float })
 }
 
 function setObjectFit(objectFit: string | null) {
@@ -288,6 +285,7 @@ function handleRemove() {
     class="wysiwyg-image-wrapper"
     :data-resizing="isResizing || undefined"
     :data-layout="layout"
+    :data-small="canSitInLine || undefined"
     :style="{ float }"
     :data-upload-state="uploadState"
   >
@@ -377,7 +375,6 @@ function handleRemove() {
       />
 
       <Btn
-        v-if="canSitInLine"
         size="xs"
         icon="i-material-symbols:format-image-break-left-rounded"
         :ripple="false"
@@ -470,10 +467,13 @@ function handleRemove() {
   border-radius: var(--radius-custom);
   padding: var(--spacing);
 
-  // A small image in the line of text: its menu sits above it instead of covering it
+  // In the line of text, its middle on the middle of the text
   &[data-layout='inline'] {
     vertical-align: middle;
+  }
 
+  // A small image in the line of text: its menu sits above it instead of covering it
+  &[data-layout='inline'][data-small] {
     .float-menu {
       top: auto;
       bottom: calc(100% + var(--spacing));
@@ -630,7 +630,7 @@ function handleRemove() {
     }
 
     // No room for it on a small image in the line of text
-    &[data-layout='inline'] .zoom-btn {
+    &[data-layout='inline'][data-small] .zoom-btn {
       display: none !important;
     }
   }

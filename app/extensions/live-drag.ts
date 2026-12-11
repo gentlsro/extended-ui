@@ -4,7 +4,7 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
+import { isInlineSizeImage, wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
 
 type ILiveDragState = {
   pos: number
@@ -23,10 +23,11 @@ type IDrag = {
   lastX: number
   lastY: number
   /**
-   * Floated images would jump around if moved live: they stay put while a ghost follows the pointer, and land
-   * between two words on the drop, at the side from that line on
+   * Nodes that would jump around if moved live stay put while a ghost follows the pointer, and land between two
+   * words on the drop: floated images (`float`, at the side from that line on, an outline shows where) and bigger
+   * images in the line of text (`inline`, a caret shows where)
    */
-  ghostMode?: 'float'
+  ghostMode?: 'float' | 'inline'
   /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
   grabX: number
   dropTarget?: number
@@ -103,6 +104,11 @@ export function liveDrag(payload: {
         if (floatOf(node) !== 'none') {
           return 'float'
         }
+
+        // A bigger image in the line: moving it live pushes the text under the pointer away
+        if (node.type.name === 'wysiwygImage' && !isInlineSizeImage(node.attrs.height)) {
+          return 'inline'
+        }
       }
 
       // Between two words in the text under the pointer
@@ -145,6 +151,16 @@ export function liveDrag(payload: {
         }
 
         const caret = view.coordsAtPos(drag.dropTarget)
+
+        // A caret where it will land in the line
+        if (drag.ghostMode === 'inline') {
+          drag.preview.style.transform = `translate3d(${caret.left - 1}px, ${caret.top}px, 0)`
+          drag.preview.style.width = '3px'
+          drag.preview.style.height = `${caret.bottom - caret.top}px`
+          drag.preview.hidden = false
+
+          return
+        }
 
         const blockDom = view.nodeDOM(view.state.doc.resolve(drag.dropTarget).before())
 
@@ -200,7 +216,9 @@ export function liveDrag(payload: {
         ghost.style.width = `${rect.width}px`
         ghost.style.height = `${rect.height}px`
 
-        preview.className = 'wysiwyg-drop-preview'
+        preview.className = drag.ghostMode === 'inline'
+          ? 'wysiwyg-drop-caret'
+          : 'wysiwyg-drop-preview'
         preview.hidden = true
 
         // The outline takes the box the node takes in the text (the image with its padding)
