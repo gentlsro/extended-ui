@@ -214,7 +214,12 @@ export function liveDrag(payload: {
           ? Math.round((left - content.left) / room * 1000) / 1000
           : 0
 
-        return { ...box, left: content.left + freeX * room, freeX }
+        return {
+          ...box,
+          left,
+          freeX,
+          wrapLeft: content.left + freeX * room,
+        }
       }
 
       // Tells the `freeWrap` extension where the dragged free image is, so the text makes room for it there
@@ -229,16 +234,17 @@ export function liveDrag(payload: {
         const { lastX, lastY } = drag
         const target = ghostTargetPos(view, lastX, lastY)
         drag.dropTarget = target
-        moveGhost(lastX, lastY, box)
+
+        // Only the text wraps at the drop anchor. Keep the grabbed point under the pointer.
+        moveGhost(lastX, lastY, box.left)
 
         const preview: IFreeWrapDrag | null = target === undefined
           ? null
           : {
               pos: target,
-              left: box.left,
+              left: box.wrapLeft,
               width: box.width,
               height: box.height,
-              place: top => moveGhost(lastX, lastY, { left: box.left, top }),
             }
 
         view.dispatch(view.state.tr
@@ -374,20 +380,16 @@ export function liveDrag(payload: {
         doc.body.append(ghost)
       }
 
-      function moveGhost(x: number, y: number, box?: { left: number, top: number }) {
+      function moveGhost(x: number, y: number, boxLeft?: number) {
         if (!drag?.ghost || !drag.ghostOffset) {
           return
         }
 
-        const left = box && drag.boxOffset
-          ? box.left + drag.boxOffset.x
+        const left = boxLeft !== undefined && drag.boxOffset
+          ? boxLeft + drag.boxOffset.x
           : x - drag.ghostOffset.x
 
-        const top = box && drag.boxOffset
-          ? box.top + drag.boxOffset.y
-          : y - drag.ghostOffset.y
-
-        drag.ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`
+        drag.ghost.style.transform = `translate3d(${left}px, ${y - drag.ghostOffset.y}px, 0)`
       }
 
       function removeGhost() {

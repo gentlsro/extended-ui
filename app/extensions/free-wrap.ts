@@ -51,7 +51,6 @@ export type IFreeWrapDrag = {
   left: number
   width: number
   height: number
-  place: (top: number) => void
 }
 
 type ILayout = {
@@ -531,15 +530,6 @@ function layOut(view: EditorView, isFull: boolean, only?: IBand[]) {
     ])
 
     return
-  }
-
-  // A centered editor can move as gaps are inserted. Position the fixed preview
-  // against the final layout, including any shift from the last gap.
-  const preview = obstacles.find(o => o.isDragged)
-
-  if (preview && current.drag && preview.isPlaced) {
-    followEditor(view, obstacles, bounds)
-    current.drag.place(preview.top)
   }
 
   // Keep where the images reach, for the next change to tell whether it needs a layout
