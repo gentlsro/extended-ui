@@ -3,8 +3,15 @@ import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
 const { editor } = useWysiwygStore()
 
+// After the current block: a divider never replaces selected text
 function handleSetHorizontalRule() {
-  editor.value?.chain().focus().setHorizontalRule().run()
+  const $to = editor.value?.state.selection.$to
+
+  if (!$to) {
+    return
+  }
+
+  editor.value?.chain().focus().setTextSelection($to.end()).setHorizontalRule().run()
 }
 </script>
 
