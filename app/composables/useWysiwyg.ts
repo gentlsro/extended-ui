@@ -15,6 +15,7 @@ import { horizontalLine } from '../extensions/horizontal-line'
 import { fontSize } from '../extensions/font-size'
 import { textStyle } from '../extensions/text-style'
 import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
+import { wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
@@ -350,8 +351,22 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
     }
   })
 
+  // Before the editor mounts (and on the server) the content shows as plain HTML, so a refresh is not empty
+  const staticHtml = computed(() => {
+    if (editor.value) {
+      return ''
+    }
+
+    return wysiwygContentToStaticHtml({
+      content: toEditorContent(payload.model.value, payload.mentions ?? []),
+      contentType: editorContentType.value,
+      extensions: extensions.value,
+    })
+  })
+
   return {
     editor,
+    staticHtml,
     commit: () => editor.value && updateModel(editor.value),
   }
 }

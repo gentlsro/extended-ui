@@ -564,7 +564,7 @@ ol[data-type='taskList'] > li::before {
 // A grip reaches the item, so hovering anywhere between the two shows the item's grip, not its parent's
 $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' fill='%239ca3af'%3E%3Ccircle cx='2' cy='2' r='1'/%3E%3Ccircle cx='6' cy='2' r='1'/%3E%3Ccircle cx='2' cy='6' r='1'/%3E%3Ccircle cx='6' cy='6' r='1'/%3E%3Ccircle cx='2' cy='10' r='1'/%3E%3Ccircle cx='6' cy='10' r='1'/%3E%3C/svg%3E");
 
-.ProseMirror[contenteditable='true'] {
+.ProseMirror:is([contenteditable='true'], .is-static-editable) {
   // Outermost lists get a gutter for the grips
   :is(ul, ol):not([data-type='taskList']):not(li *) {
     padding-left: 40px;

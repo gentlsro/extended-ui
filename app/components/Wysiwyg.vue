@@ -31,6 +31,7 @@ const store = useWysiwygStore({ wysiwygProps: props }) as ReturnType<typeof useW
 
 const {
   editor,
+  staticHtml,
   emits: storeEmits,
   mentionClass: mentionClassStore,
   mentionStyle: mentionStyleStore,
@@ -90,11 +91,27 @@ defineExpose({
     :style="containerStyle"
   >
     <EditorContent
+      v-if="editor"
       :editor
       class="wysiwyg"
       :class="[contentClass, { 'is-ctrl': isCtrl }]"
       :style="contentStyle"
     />
+
+    <!-- On the server and until the editor mounts: the content as the editor renders it, so a refresh is not empty -->
+    <div
+      v-else
+      class="wysiwyg"
+      :class="contentClass"
+      :style="contentStyle"
+    >
+      <div
+        class="tiptap ProseMirror is-static"
+        :class="{ 'is-static-editable': !readonly }"
+        translate="no"
+        v-html="staticHtml"
+      />
+    </div>
 
     <WysiwygMentionPicker />
 

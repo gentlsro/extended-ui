@@ -122,7 +122,7 @@ function createStore(injectionKey?: string) {
       } as IUseWysiwygPayload
     })
 
-    const { editor, commit } = useWysiwyg(wysiwygPayload.value)
+    const { editor, staticHtml, commit } = useWysiwyg(wysiwygPayload.value)
 
     watch(readonly, newVal => {
       if (editor.value) {
@@ -160,6 +160,7 @@ function createStore(injectionKey?: string) {
       mentionsConfig,
 
       editor,
+      staticHtml,
       commit,
 
       emits,
