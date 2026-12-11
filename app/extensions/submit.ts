@@ -1,4 +1,5 @@
 import { Extension } from '@tiptap/core'
+import { splitTaskItem } from './task-item'
 
 type SubmitExtensionOptions = {
   onSubmit: () => void
@@ -48,7 +49,7 @@ export function submit(options: (() => void) | SubmitExtensionOptions) {
         // Standard block-level Enter: splits list/task items (or lifts empty ones), newlines in code, or splits paragraphs
         'Shift-Enter': () => this.editor.commands.first(({ commands }) => [
           () => commands.splitListItem('listItem'),
-          () => commands.splitListItem('taskItem'),
+          () => commands.command(splitTaskItem),
           () => commands.newlineInCode(),
           () => commands.createParagraphNear(),
           () => commands.liftEmptyBlock(),

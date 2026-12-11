@@ -24,6 +24,17 @@ const extensions = [
 ]
 
 describe('wysiwyg static HTML', () => {
+  it('renders a cancelled task as struck before hydration and leaves its child open', () => {
+    const html = wysiwygContentToStaticHtml({
+      content: '- [-] Skip\n  - [ ] Keep',
+      contentType: 'markdown',
+      extensions,
+    })
+    expect(html).toContain('<p><s>Skip</s></p>')
+    expect(html).toContain('<p>Keep</p>')
+    expect(html).not.toContain('data-checked="true"')
+  })
+
   it('keeps task tokenizers local to each render', () => {
     const marked = new MarkdownManager({ extensions: [] }).instance
     const count = () => marked.defaults.extensions?.block?.length ?? 0

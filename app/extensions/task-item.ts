@@ -1,4 +1,5 @@
 import { InputRule, renderNestedMarkdownContent } from '@tiptap/core'
+import type { Command, JSONContent } from '@tiptap/core'
 import { TaskItem } from '@tiptap/extension-list'
 import type { TaskItemOptions } from '@tiptap/extension-list'
 
@@ -15,9 +16,56 @@ declare module '@tiptap/core' {
 }
 
 /**
- * Matches `[] `, `[ ] `, `[x] ` or `[X] ` typed at the start of a list item
+ * Matches a task marker typed at the start of a list item
  */
-const TASK_IN_LIST_REGEX = /^\s*\[([ x]?)\]\s$/i
+const TASK_IN_LIST_REGEX = /^\s*\[([ x-]?)\]\s$/i
+
+function hasStrike(node: JSONContent) {
+  return node.marks?.some(mark => mark.type === 'strike')
+}
+
+function isLabel(node: JSONContent) {
+  return node.type === 'mention' || (node.type === 'text' && !!node.text?.trim())
+}
+
+// Only the first paragraph is the task's label. Ignore breaks, whitespace
+// and attachments. Nested items have their own status.
+function cancelledTask(node: JSONContent) {
+  const [title, ...children] = node.content ?? []
+  if (node.attrs?.checked || !title?.content) {
+    return
+  }
+
+  const label = title.content.filter(isLabel)
+  if (!label.length || !label.every(hasStrike)) {
+    return
+  }
+
+  // The marker carries the strike. Keep other marks and the live document intact.
+  const content = title.content.map(part => ({
+    ...part,
+    marks: part.marks?.filter(mark => mark.type !== 'strike'),
+  }))
+
+  return {
+    ...node,
+    content: [
+      { ...title, content },
+      ...children,
+    ],
+  }
+}
+
+// A new task starts open even if the previous one ended in struck text.
+export const splitTaskItem: Command = ({ commands, tr, dispatch }) => {
+  const split = commands.splitListItem('taskItem')
+  const strike = tr.doc.type.schema.marks.strike
+  if (split && dispatch && strike && !tr.selection.$from.parent.content.size) {
+    tr.removeStoredMark(strike)
+  }
+
+  return split
+}
 
 /**
  * Task item that
@@ -30,8 +78,37 @@ export function taskItem(options?: Partial<TaskItemOptions>) {
   return TaskItem.extend({
     draggable: true,
 
+    parseMarkdown: (token, h) => {
+      const content = h.parseInline(token.tokens ?? [])
+      if (!token.tokens?.length && token.text) {
+        content.push(h.createTextNode(token.text))
+      }
+
+      if (token.cancelled) {
+        for (const part of content) {
+          if (isLabel(part) && !hasStrike(part)) {
+            part.marks = [
+              ...(part.marks ?? []),
+              { type: 'strike' },
+            ]
+          }
+        }
+      }
+
+      return h.createNode('taskItem', { checked: !!token.checked }, [
+        h.createNode('paragraph', {}, content),
+        ...h.parseChildren(token.nestedTokens ?? []),
+      ])
+    },
+
     renderMarkdown: (node, h, ctx) => {
-      const marker = ctx?.meta?.parentAttrs?.numeric ? `${(ctx.index ?? 0) + 1}. ` : '- '
+      const marker = ctx?.meta?.parentAttrs?.numeric
+        ? `${(ctx.index ?? 0) + 1}. `
+        : '- '
+      const cancelled = cancelledTask(node)
+      if (cancelled) {
+        return renderNestedMarkdownContent(cancelled, h, `${marker}[-] `)
+      }
 
       return renderNestedMarkdownContent(node, h, `${marker}[${node.attrs?.checked ? 'x' : ' '}] `)
     },
@@ -66,6 +143,7 @@ export function taskItem(options?: Partial<TaskItemOptions>) {
       return {
         ...this.parent?.(),
 
+        Enter: () => this.editor.commands.command(splitTaskItem),
         Tab: () => this.editor.commands.sinkTaskItem(),
       }
     },
@@ -80,19 +158,36 @@ export function taskItem(options?: Partial<TaskItemOptions>) {
             const { $from } = state.selection
             const listItem = $from.node(-1)
 
-            const isFirstParagraphOfListItem = $from.parent.type.name === 'paragraph'
-              && listItem?.type.name === 'listItem'
-              && $from.index(-1) === 0
-
-            if (!isFirstParagraphOfListItem) {
+            const cancelled = match[1] === '-'
+            const inTask = listItem.type === this.type
+            const inList = inTask || listItem.type.name === 'listItem'
+            if ($from.parent.type.name !== 'paragraph' || (inList && $from.index(-1) !== 0)
+              || (!cancelled && listItem.type.name !== 'listItem')) {
               return null
             }
 
-            chain()
-              .deleteRange(range)
-              .toggleTaskList()
-              .updateAttributes(this.name, { checked: match[1]?.toLowerCase() === 'x' })
-              .run()
+            const task = chain().deleteRange(range)
+            if (!inTask) {
+              task.toggleTaskList()
+            }
+            task.updateAttributes(this.name, { checked: match[1]?.toLowerCase() === 'x' })
+            if (cancelled) {
+              task.command(({ tr }) => {
+                const title = tr.selection.$from
+                const strike = state.schema.mark('strike')
+                if (title.parent.content.size) {
+                  tr.addMark(title.start(), title.end(), strike)
+                } else {
+                  // Appending a trailing paragraph would clear the stored
+                  // strike before the first letter. Defer it to the next edit.
+                  tr.setMeta('skipTrailingNode', true)
+                }
+                tr.addStoredMark(strike)
+
+                return true
+              })
+            }
+            task.run()
           },
         }),
       ]

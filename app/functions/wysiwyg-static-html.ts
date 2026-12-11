@@ -100,12 +100,10 @@ function renderNode(node: ProseMirrorNode, renderers: IWysiwygStaticRenderers = 
     return html
   })
 
-  if (custom !== undefined) {
-    return custom
-  }
+  if (custom !== undefined || node.isText) {
+    const html = custom ?? escapeHtml(node.text ?? '')
 
-  if (node.isText) {
-    return node.marks.toReversed().reduce((inner, mark) => renderMark(mark, inner), escapeHtml(node.text ?? ''))
+    return node.marks.toReversed().reduce((inner, mark) => renderMark(mark, inner), html)
   }
 
   let content = ''

@@ -6,8 +6,9 @@ import type { TaskListOptions } from '@tiptap/extension-list'
 /**
  * Matches a markdown task item, bulleted (`- [ ] Task`) or numbered (`1. [ ] Task`)
  */
-const TASK_ITEM_MARKDOWN_REGEX = /^(\s*)([-+*]|\d+[.)])\s+\[([ x])\]\s(.*)$/i
-const TASK_START = /^\s*(?:[-+*]|\d+[.)])\s+\[[ x]\]\s/i
+const TASK_ITEM_MARKDOWN_REGEX = /^(\s*)([-+*]|\d+[.)])\s+\[([ x-])\]\s(.*)$/i
+const TASK_START = /^\s*(?:[-+*]|\d+[.)])\s+\[[ x-]\]\s/i
+const PLAIN_LIST_BEFORE_TASK = /^(?:(?:[-+*]|\d+[.)])[ \t].*\n+)+?(?=(?:[-+*]|\d+[.)])[ \t]+\[[ x-]\]\s)/i
 
 /**
  * Block-level HTML that starts a block of its own (CommonMark HTML blocks 1–6), inline HTML such as
@@ -106,6 +107,7 @@ function parseTaskItems(src: string, lexer: MarkdownLexerConfiguration) {
       mainContent,
       indentLevel,
       checked: match[3]!.toLowerCase() === 'x',
+      cancelled: match[3] === '-',
       numeric: /\d/.test(match[2]!),
       text: mainContent,
       tokens: lexer.inlineTokens(mainContent),
@@ -226,7 +228,19 @@ export function taskList(options?: Partial<TaskListOptions>) {
       name: 'taskList',
       level: 'block',
       start: src => src.search(TASK_START),
-      tokenize: (src, _tokens, lexer) => tokenizeTaskList(src, lexer),
+      tokenize: (src, _tokens, lexer) => {
+        const tasks = tokenizeTaskList(src, lexer)
+        if (tasks) {
+          return tasks
+        }
+
+        // Marked otherwise consumes a following [-] as literal bullet text.
+        // Let it parse the preceding list, then resume at the cancelled task.
+        const prefix = src.match(PLAIN_LIST_BEFORE_TASK)?.[0]
+        if (prefix) {
+          return lexer.blockTokens(prefix)[0]
+        }
+      },
     },
   }).configure({
     ...options,
