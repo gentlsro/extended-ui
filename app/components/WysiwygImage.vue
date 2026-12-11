@@ -2,6 +2,12 @@
 import { nodeViewProps, NodeViewWrapper } from '@tiptap/vue-3'
 
 import { useWysiwygStore } from '../stores/wysiwyg.store'
+import {
+  applyUploadedImageSrc,
+  registerWysiwygImageUpload,
+  uploadWysiwygImage,
+  wysiwygImageUploads,
+} from '../functions/insert-file-image'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
@@ -68,11 +74,49 @@ const file = computed(() => {
   })
 })
 
+// An inline image being uploaded shows the local file and its progress
+const upload = computed(() => {
+  const dataId = props.node.attrs.dataId
+
+  return dataId
+    ? wysiwygImageUploads.get(dataId)
+    : undefined
+})
+
+const uploadState = computed(() => {
+  const _file = upload.value?.file
+
+  if (!_file || upload.value?.uploadedSrc) {
+    return undefined
+  }
+
+  return _file.hasError ? 'failed' : 'uploading'
+})
+
+const uploadProgress = computed(() => upload.value?.file.uploadProgress ?? 0)
+
+// Undo/redo can bring back the node from before its upload finished
+watchEffect(() => {
+  const uploadedSrc = upload.value?.uploadedSrc
+
+  if (uploadedSrc && !props.node.attrs.src) {
+    applyUploadedImageSrc(editor.value, props.node.attrs.dataId, uploadedSrc)
+  }
+})
+
+function retryUpload() {
+  uploadWysiwygImage(props.node.attrs.dataId, () => useWysiwygStore())
+}
+
 const fileSrc = computed(() => {
   const src = props.node.attrs.src
 
   if (src) {
     return src
+  }
+
+  if (upload.value) {
+    return upload.value.uploadedSrc ?? upload.value.previewUrl
   }
 
   if (file.value instanceof FileModel) {
@@ -101,11 +145,22 @@ function openPreview() {
 // Drawing: the drawn image replaces the shown one, which is kept (the first one, across several drawings) to go back to
 const canRevertDrawing = computed(() => !!props.node.attrs.originalSrc)
 
-function handleDrawSave(dataUrl: string) {
-  props.updateAttributes({
-    src: dataUrl,
-    originalSrc: props.node.attrs.originalSrc ?? props.node.attrs.src,
-  })
+async function handleDrawSave(dataUrl: string) {
+  const originalSrc = props.node.attrs.originalSrc ?? props.node.attrs.src
+
+  if (!modifiers.value?.uploadFilesImmediately) {
+    props.updateAttributes({ src: dataUrl, originalSrc })
+
+    return
+  }
+
+  // Uploaded like a dropped image, so the drawing does not go in the model as a data URL
+  const blob = await (await fetch(dataUrl)).blob()
+  const name = `${(props.node.attrs.alt || 'image').replace(/\.\w+$/, '')}-drawing.png`
+  const { dataId } = registerWysiwygImageUpload(new File([blob], name, { type: blob.type || 'image/png' }))
+
+  props.updateAttributes({ src: '', dataId, originalSrc })
+  uploadWysiwygImage(dataId, () => useWysiwygStore())
 }
 
 function revertDrawing() {
@@ -196,6 +251,7 @@ function handleRemove() {
     as="span"
     class="wysiwyg-image-wrapper"
     :style="{ float }"
+    :data-upload-state="uploadState"
   >
     <img
       :data-id="node.attrs.dataId"
@@ -209,6 +265,42 @@ function handleRemove() {
       draggable="false"
       @dblclick.stop.prevent="openPreview()"
     >
+
+    <!-- Upload: a thin bar while it runs, a way out when it fails -->
+    <span
+      v-if="uploadState === 'uploading'"
+      class="wysiwyg-image__progress"
+      role="progressbar"
+      :aria-valuenow="uploadProgress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      :style="{ transform: `scaleX(${Math.max(uploadProgress, 8) / 100})` }"
+    />
+
+    <span
+      v-else-if="uploadState === 'failed'"
+      class="wysiwyg-image__failed"
+      role="alert"
+    >
+      <span class="sr-only">{{ $t('file.uploadFailed') }}</span>
+
+      <!-- Icons only: it has to fit on small images too -->
+      <Btn
+        size="xs"
+        icon="i-lucide:rotate-cw"
+        :tooltip="{ label: `${$t('file.uploadFailed')}: ${$t('table.retry')}` }"
+        @mousedown.stop.prevent
+        @click.stop.prevent="retryUpload"
+      />
+
+      <Btn
+        size="xs"
+        icon="i-lucide:x"
+        :tooltip="{ label: $t('file.remove') }"
+        @mousedown.stop.prevent
+        @click.stop.prevent="deleteNode()"
+      />
+    </span>
 
     <Btn
       class="zoom-btn"
@@ -333,6 +425,35 @@ function handleRemove() {
 
     width: attr(width px);
     height: attr(height px);
+  }
+
+  &[data-upload-state] .wysiwyg-image {
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+
+  .wysiwyg-image__progress {
+    position: absolute;
+    left: var(--spacing);
+    right: var(--spacing);
+    bottom: var(--spacing);
+    height: 2px;
+    background: var(--color-primary);
+    transform-origin: left;
+    transition: transform 0.2s ease-out;
+  }
+
+  .wysiwyg-image__failed {
+    position: absolute;
+    inset: var(--spacing);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing);
+    border: 1px dashed var(--color-negative);
+    border-radius: inherit;
+    background: color-mix(in oklab, var(--color-surface) 70%, transparent);
+    color: var(--color-negative);
   }
 
   &.ProseMirror-selectednode {
