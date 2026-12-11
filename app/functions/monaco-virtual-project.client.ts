@@ -145,12 +145,25 @@ export async function refreshMonacoModelDiagnostics(
   const getWorker = language === 'typescript'
     ? monaco.languages.typescript.getTypeScriptWorker
     : monaco.languages.typescript.getJavaScriptWorker
-  const workerFactory = await getWorker()
-  const worker = await workerFactory(model.uri)
-  const diagnostics = [
-    ...await worker.getSyntacticDiagnostics(model.uri.toString()),
-    ...await worker.getSemanticDiagnostics(model.uri.toString()),
-  ]
+  let diagnostics: Monaco.languages.typescript.Diagnostic[]
+  try {
+    const workerFactory = await getWorker()
+    if (model.isDisposed()) {
+      return
+    }
+    const worker = await workerFactory(model.uri)
+    diagnostics = [
+      ...await worker.getSyntacticDiagnostics(model.uri.toString()),
+      ...await worker.getSemanticDiagnostics(model.uri.toString()),
+    ]
+  } catch (error) {
+    // The editor can unmount (e.g. a keyed remount on a language switch) while the worker still answers for its model.
+    // The worker then no longer knows the file: "Could not find source file". Nothing is left to mark in that case.
+    if (model.isDisposed() || String((error as Error)?.message ?? error).includes('Could not find source file')) {
+      return
+    }
+    throw error
+  }
   if (model.isDisposed()) {
     return
   }
@@ -184,7 +197,10 @@ function flattenDiagnosticMessage(message: string | { messageText: string, next?
     return message
   }
 
-  return [message.messageText, ...(message.next ?? []).map(flattenDiagnosticMessage)].join(' ')
+  return [
+    message.messageText,
+    ...(message.next ?? []).map(flattenDiagnosticMessage),
+  ].join(' ')
 }
 
 function releaseMonacoProject(uri: string) {
