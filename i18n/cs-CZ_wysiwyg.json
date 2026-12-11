@@ -1,5 +1,8 @@
 {
   "wysiwyg": {
+    "imageFloatLeft": "Vlevo, text obtéká",
+    "imageInline": "V řádku s textem",
+    "imageFloatRight": "Vpravo, text obtéká",
     "h1": "H1",
     "h2": "H2",
     "h3": "H3",

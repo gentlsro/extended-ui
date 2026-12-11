@@ -177,12 +177,27 @@ const objectFitOptions = [
   { label: 'Scale Down', id: 'scale-down' },
 ]
 
+// The image stays selected, so its menu stays open for the next change
 function setFloat(float: string) {
-  if (float === 'none') {
-    props.updateAttributes({ float: null })
-  } else {
-    props.updateAttributes({ float })
+  const pos = props.getPos()
+
+  if (typeof pos !== 'number') {
+    return
   }
+
+  props.editor.chain()
+    .command(({ tr }) => {
+      tr.setNodeMarkup(pos, undefined, {
+        ...props.node.attrs,
+        float: float === 'none'
+          ? null
+          : float,
+      })
+
+      return true
+    })
+    .setNodeSelection(pos)
+    .run()
 }
 
 function setObjectFit(objectFit: string | null) {
@@ -328,25 +343,34 @@ function handleRemove() {
     >
       <Btn
         size="xs"
-        icon="i-material-symbols:format-align-left-rounded"
+        icon="i-material-symbols:format-image-left-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'left' }"
+        :aria-label="$t('wysiwyg.imageFloatLeft')"
+        :tooltip="{ label: $t('wysiwyg.imageFloatLeft') }"
+        data-testid="wysiwyg-image-float-left"
         @mousedown.stop.prevent="setFloat('left')"
       />
 
       <Btn
         size="xs"
-        icon="i-material-symbols:format-align-center-rounded"
+        icon="i-material-symbols:format-image-inline-left-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'none' }"
+        :aria-label="$t('wysiwyg.imageInline')"
+        :tooltip="{ label: $t('wysiwyg.imageInline') }"
+        data-testid="wysiwyg-image-float-none"
         @mousedown.stop.prevent="setFloat('none')"
       />
 
       <Btn
         size="xs"
-        icon="i-material-symbols:format-align-right-rounded"
+        icon="i-material-symbols:format-image-right-rounded"
         :ripple="false"
         :class="{ 'is-active': float === 'right' }"
+        :aria-label="$t('wysiwyg.imageFloatRight')"
+        :tooltip="{ label: $t('wysiwyg.imageFloatRight') }"
+        data-testid="wysiwyg-image-float-right"
         @mousedown.stop.prevent="setFloat('right')"
       />
 
