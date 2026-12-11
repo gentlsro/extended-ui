@@ -10,7 +10,6 @@ export function wysiwygImageNode() {
     inline: true,
     group: 'inline',
     selectable: true,
-    draggable: true,
     atom: true,
 
     parseHTML() {

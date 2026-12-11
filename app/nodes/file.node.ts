@@ -9,7 +9,6 @@ export function fileNode() {
     name: 'wysiwygFile',
     group: 'inline',
     inline: true, // Ensure the node is inline
-    draggable: true,
     // atom: true,
 
     parseHTML() {

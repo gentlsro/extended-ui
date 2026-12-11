@@ -19,6 +19,7 @@ import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
 import { fileHandler } from '../extensions/file-handler'
+import { liveDrag } from '../extensions/live-drag'
 import { details } from '../extensions/details'
 import { inlinePreset } from '../extensions/inline-preset'
 import { inlineRichTextStyle } from '../extensions/inline-rich-text-style'
@@ -136,6 +137,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         ? [fileHandler({ getStore: () => payload.getWysiwygStore() })]
         : []),
       fileNode(),
+      liveDrag({ selector: '.wysiwyg-image-wrapper, .wysiwyg-file', types: ['wysiwygImage', 'wysiwygFile'] }),
 
       ...(payload.onSubmit
         ? [submit({

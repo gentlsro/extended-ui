@@ -195,7 +195,6 @@ const downloadUrl = computedAsync(async () => {
     as="span"
     class="wysiwyg-file"
     :data-state="file ? uploadState : 'removed'"
-    data-drag-handle
   >
     <template v-if="file">
       <img

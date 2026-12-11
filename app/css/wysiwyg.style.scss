@@ -24,6 +24,26 @@
     outline-style: none;
   }
 
+  /* Files and images drag through the text (extensions/live-drag.ts) */
+  .tiptap[contenteditable='true'] :is(.wysiwyg-file, .wysiwyg-image-wrapper) {
+    cursor: grab;
+  }
+
+  .tiptap.is-live-dragging {
+    cursor: grabbing;
+    user-select: none;
+
+    * {
+      cursor: grabbing !important;
+    }
+  }
+
+  .tiptap .is-live-dragged {
+    opacity: 0.6;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+    transition: opacity 120ms;
+  }
+
   /* Placeholder (at the top) */
   .tiptap[contenteditable='true'] p.is-editor-empty:first-child::before {
     color: #9ca3af;

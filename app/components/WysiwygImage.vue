@@ -195,7 +195,6 @@ function handleRemove() {
   <NodeViewWrapper
     as="span"
     class="wysiwyg-image-wrapper"
-    data-drag-handle
     :style="{ float }"
   >
     <img
@@ -207,6 +206,7 @@ function handleRemove() {
       :src="fileSrc"
       :style="[node.attrs.style, { objectFit }]"
       class="wysiwyg-image"
+      draggable="false"
       @dblclick.stop.prevent="openPreview()"
     >
 
