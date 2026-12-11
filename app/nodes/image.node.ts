@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from '@tiptap/vue-3'
 
 import { createVueNodeViewRenderer } from '../functions/create-vue-node-view-renderer'
+import { wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
 
 import WysiwygImageComponent from '../components/WysiwygImage.vue'
 
@@ -94,7 +95,13 @@ export function wysiwygImageNode() {
         // Where across the text a free image sits, see `wysiwygImageFloat`
         freeX: {
           default: null,
-          parseHTML: element => element.getAttribute('data-free-x'),
+          parseHTML: element => {
+            const value = element.getAttribute('data-free-x')
+
+            return value === null
+              ? null
+              : wysiwygImageFreeX(value)
+          },
           renderHTML: attributes => {
             if (attributes.freeX === null || attributes.freeX === undefined) {
               return {}

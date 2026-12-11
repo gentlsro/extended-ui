@@ -5,6 +5,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { isInlineSizeImage, wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
+import { wysiwygLineTopAt } from '../functions/wysiwyg-text-lines'
 
 type ILiveDragState = {
   pos: number
@@ -243,7 +244,7 @@ export function liveDrag(payload: {
           const content = contentBoxOf(view)
           const room = Math.max(0, content.right - content.left - box.width)
           const left = Math.min(Math.max(box.left, content.left), content.left + room)
-          const top = view.coordsAtPos(drag.dropTarget, 1).top
+          const top = wysiwygLineTopAt(view, drag.dropTarget)
 
           drag.freeX = room > 0
             ? (left - content.left) / room

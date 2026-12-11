@@ -6,6 +6,7 @@ import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
+import { wysiwygTextLines } from '../functions/wysiwyg-text-lines'
 import { liveDragKey } from './live-drag'
 
 type IGap = {
@@ -334,57 +335,21 @@ function freeImagesOf(state: EditorState) {
   return images
 }
 
-// The line boxes of a text block, top to bottom, without the images drawn over it
-function linesOf(el: HTMLElement, skip: IRect[]) {
-  const range = el.ownerDocument.createRange()
-  const lines: ILine[] = []
-
-  range.selectNodeContents(el)
-
-  for (const rect of range.getClientRects()) {
-    const isSkipped = skip.some(s => rect.left >= s.left - 1 && rect.right <= s.right + 1
-      && rect.top >= s.top - 1 && rect.bottom <= s.bottom + 1)
-
-    if (isSkipped || rect.height < 2) {
-      continue
-    }
-
-    const mid = (rect.top + rect.bottom) / 2
-    const line = lines.find(l => mid > l.top && mid < l.bottom)
-
-    if (line) {
-      line.top = Math.min(line.top, rect.top)
-      line.bottom = Math.max(line.bottom, rect.bottom)
-      line.left = Math.min(line.left, rect.left)
-      line.right = Math.max(line.right, rect.right)
-    } else {
-      lines.push({
-        top: rect.top,
-        bottom: rect.bottom,
-        left: rect.left,
-        right: rect.right,
-      })
-    }
-  }
-
-  return lines.sort((a, b) => a.top - b.top)
-}
-
-// The line an inline position is on, read from the text next to it (the image there is drawn elsewhere)
+// The line an inline position is on, read from the text next to it (the image there is drawn elsewhere). The text
+// after it first: an image dropped at the start of a line has the end of the line above before it
 function lineOfPos(view: EditorView, pos: number, lines: ILine[]) {
   const $pos = view.state.doc.resolve(pos)
   const candidates: [number, -1 | 1][] = []
-
-  if ($pos.nodeBefore) {
-    candidates.push([pos, -1])
-  }
-
   const after = $pos.nodeAfter
     ? pos + $pos.nodeAfter.nodeSize
     : pos
 
   if (view.state.doc.resolve(after).nodeAfter) {
     candidates.push([after, 1])
+  }
+
+  if ($pos.nodeBefore) {
+    candidates.push([pos, -1])
   }
 
   for (const [at, side] of candidates) {
@@ -564,7 +529,7 @@ function walkBlocks(
   bounds: { contentLeft: number, contentRight: number },
 ) {
   const { doc } = view.state
-  const imageRects = () => obstacles.map(o => o.el.getBoundingClientRect())
+  const images = obstacles.map(o => o.el)
 
   for (;;) {
     const next = obstacles.filter(o => !o.isPlaced).sort((a, b) => a.pos - b.pos)[0]
@@ -636,7 +601,7 @@ function walkBlocks(
         obstacles,
         layout,
         bounds,
-        imageRects,
+        images,
       })
     }
 
@@ -654,9 +619,9 @@ function layOutTextBlock(view: EditorView, options: {
   obstacles: IObstacle[]
   layout: ILayoutMeta
   bounds: { contentLeft: number, contentRight: number }
-  imageRects: () => DOMRect[]
+  images: Element[]
 }) {
-  const { el, node, pos, obstacles, layout, bounds, imageRects } = options
+  const { el, node, pos, obstacles, layout, bounds, images } = options
   const blockStart = pos + 1
   const blockEnd = pos + 1 + node.content.size
   // One character per position, inline nodes as one placeholder
@@ -664,31 +629,18 @@ function layOutTextBlock(view: EditorView, options: {
   const anchored = obstacles.filter(o => !o.isPlaced && o.pos >= blockStart && o.pos < blockEnd)
   let settled = -Infinity
 
-  for (let guard = 0; guard < 500; guard++) {
-    const lines = linesOf(el, imageRects())
-    // By its middle: a taller chip on a line reaches up into the line above
-    const line = lines.find(l => (l.top + l.bottom) / 2 > settled)
+  // The line now at the place of `line` (a gap before it moved the text on it)
+  const lineAt = (line: ILine) => {
+    return wysiwygTextLines(el, images).find(l => {
+      return (l.top + l.bottom) / 2 > line.top && (l.top + l.bottom) / 2 < line.bottom
+    }) ?? line
+  }
 
-    if (!line) {
-      return
-    }
-
-    // The images whose position is in this block are placed at the top of the line it is on
-    for (const obstacle of anchored.filter(o => !o.isPlaced)) {
-      if (lineOfPos(view, obstacle.pos, lines) === line) {
-        placeImage(obstacle, line.top)
-      }
-    }
-
-    settled = line.bottom
-
-    const crossing = obstacles
-      .filter(o => o.isPlaced && o.top < line.bottom && o.bottom > line.top)
-      .sort((a, b) => a.left - b.left)
-
-    for (const obstacle of crossing) {
-      // Read the line again: a gap before this one moved the text on it
-      const now = linesOf(el, imageRects()).find(l => (l.top + l.bottom) / 2 > line.top && (l.top + l.bottom) / 2 < line.bottom) ?? line
+  // Gaps on `line` for the images that cross it, left to right; false when what follows fits on neither side of one
+  // and its gap took the rest of the image's height instead
+  const addGaps = (line: ILine, crossing: IObstacle[]) => {
+    for (const obstacle of crossing.sort((a, b) => a.left - b.left)) {
+      const now = lineAt(line)
       const gap = gapFor(view, {
         line: now,
         obstacle,
@@ -713,11 +665,44 @@ function layOutTextBlock(view: EditorView, options: {
         settled = last.top + last.height
         setLayout(view, layout)
 
-        break
+        return false
       }
 
       layout.gaps.push({ ...gap, top: now.top })
       setLayout(view, layout)
+    }
+
+    return true
+  }
+
+  for (let guard = 0; guard < 500; guard++) {
+    // By its middle: a taller chip on a line reaches up into the line above
+    const line = wysiwygTextLines(el, images).find(l => (l.top + l.bottom) / 2 > settled)
+
+    if (!line) {
+      return
+    }
+
+    settled = line.bottom
+
+    // First the images placed above: they decide what is left on this line
+    const crossing = obstacles.filter(o => o.isPlaced && o.top < line.bottom && o.bottom > line.top)
+
+    if (!addGaps(line, crossing)) {
+      continue
+    }
+
+    // Then the images whose position is on what is left of it start at its top, and get their gaps on it too
+    const now = lineAt(line)
+    const lines = wysiwygTextLines(el, images)
+    const starting = anchored.filter(o => !o.isPlaced && lineOfPos(view, o.pos, lines)?.top === now.top)
+
+    for (const obstacle of starting) {
+      placeImage(obstacle, now.top)
+    }
+
+    if (starting.length) {
+      addGaps(now, starting)
     }
   }
 }
