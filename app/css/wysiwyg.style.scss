@@ -162,9 +162,9 @@
     color: #6a737d;
   }
 
-  // Paragraphs
+  // Paragraphs. No `align-content` here: on a block it starts a new formatting context, so a paragraph holding a
+  // floated image grows to the image's height and the text after it no longer wraps beside the image
   p {
-    align-content: center;
     margin: 0 0 8px 0;
 
     &:last-child {
