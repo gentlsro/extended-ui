@@ -12,7 +12,11 @@ import { wysiwygMarkdownToHtml } from '../app/functions/wysiwyg-markdown-to-html
  */
 
 const manager = new MarkdownManager({
-  extensions: [StarterKit.configure({ paragraph: false, heading: false }), ...alignableBlocks(), textAlignment()],
+  extensions: [
+    StarterKit.configure({ paragraph: false, heading: false }),
+    ...alignableBlocks(),
+    textAlignment(),
+  ],
   markedOptions: { gfm: true },
 })
 
@@ -44,7 +48,15 @@ describe('text alignment in markdown', () => {
   it('writes nothing for left, the default', () => {
     const doc: JSONContent = {
       type: 'doc',
-      content: [{ type: 'paragraph', attrs: { textAlign: 'left' }, content: [{ type: 'text', text: 'Left' }] }],
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { textAlign: 'left' },
+          content: [
+            { type: 'text', text: 'Left' },
+          ],
+        },
+      ],
     }
 
     expect(manager.serialize(doc)).toBe('Left')
