@@ -59,6 +59,7 @@
     "@types/sortablejs": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
+    "happy-dom": "catalog:",
     "sass-embedded": "catalog:",
     "vue-tsc": "catalog:"
   }
