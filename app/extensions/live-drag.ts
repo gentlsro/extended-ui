@@ -19,9 +19,9 @@ type IDrag = {
   lastX: number
   lastY: number
   /**
-   * Nodes that would jump around if moved live stay put while a ghost follows the pointer: floated images
-   * (`float`, they anchor at a paragraph's start) and images on a line of their own (`block`, they land between
-   * two words and break the text there)
+   * Nodes that would jump around if moved live stay put while a ghost follows the pointer, and land between two
+   * words on the drop: floated images (`float`, at the side from that line on) and images on a line of their own
+   * (`block`, they break the text there)
    */
   ghostMode?: 'float' | 'block'
   /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
@@ -44,10 +44,10 @@ export const liveDragKey = new PluginKey<ILiveDragState>('wysiwygLiveDrag')
  * itself moves to the pointer once per frame, so the text reflows around it as it will after the drop, and the
  * whole drag is one undo step.
  *
- * A floated image is not where its position in the text is: it sits at the side of the paragraph it is anchored
- * in, so moving it live made it jump around away from the pointer. It stays put instead, a lifted copy of it
- * follows the pointer, an outline shows where it will land (the side of the paragraph under the pointer), and the
- * drop anchors it at that paragraph's start. Neither touches the document until the drop, so nothing reflows and
+ * A floated image is not drawn where its position in the text is: it sits at the side, from the line of that
+ * position on, so moving it live made it jump around away from the pointer. It stays put instead, a lifted copy
+ * of it follows the pointer, an outline shows where it will land (the side of the line under the pointer), and the
+ * drop puts it between the words there. Neither touches the document until the drop, so nothing reflows and
  * nothing re-renders while dragging
  */
 export function liveDrag(payload: {
@@ -117,31 +117,10 @@ export function liveDrag(payload: {
         return target
       }
 
+      // Both kinds land between two words: a floated image then sits at the side from that line on, and the text
+      // after it fills the space beside it
       function ghostTargetPos(view: EditorView, x: number, y: number) {
-        return drag?.ghostMode === 'block'
-          ? blockTargetPos(view, x, y)
-          : floatTargetPos(view, x, y)
-      }
-
-      // The textblock under the pointer, for a floated node: its content start, where the node will anchor
-      function floatTargetPos(view: EditorView, x: number, y: number) {
-        const coords = view.posAtCoords({ left: x, top: y })
-
-        if (!coords || !drag) {
-          return
-        }
-
-        const $pos = view.state.doc.resolve(coords.pos)
-
-        for (let depth = $pos.depth; depth >= 0; depth--) {
-          const node = $pos.node(depth)
-
-          if (node.inlineContent) {
-            return node.type.contentMatch.matchType(drag.node.type)
-              ? $pos.start(depth)
-              : undefined
-          }
-        }
+        return blockTargetPos(view, x, y)
       }
 
       // Shows where a floated node will land; keeps the last target while the pointer is between paragraphs, so
@@ -160,10 +139,10 @@ export function liveDrag(payload: {
           return
         }
 
+        const caret = view.coordsAtPos(drag.dropTarget)
+
         // A caret where the text will break
         if (drag.ghostMode === 'block') {
-          const caret = view.coordsAtPos(drag.dropTarget)
-
           drag.preview.style.transform = `translate3d(${caret.left - 1}px, ${caret.top}px, 0)`
           drag.preview.style.width = '3px'
           drag.preview.style.height = `${caret.bottom - caret.top}px`
@@ -178,13 +157,14 @@ export function liveDrag(payload: {
           return
         }
 
+        // At the side of the paragraph, from the line it lands on
         const rect = blockDom.getBoundingClientRect()
         const { width, height } = drag.size
         const left = drag.node.attrs.float === 'left'
           ? rect.left
           : rect.right - width
 
-        drag.preview.style.transform = `translate3d(${left}px, ${rect.top}px, 0)`
+        drag.preview.style.transform = `translate3d(${left}px, ${caret.top}px, 0)`
         drag.preview.style.width = `${width}px`
         drag.preview.style.height = `${height}px`
         drag.preview.hidden = false
@@ -423,8 +403,8 @@ export function liveDrag(payload: {
           return
         }
 
-        // An image on a line of its own never moved either: it lands between the words it was dropped on
-        if (ghostMode === 'block') {
+        // It never moved: it lands between the words it was dropped on, in one step
+        if (ghostMode) {
           setDragging(view, null)
 
           if (dropTarget === undefined || dropTarget === pos || dropTarget === pos + node.nodeSize) {
@@ -434,29 +414,6 @@ export function liveDrag(payload: {
           }
 
           view.dispatch(moveNode(view, node, pos, dropTarget))
-
-          return
-        }
-
-        // A floated node never moved: it anchors at the start of the paragraph it was dropped on
-        if (ghostMode === 'float') {
-          setDragging(view, null)
-
-          const $from = view.state.doc.resolve(pos)
-          const isSameAnchor = dropTarget === undefined || (dropTarget === $from.start() && $from.parentOffset === 0)
-
-          if (isSameAnchor) {
-            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
-
-            return
-          }
-
-          const tr = view.state.tr
-          tr.delete(pos, pos + node.nodeSize)
-          const insertAt = tr.mapping.map(dropTarget)
-          tr.insert(insertAt, node)
-          tr.setSelection(NodeSelection.create(tr.doc, insertAt))
-          view.dispatch(tr)
 
           return
         }
