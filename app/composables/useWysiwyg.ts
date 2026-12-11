@@ -18,12 +18,13 @@ import { alignableBlocks, textAlignment } from '../extensions/text-alignment'
 import type { IWysiwygStaticRenderers } from '../functions/wysiwyg-static-html'
 import { escapeHtml, wysiwygContentToStaticHtml } from '../functions/wysiwyg-static-html'
 import { findWysiwygMention } from '../functions/find-wysiwyg-mention'
-import { wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
+import { wysiwygImageFallbackFloat } from '../functions/wysiwyg-image-layout'
 import { list } from '../extensions/list'
 import { wysiwygLinkNode } from '../extensions/link'
 import { submit } from '../extensions/submit'
 import { fileHandler } from '../extensions/file-handler'
 import { liveDrag } from '../extensions/live-drag'
+import { freeWrap } from '../extensions/free-wrap'
 import { details } from '../extensions/details'
 import { inlinePreset } from '../extensions/inline-preset'
 import { inlineRichTextStyle } from '../extensions/inline-rich-text-style'
@@ -143,6 +144,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         : []),
       fileNode(),
       liveDrag({ selector: '.wysiwyg-image-wrapper, .wysiwyg-file', types: ['wysiwygImage', 'wysiwygFile'] }),
+      ...(payload?.image ? [freeWrap()] : []),
 
       ...(payload.onSubmit
         ? [submit({
@@ -389,7 +391,7 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         + `<div><summary>${renderContent(summary)}</summary>${contentHtml}</div></div>`
     },
     wysiwygImage: node => {
-      const { src, alt, width, height, float, style } = node.attrs
+      const { src, alt, width, height, float, style, freeX } = node.attrs
       const attrs = Object.entries({
         src: src ?? '',
         alt: alt ?? '',
@@ -400,8 +402,8 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
         .filter(([name, value]) => name === 'src' || name === 'alt' || (value !== null && value !== undefined && value !== ''))
         .map(([name, value]) => `${name}="${escapeHtml(String(value))}"`)
         .join(' ')
-      // A bigger image always wraps the text around it, see `wysiwygImageFloat`
-      const side = wysiwygImageFloat({ float, height })
+      // A free image cannot have the text on both sides without the editor: it wraps on its closer side
+      const side = wysiwygImageFallbackFloat({ float, height, freeX })
       const floatStyle = side === 'none'
         ? ''
         : ` style="float: ${side}"`

@@ -91,6 +91,18 @@ export function wysiwygImageNode() {
             return { float: attributes.float }
           },
         },
+        // Where across the text a free image sits, see `wysiwygImageFloat`
+        freeX: {
+          default: null,
+          parseHTML: element => element.getAttribute('data-free-x'),
+          renderHTML: attributes => {
+            if (attributes.freeX === null || attributes.freeX === undefined) {
+              return {}
+            }
+
+            return { 'data-free-x': attributes.freeX }
+          },
+        },
         objectFit: {
           default: null,
           parseHTML: element => element.getAttribute('data-object-fit'),
@@ -115,6 +127,7 @@ export function wysiwygImageNode() {
       const style = node.attrs?.style ?? ''
       const float = node.attrs?.float ?? ''
       const objectFit = node.attrs?.objectFit ?? ''
+      const freeX = node.attrs?.freeX ?? ''
       const originalSrc = node.attrs?.originalSrc ?? ''
 
       // Build attributes string, only including non-empty values
@@ -126,6 +139,7 @@ export function wysiwygImageNode() {
         height ? `height="${height}"` : '',
         style ? `style="${style}"` : '',
         float ? `float="${float}"` : '',
+        freeX !== '' ? `data-free-x="${freeX}"` : '',
         objectFit ? `data-object-fit="${objectFit}"` : '',
         originalSrc ? `data-original-src="${originalSrc}"` : '',
       ].filter(Boolean).join(' ')

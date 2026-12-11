@@ -720,3 +720,28 @@ $list-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wi
   box-shadow: 0 0 0 1.5px var(--color-surface);
   transition: transform 60ms ease-out;
 }
+
+// Free images (see the `freeWrap` extension): the gap in a line the image sits over, and the space a block that
+// does not wrap keeps above itself to start below the image
+.wysiwyg-free-gap {
+  display: inline-block;
+  height: 1px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.wysiwyg-free-spacer {
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+// A free image is placed against the text block it is in, so it moves along with that block
+.tiptap :is(p, h1, h2, h3, h4, h5, h6):has(> .wysiwyg-image-wrapper[data-layout='free']) {
+  position: relative;
+}
+
+// While the gaps are worked out, finding the text at a point goes through the images
+.tiptap.is-free-wrap-measuring .wysiwyg-image-wrapper[data-layout='free'] {
+  pointer-events: none;
+}

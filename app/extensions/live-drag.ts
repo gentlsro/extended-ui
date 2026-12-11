@@ -4,7 +4,7 @@ import { NodeSelection, Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
-import { isInlineSizeImage, wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
+import { isInlineSizeImage, wysiwygImageFloat, wysiwygImageFreeX } from '../functions/wysiwyg-image-layout'
 
 type ILiveDragState = {
   pos: number
@@ -27,7 +27,7 @@ type IDrag = {
    * words on the drop: floated images (`float`, at the side from that line on, an outline shows where) and bigger
    * images in the line of text (`inline`, a caret shows where)
    */
-  ghostMode?: 'float' | 'inline'
+  ghostMode?: 'float' | 'inline' | 'free'
   /** Where in the node it was grabbed, from its left edge: that spot stays under the pointer */
   grabX: number
   dropTarget?: number
@@ -36,6 +36,10 @@ type IDrag = {
   /** Where the floated node will land: an outline of its size at the side of the target paragraph */
   preview?: HTMLElement
   size?: { width: number, height: number }
+  /** Where the image is in its box (the padding around it), so the box follows the ghost */
+  boxOffset?: { x: number, y: number }
+  /** A free image: where across the text it will land (`freeX`), as the outline shows */
+  freeX?: number
 }
 
 const DRAG_THRESHOLD = 4
@@ -101,7 +105,14 @@ export function liveDrag(payload: {
       }
 
       function ghostModeOf(node: PMNode) {
-        if (floatOf(node) !== 'none') {
+        const float = floatOf(node)
+
+        // Anywhere over the text: it lands where the outline is, from the line under its top edge
+        if (float === 'free') {
+          return 'free'
+        }
+
+        if (float !== 'none') {
           return 'float'
         }
 
@@ -129,14 +140,83 @@ export function liveDrag(payload: {
         return target
       }
 
-      // A floated image sits at the side from the line it lands on, and the text after it fills the space beside it
+      // A floated image sits at the side from the line it lands on, and the text after it fills the space beside it.
+      // A free image sits over the text from the line under its top edge: its position in the text is the start of
+      // that line
       function ghostTargetPos(view: EditorView, x: number, y: number) {
+        if (drag?.ghostMode === 'free') {
+          const box = ghostBox(x, y)
+
+          if (!box) {
+            return
+          }
+
+          const contentLeft = contentBoxOf(view).left
+          const coords = textPosAtCoords(view, contentLeft + 1, box.top + 6)
+
+          if (coords === undefined) {
+            return
+          }
+
+          const $target = view.state.doc.resolve(coords)
+
+          return $target.parent.type.contentMatch.matchType(drag.node.type)
+            ? wordStartOf(view, coords)
+            : undefined
+        }
+
         return blockTargetPos(view, x, y)
+      }
+
+      // The box (the image with its padding) of the ghost for the pointer at `x`, `y`
+      function ghostBox(x: number, y: number) {
+        if (!drag?.ghostOffset || !drag.boxOffset || !drag.size) {
+          return
+        }
+
+        const left = x - drag.ghostOffset.x - drag.boxOffset.x
+        const top = y - drag.ghostOffset.y - drag.boxOffset.y
+
+        return {
+          left,
+          top,
+          width: drag.size.width,
+          height: drag.size.height,
+        }
+      }
+
+      // The editor's content box: a free image's place across the text is a share of it
+      function contentBoxOf(view: EditorView) {
+        const rect = view.dom.getBoundingClientRect()
+        const style = getComputedStyle(view.dom)
+
+        return {
+          left: rect.left + Number.parseFloat(style.paddingLeft),
+          right: rect.right - Number.parseFloat(style.paddingRight),
+        }
+      }
+
+      // Back to the start of the word at `pos`, so a free image's position does not split a word
+      function wordStartOf(view: EditorView, pos: number) {
+        const $pos = view.state.doc.resolve(pos)
+        const text = $pos.parent.textBetween(0, $pos.parent.content.size, undefined, '\uFFFC')
+        let offset = $pos.parentOffset
+
+        while (offset > 0 && NON_SPACE.test(text[offset - 1] ?? '')) {
+          offset--
+        }
+
+        return $pos.start() + offset
       }
 
       // Shows where a floated node will land; keeps the last target while the pointer is between paragraphs, so
       // the outline does not flicker
       function setDropTarget(view: EditorView, start: number | undefined) {
+        // A free image's outline follows the pointer across the text even when the line under it stays the same
+        if (drag?.ghostMode === 'free' && start === undefined) {
+          placePreview(view)
+        }
+
         if (!drag || start === undefined) {
           return
         }
@@ -151,6 +231,30 @@ export function liveDrag(payload: {
         }
 
         const caret = view.coordsAtPos(drag.dropTarget)
+
+        // Where the ghost is across the text (kept inside it), from the top of the line it lands on
+        if (drag.ghostMode === 'free') {
+          const box = ghostBox(drag.lastX, drag.lastY)
+
+          if (!box) {
+            return
+          }
+
+          const content = contentBoxOf(view)
+          const room = Math.max(0, content.right - content.left - box.width)
+          const left = Math.min(Math.max(box.left, content.left), content.left + room)
+          const top = view.coordsAtPos(drag.dropTarget, 1).top
+
+          drag.freeX = room > 0
+            ? (left - content.left) / room
+            : 0
+          drag.preview.style.transform = `translate3d(${left}px, ${top}px, 0)`
+          drag.preview.style.width = `${box.width}px`
+          drag.preview.style.height = `${box.height}px`
+          drag.preview.hidden = false
+
+          return
+        }
 
         // A caret where it will land in the line
         if (drag.ghostMode === 'inline') {
@@ -225,6 +329,7 @@ export function liveDrag(payload: {
         const box = (nodeDom as Element).getBoundingClientRect()
 
         drag.size = { width: box.width, height: box.height }
+        drag.boxOffset = { x: rect.left - box.left, y: rect.top - box.top }
         drag.ghostOffset = { x: x - rect.left, y: y - rect.top }
         drag.ghost = ghost
         drag.preview = preview
@@ -408,7 +513,7 @@ export function liveDrag(payload: {
           return
         }
 
-        const { isMoving, startPos, pos, node, frame, ghostMode } = drag
+        const { isMoving, startPos, pos, node, frame, ghostMode, freeX } = drag
         // Where the outline showed it would land
         const dropTarget = ghostMode
           ? drag.dropTarget ?? ghostTargetPos(view, event.clientX, event.clientY)
@@ -433,6 +538,25 @@ export function liveDrag(payload: {
         }
 
         // It never moved: it lands between the words it was dropped on, in one step
+        if (ghostMode === 'free') {
+          setDragging(view, null)
+
+          if (dropTarget === undefined || freeX === undefined) {
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)))
+
+            return
+          }
+
+          view.dispatch(moveFreeNode(view, {
+            node,
+            from: pos,
+            target: dropTarget,
+            freeX,
+          }))
+
+          return
+        }
+
         if (ghostMode) {
           setDragging(view, null)
 
@@ -495,6 +619,37 @@ export function liveDrag(payload: {
           tr.insertText(' ', insertAt)
           insertAt++
         }
+
+        return tr.setSelection(NodeSelection.create(tr.doc, insertAt))
+      }
+
+      // Moves a free image to `target` (the start of a word) and to `freeX` across the text, in one step. It takes
+      // no room in the line, so no spaces are added around it
+      function moveFreeNode(view: EditorView, options: { node: PMNode, from: number, target: number, freeX: number }) {
+        const { node, from, target } = options
+        const freeX = Math.round(wysiwygImageFreeX(options.freeX) * 1000) / 1000
+        const tr = view.state.tr
+        const moved = node.type.create({ ...node.attrs, freeX }, null, node.marks)
+
+        if (target === from || target === from + node.nodeSize) {
+          tr.setNodeMarkup(from, undefined, moved.attrs)
+
+          return tr.setSelection(NodeSelection.create(tr.doc, from))
+        }
+
+        const charAt = (at: number) => at >= 0 && at < tr.doc.content.size
+          ? tr.doc.textBetween(at, at + 1, undefined, '\uFFFC')
+          : ''
+
+        tr.delete(from, from + node.nodeSize)
+
+        if (charAt(from - 1) === ' ' && charAt(from) === ' ') {
+          tr.delete(from, from + 1)
+        }
+
+        const insertAt = tr.mapping.map(target)
+
+        tr.insert(insertAt, moved)
 
         return tr.setSelection(NodeSelection.create(tr.doc, insertAt))
       }

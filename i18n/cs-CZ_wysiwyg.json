@@ -2,6 +2,7 @@
   "wysiwyg": {
     "imageFloatLeft": "Obrázek vlevo, text obtéká zprava",
     "imageInline": "V řádku textu",
+    "imageFree": "Kdekoli v textu, text z obou stran",
     "imageFloatRight": "Obrázek vpravo, text obtéká zleva",
     "h1": "H1",
     "h2": "H2",

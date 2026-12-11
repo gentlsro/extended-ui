@@ -45,14 +45,33 @@ const size = computed(() => {
   return { width, height }
 })
 
-// A bigger image always wraps the text around it; only a small one (an icon, a badge) can sit in the line
+// Where the image sits, see `wysiwygImageFloat`: a small one (an icon) can sit in the line of text, a bigger one
+// goes anywhere over the text (`free`, the text on both sides of it) or to a side
 const float = computed(() => wysiwygImageFloat(props.node.attrs))
 const canSitInLine = computed(() => isInlineSizeImage(props.node.attrs.height))
 
 const layout = computed(() => {
-  return float.value === 'none'
-    ? 'inline'
+  if (float.value === 'none') {
+    return 'inline'
+  }
+
+  return float.value === 'free'
+    ? 'free'
     : 'float'
+})
+
+// A free image is drawn over the text by the `freeWrap` extension, which sets `--free-left` and `--free-top`
+const wrapperStyle = computed(() => {
+  return float.value === 'left' || float.value === 'right'
+    ? { float: float.value }
+    : undefined
+})
+
+// The middle button: in the line of text for a small image, anywhere over the text for a bigger one
+const middleLabel = computed(() => {
+  return canSitInLine.value
+    ? $t('wysiwyg.imageInline')
+    : $t('wysiwyg.imageFree')
 })
 
 const objectFit = computed(() => {
@@ -203,8 +222,15 @@ function setAttrs(attrs: Record<string, unknown>) {
     .run()
 }
 
-// `none` is stored too: a bigger image with no setting wraps on the left, see `wysiwygImageFloat`
+// `none` is stored too: a bigger image with no setting wraps on the left, see `wysiwygImageFloat`. A free image
+// starts in the middle of the text
 function setFloat(float: string) {
+  if (float === 'free') {
+    setAttrs({ float, freeX: props.node.attrs.freeX ?? 0.5 })
+
+    return
+  }
+
   setAttrs({ float })
 }
 
@@ -286,7 +312,7 @@ function handleRemove() {
     :data-resizing="isResizing || undefined"
     :data-layout="layout"
     :data-small="canSitInLine || undefined"
-    :style="{ float }"
+    :style="wrapperStyle"
     :data-upload-state="uploadState"
   >
     <img
@@ -376,13 +402,13 @@ function handleRemove() {
 
       <Btn
         size="xs"
-        icon="i-material-symbols:format-image-break-left-rounded"
+        :icon="canSitInLine ? 'i-material-symbols:format-image-break-left-rounded' : 'i-material-symbols:picture-in-picture-center-rounded'"
         :ripple="false"
-        :class="{ 'is-active': float === 'none' }"
-        :aria-label="$t('wysiwyg.imageInline')"
-        :tooltip="{ label: $t('wysiwyg.imageInline') }"
+        :class="{ 'is-active': float === 'none' || float === 'free' }"
+        :aria-label="middleLabel"
+        :tooltip="{ label: middleLabel }"
         data-testid="wysiwyg-image-float-none"
-        @mousedown.stop.prevent="setFloat('none')"
+        @mousedown.stop.prevent="setFloat(canSitInLine ? 'none' : 'free')"
       />
 
       <Btn
@@ -472,13 +498,20 @@ function handleRemove() {
     vertical-align: middle;
   }
 
+  // Over the text, where the `freeWrap` extension puts it; the text goes around it through gaps in its lines
+  &[data-layout='free'] {
+    position: absolute;
+    z-index: 1;
+    left: var(--free-left, auto);
+    top: var(--free-top, auto);
+  }
+
   // A small image in the line of text: its menu sits above it instead of covering it
   &[data-layout='inline'][data-small] {
     .float-menu {
       top: auto;
       bottom: calc(100% + var(--spacing));
     }
-
   }
 
   .wysiwyg-image {
