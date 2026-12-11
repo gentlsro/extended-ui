@@ -54,7 +54,8 @@ export default extendUIConfig({
       allowFiles: true,
       commandBtnProps: {
         size: 'xm',
-        class: 'text-ca bg-white/90 dark:bg-black/90',
+        class: 'text-muted',
+        disableStyle: 'flat',
         noBold: true,
         noUppercase: true,
         noDim: false,

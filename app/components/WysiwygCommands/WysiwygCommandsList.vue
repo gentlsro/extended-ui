@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-const { editor, commandBtnProps } = useWysiwygStore()
+const { editor } = useWysiwygStore()
 
 const isBulletedList = computed(() => editor.value?.isActive('bulletList'))
 const isNumberedList = computed(() => editor.value?.isActive('orderedList'))
@@ -22,28 +22,28 @@ function handleToggleTaskList() {
 
 <template>
   <div class="flex gap-px">
-    <Btn
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-list-bulleted-rounded"
-      v-bind="commandBtnProps"
-      :class="{ 'is-active': isBulletedList }"
+      :label="$t('wysiwyg.commands.bulletList')"
+      shortcut="mod+shift+8"
+      :active="!!isBulletedList"
       @click.stop.prevent="handleToggleBullettedList"
-      @mousedown.stop.prevent
     />
 
-    <Btn
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-list-numbered-rounded"
-      v-bind="commandBtnProps"
-      :class="{ 'is-active': isNumberedList }"
+      :label="$t('wysiwyg.commands.orderedList')"
+      shortcut="mod+shift+7"
+      :active="!!isNumberedList"
       @click.stop.prevent="handleToggleNumberedList"
-      @mousedown.stop.prevent
     />
 
-    <Btn
+    <WysiwygCommandBtn
       icon="i-tabler:checkbox"
-      v-bind="commandBtnProps"
-      :class="{ 'is-active': isTaskList }"
+      :label="$t('wysiwyg.commands.taskList')"
+      shortcut="mod+shift+9"
+      :active="!!isTaskList"
       @click.stop.prevent="handleToggleTaskList"
-      @mousedown.stop.prevent
     />
   </div>
 </template>

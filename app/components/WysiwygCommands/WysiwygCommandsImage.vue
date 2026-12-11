@@ -30,6 +30,7 @@ async function handleAddImage(files: FileModel[]) {
   <div class="flex">
     <Btn
       icon="i-ion:image-outline"
+      :tooltip="{ label: $t('wysiwyg.commands.image'), props: { placement: 'top', delay: [400, 0] } }"
       v-bind="commandBtnProps"
       @mousedown.stop.prevent
     >

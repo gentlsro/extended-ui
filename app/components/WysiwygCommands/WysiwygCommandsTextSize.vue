@@ -169,6 +169,7 @@ function handleResetLineHeight() {
         <Btn
           v-bind="{ ...commandBtnProps, ...triggerProps }"
           :icon="btnProps.icon"
+          :tooltip="{ label: $t('wysiwyg.commands.textStyle'), props: { placement: 'top', delay: [400, 0] } }"
           class="gap-x-0! pl-1! text-ca"
           :class="btnProps.class"
         >

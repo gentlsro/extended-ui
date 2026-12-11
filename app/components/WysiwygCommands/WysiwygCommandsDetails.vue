@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-const { editor, commandBtnProps } = useWysiwygStore()
+const { editor } = useWysiwygStore()
 
 function handleToggleDetails() {
   if (editor.value?.isActive('details')) {
@@ -14,12 +14,11 @@ function handleToggleDetails() {
 
 <template>
   <div class="flex">
-    <Btn
-      v-bind="commandBtnProps"
+    <WysiwygCommandBtn
       icon="i-pajamas:details-block"
-      :class="{ 'is-active': editor?.isActive('details') }"
+      :label="$t('wysiwyg.commands.details')"
+      :active="!!(editor?.isActive('details'))"
       @click.stop.prevent="handleToggleDetails"
-      @mousedown.stop.prevent
     />
   </div>
 </template>

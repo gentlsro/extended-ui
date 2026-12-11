@@ -112,6 +112,7 @@ function handleSubmit() {
     <template #trigger="{ props: triggerProps }">
       <Btn
         icon="i-ph:link"
+        :tooltip="{ label: $t('wysiwyg.commands.link'), props: { placement: 'top', delay: [400, 0] } }"
         v-bind="{ ...commandBtnProps, ...$attrs, ...triggerProps }"
         :class="{ 'is-active': editor?.isActive('link') }"
         @click.stop.prevent="createLink"

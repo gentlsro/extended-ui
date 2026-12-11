@@ -18,17 +18,14 @@ const { isFocused, isEditable, allowFiles, allowImages } = useWysiwygStore()
 const sinkEl = useTemplateRef('sinkEl')
 const hasActiveMenu = ref(false)
 
+const isRendered = computed(() => isEditable.value && !!props.enabled)
+
 const isVisible = computed(() => {
-  if (!isEditable.value) {
-    return false
-  }
-
-  if (!props.enabled) {
-    return false
-  }
-
-  return hasActiveMenu.value || isFocused.value || props.alwaysVisible
+  return isRendered.value && (hasActiveMenu.value || isFocused.value || !!props.alwaysVisible)
 })
+
+// A toolbar in the flow keeps its row while hidden, so focusing the editor does not push the content around
+const isIdle = computed(() => !props.floating && !isVisible.value)
 
 useMutationObserver(
   sinkEl,
@@ -69,6 +66,7 @@ const containerClasses = computed(() => {
   return [
     containerClass.value,
     {
+      'is-idle': isIdle.value,
       'is-floating': props.floating,
       'placement--top': props.placement === 'top',
       'placement--bottom': props.placement === 'bottom',
@@ -79,9 +77,13 @@ const containerClasses = computed(() => {
 
 <template>
   <div
-    v-if="isVisible"
+    v-if="props.floating ? isVisible : isRendered"
     ref="sinkEl"
+    :aria-hidden="isIdle || undefined"
+    :inert="isIdle || undefined"
     class="wysiwyg-sink group"
+    role="toolbar"
+    :aria-label="$t('wysiwyg.commands.toolbar')"
     :class="containerClasses"
     :style="containerStyle"
   >
@@ -93,17 +95,25 @@ const containerClasses = computed(() => {
       :style="contentStyle"
       :ui="{ contentClass: () => `flex gap-1 items-center overflow-auto` }"
     >
+      <WysiwygCommandsHistory />
+
+      <span class="wysiwyg-sink__separator" />
+
       <WysiwygCommandsTextSize />
 
       <WysiwygCommandsTextColor />
 
       <WysiwygCommandsTextStyle />
 
+      <span class="wysiwyg-sink__separator" />
+
       <WysiwygCommandsTextAlignment />
 
       <WysiwygCommandsList />
 
       <WysiwygCommandsIndentation />
+
+      <span class="wysiwyg-sink__separator" />
 
       <div class="flex gap-px">
         <WysiwygCommandsLink />
@@ -122,9 +132,28 @@ const containerClasses = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+.wysiwyg-sink {
+  transition: opacity 150ms ease, visibility 150ms;
+
+  &.is-idle {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 .wysiwyg-sink__content {
   &:deep(.is-active) {
     color: var(--color-secondary-ink);
+    background-color: color-mix(in oklab, var(--color-secondary-ink) 12%, transparent);
   }
+}
+
+.wysiwyg-sink__separator {
+  flex-shrink: 0;
+  align-self: center;
+  width: 1px;
+  height: calc(var(--spacing) * 5);
+  margin-inline: calc(var(--spacing) * 1);
+  background-color: var(--color-line);
 }
 </style>

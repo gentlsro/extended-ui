@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-const { editor, commandBtnProps } = useWysiwygStore()
+const { editor } = useWysiwygStore()
 
 const isBold = computed(() => editor.value?.isActive('bold'))
 const isItalic = computed(() => editor.value?.isActive('italic'))
 const isUnderline = computed(() => editor.value?.isActive('underline'))
 const isStrikethrough = computed(() => editor.value?.isActive('strike'))
+const isCode = computed(() => editor.value?.isActive('code'))
 
 function handleToggleBold() {
   editor.value?.chain().focus().toggleBold().run()
@@ -20,6 +21,14 @@ function handleToggleItalic() {
   editor.value?.chain().focus().toggleItalic().run()
 }
 
+function handleToggleCode() {
+  editor.value?.chain().focus().toggleCode().run()
+}
+
+function handleClearFormatting() {
+  editor.value?.chain().focus().unsetAllMarks().run()
+}
+
 function handleToggleStrikethrough() {
   editor.value?.chain().focus().toggleStrike().run()
 }
@@ -27,36 +36,50 @@ function handleToggleStrikethrough() {
 
 <template>
   <div class="flex gap-px">
-    <Btn
-      v-bind="commandBtnProps"
+    <WysiwygCommandBtn
       icon="i-ant-design:bold-outlined"
-      :class="{ 'is-active': isBold }"
+      :label="$t('wysiwyg.commands.bold')"
+      shortcut="mod+b"
+      :active="!!isBold"
       @click.stop.prevent="handleToggleBold"
-      @mousedown.stop.prevent
     />
 
-    <Btn
-      v-bind="commandBtnProps"
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-italic-rounded !w-4.5 !h-4.5"
-      :class="{ 'is-active': isItalic }"
+      :label="$t('wysiwyg.commands.italic')"
+      shortcut="mod+i"
+      :active="!!isItalic"
       @click.stop.prevent="handleToggleItalic"
-      @mousedown.stop.prevent
     />
 
-    <Btn
-      v-bind="commandBtnProps"
+    <WysiwygCommandBtn
       icon="i-bi:type-underline !w-4.5 !h-4.5"
-      :class="{ 'is-active': isUnderline }"
+      :label="$t('wysiwyg.commands.underline')"
+      shortcut="mod+u"
+      :active="!!isUnderline"
       @click.stop.prevent="handleToggleUnderline"
-      @mousedown.stop.prevent
     />
 
-    <Btn
-      v-bind="commandBtnProps"
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-strikethrough-rounded"
-      :class="{ 'is-active': isStrikethrough }"
+      :label="$t('wysiwyg.commands.strike')"
+      shortcut="mod+shift+s"
+      :active="!!isStrikethrough"
       @click.stop.prevent="handleToggleStrikethrough"
-      @mousedown.stop.prevent
+    />
+
+    <WysiwygCommandBtn
+      icon="i-lucide:code"
+      :label="$t('wysiwyg.commands.code')"
+      shortcut="mod+e"
+      :active="!!isCode"
+      @click.stop.prevent="handleToggleCode"
+    />
+
+    <WysiwygCommandBtn
+      icon="i-lucide:remove-formatting"
+      :label="$t('wysiwyg.commands.clearFormatting')"
+      @click.stop.prevent="handleClearFormatting"
     />
   </div>
 </template>

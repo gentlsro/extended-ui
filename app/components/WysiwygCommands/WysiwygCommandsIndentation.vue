@@ -3,7 +3,7 @@ import { findParentNode } from '@tiptap/core'
 
 import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
-const { editor, commandBtnProps } = useWysiwygStore()
+const { editor } = useWysiwygStore()
 
 const listItemName = computed(() => {
   const selection = editor.value?.state.selection
@@ -48,20 +48,20 @@ function handleOutdent() {
 
 <template>
   <div class="flex gap-px">
-    <Btn
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-indent-decrease-rounded"
-      v-bind="commandBtnProps"
+      :label="$t('wysiwyg.commands.outdent')"
+      shortcut="shift+Tab"
       :disabled="!canOutdent"
       @click.stop.prevent="handleOutdent"
-      @mousedown.stop.prevent
     />
 
-    <Btn
+    <WysiwygCommandBtn
       icon="i-material-symbols:format-indent-increase-rounded"
-      v-bind="commandBtnProps"
+      :label="$t('wysiwyg.commands.indent')"
+      shortcut="Tab"
       :disabled="!canIndent"
       @click.stop.prevent="handleIndent"
-      @mousedown.stop.prevent
     />
   </div>
 </template>

@@ -35,6 +35,7 @@ function handleHide() {
 <template>
   <Btn
     icon="i-material-symbols:attachment"
+    :tooltip="{ label: $t('wysiwyg.commands.file'), props: { placement: 'top', delay: [400, 0] } }"
     v-bind="commandBtnProps"
     @click.stop.prevent
     @mousedown.stop.prevent

@@ -23,6 +23,7 @@ function handleSetColor(color?: string | null) {
       <Btn
         v-bind="{ ...commandBtnProps, ...$attrs, ...triggerProps }"
         icon="i-material-symbols:format-color-text-rounded"
+        :tooltip="{ label: $t('wysiwyg.commands.textColor'), props: { placement: 'top', delay: [400, 0] } }"
         :style="{ color: currentTextColor }"
         @click.stop.prevent
         @mousedown.stop.prevent
