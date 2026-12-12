@@ -23,7 +23,9 @@ function countFileReferencesInEditor() {
   }
 
   let count = 0
-  const filePath = file.value && file.value instanceof FileModel ? file.value.path : undefined
+  const filePath = file.value && file.value instanceof FileModel
+    ? file.value.path
+    : undefined
 
   editor.value.state.doc.descendants(node => {
     if (node.type.name === 'wysiwygFile') {
@@ -366,7 +368,7 @@ function handleRemove() {
 
     <Btn
       class="zoom-btn"
-      icon="i-mingcute:fullscreen-line"
+      icon="i-lucide:maximize"
       size="xs"
       round
       :aria-label="$t('imageZoom.open')"
@@ -446,7 +448,7 @@ function handleRemove() {
         <template #trigger="{ props: triggerProps }">
           <Btn
             size="xs"
-            icon="i-iconoir:position"
+            icon="i-lucide:move"
             v-bind="triggerProps"
             @mousedown.stop.prevent
           />
@@ -476,7 +478,7 @@ function handleRemove() {
       data-no-drag
     >
       <div
-        class="i-si:northwest-southeast-fill text-black dark:text-white"
+        class="i-lucide:move-diagonal-2 text-black dark:text-white"
         @mousedown.stop.prevent="onMousedown"
       />
     </div>

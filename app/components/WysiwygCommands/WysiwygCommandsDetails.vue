@@ -49,7 +49,7 @@ function nameNewDetails() {
 <template>
   <div class="flex">
     <WysiwygCommandBtn
-      icon="i-pajamas:details-block"
+      icon="i-lucide:list-collapse"
       :label="$t('wysiwyg.commands.details')"
       :active="!!(editor?.isActive('details'))"
       @click.stop.prevent="handleToggleDetails"

@@ -1,0 +1,9 @@
+{
+  "Kanban": {
+    "usage": "<script setup lang=\"ts\">\nconst columns = ref([{ id: 'todo', name: 'To do', position: 1000 }])\nconst items = ref([{ id: 'a', columnId: 'todo', title: 'Review', position: 1000 }])\n</script>\n<template>\n  <Kanban v-model:columns=\"columns\" v-model:items=\"items\">\n    <template #item=\"{ item }\">{{ item.title }}</template>\n  </Kanban>\n</template>",
+    "keywords": [
+      "board",
+      "drag and drop"
+    ]
+  }
+}

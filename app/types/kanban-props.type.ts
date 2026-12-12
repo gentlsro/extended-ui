@@ -24,7 +24,8 @@ export type IKanbanProps = {
   positionKey?: string
 
   /**
-   * The gap that should be used to modify position of the item while dragging
+   * The gap between positions when appending. If no integer fits between
+   * adjacent cards the destination column is renumbered with this gap.
    *
    * @default 1000
    */
@@ -41,26 +42,24 @@ export type IKanbanProps = {
    *
    *
    * Or it can be a function that returns the actual `columnId` (the key can be configured via `columnKey`)
-   * So for the case above, the function should return { getter: () => 2, setter: (item, column, newPosition) => { ...item, columnId: column.id, newPosition } }
+   * For example, { getter: item => item.columnId, setter: (item, column, position) => ({ ...item, columnId: column.id, position }) }
    *
    * @default 'columnId'
    */
   mapKeyOrFnc?: string
     | {
-      // resolver: ((item: IItem, columns: IItem[]) => string | number)
-      // columnKey?: string
-
       /**
        * A function that returns the actual `columnId`
        */
-      getter: (item: unknown, columns: IItem[]) => string | number | null | undefined
+      getter: (item: IItem, columns: IItem[]) => string | number | null | undefined
 
       /**
        * A function that sets the actual `columnId`
        *
-       * The function must return the updated item
+       * The function must return the updated item. When ranks are exhausted,
+       * it is called for each card in the destination column.
        */
-      setter: (item: unknown, column: unknown, newPosition: number) => IItem
+      setter: (item: IItem, column: IItem, newPosition: number) => IItem
     }
 
   /**
@@ -141,7 +140,7 @@ export type IKanbanProps = {
     enabled?: boolean
 
     /**
-     * Function that gets called on row select, returrn `false` to prevent the
+     * Function that gets called on row select, return `false` to prevent the
      * selection from happening
      */
     onSelect?: (payload: {

@@ -166,7 +166,7 @@ const ICON_BY_TYPE: Array<[RegExp, string]> = [
   [/(spreadsheet|excel|csv)/, 'i-vscode-icons:file-type-excel'],
   [/(wordprocessing|msword)/, 'i-vscode-icons:file-type-word'],
   [/(presentation|powerpoint)/, 'i-vscode-icons:file-type-powerpoint'],
-  [/(zip|compressed|tar|rar)/, 'i-hugeicons:zip-01'],
+  [/(zip|compressed|tar|rar)/, 'i-lucide:file-archive'],
   [/^video\//, 'i-lucide:file-video'],
   [/^audio\//, 'i-lucide:file-audio'],
   [/(json|javascript|typescript|xml|html)/, 'i-lucide:file-code'],

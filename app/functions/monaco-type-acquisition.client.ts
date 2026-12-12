@@ -1,4 +1,5 @@
 import type { IMonacoDeclaration } from '../types/monaco-declaration.type'
+import type { ATABootstrapConfig } from '@typescript/ata'
 import type * as Monaco from 'monaco-editor'
 
 const acquisitionByPackage = new Map<string, Promise<boolean>>()
@@ -84,14 +85,16 @@ async function acquirePackageTypes(
   monaco: typeof Monaco,
   typePackage: NonNullable<IMonacoDeclaration['typePackages']>[number],
 ) {
-  const [{ setupTypeAcquisition }, typescript] = await Promise.all([
+  const [{ setupTypeAcquisition }, { default: typescript }] = await Promise.all([
     import('@typescript/ata'),
-    import('typescript'),
+    import('typescript-browser'),
   ])
 
+  // ATA only requires preProcessFile. Its peer type can include native host extensions.
+  const compiler: Pick<ATABootstrapConfig['typescript'], 'preProcessFile'> = typescript
   acquireTypes ??= setupTypeAcquisition({
     projectName: 'gentl-monaco',
-    typescript,
+    typescript: compiler as ATABootstrapConfig['typescript'],
     fetcher: fetchTypePackage,
     delegate: {
       finished(files) {

@@ -16,6 +16,7 @@ const kanbanStore = useKanbanStore()
 const {
   itemKey,
   positionGap,
+  positionKey,
   draggedItem,
   disabledColumnIds,
   selectionByKey,
@@ -34,10 +35,18 @@ const isDisabled = computed(() => {
   return disabledColumnIds.value.includes(columnId)
 })
 
+function rank(item: IItem): number {
+  const value = get(item, positionKey.value)
+
+  return Number.isFinite(value)
+    ? value
+    : Infinity
+}
+
 const items = computed(() => {
   return (itemsByColumnId.value[get(column.value, columnKey.value)] ?? [])
     .toSorted((a, b) => {
-      return a.position - b.position
+      return rank(a) - rank(b)
         || String(get(a, itemKey.value)).localeCompare(String(get(b, itemKey.value)))
     })
 })
@@ -51,31 +60,6 @@ const sortableOptions = computed(() => {
   return {
     ...props.columnConfiguration?.sortableOptions,
     group: 'kanban-rows',
-    // multiDrag: true,
-    // multiDragKey: 'ctrl',
-    // selectedClass: 'dnd-item--selected',
-    // onSelect: (ev: any) => {
-    //   const item = ev?.item.getItem?.()
-
-    //   if (item) {
-    //     kanbanStore.toggleItemSelection({
-    //       item,
-    //       el: ev?.item,
-    //       value: true,
-    //     })
-    //   }
-    // },
-    // onDeselect: (ev: any) => {
-    //   const item = ev?.item.getItem?.()
-    //   if (item) {
-    //     kanbanStore.toggleItemSelection({
-    //       item,
-    //       el: ev?.item,
-    //       value: false,
-    //     })
-    //   }
-    // },
-
     onStart: ev => {
       // @ts-expect-error DOM function
       draggedItem.value = ev?.item.getItem?.()
@@ -91,61 +75,56 @@ const sortableOptions = computed(() => {
   } as Sortable.SortableOptions
 })
 
-async function handleMoveItem(payload: {
+function handleMoveItem(payload: {
   toIdx?: number
   item: IItem
+  items: IItem[]
 }) {
-  const { toIdx, item } = payload
-
-  // If there is no `toIdx`, it means that we removed the item from this column
-  if (!isNil(toIdx)) {
-    const newPosition = getNewPosition({ toIdx })
-    const columnId = get(column.value, columnKey.value)
-
-    if (typeof mapKeyOrFnc.value === 'string') {
-      const itemColumnIdKey = mapKeyOrFnc.value
-      item.position = newPosition
-      item[itemColumnIdKey] = columnId
-    } else {
-      const { setter } = mapKeyOrFnc.value
-      const updatedItem = setter(klona(item), column, newPosition)
-
-      Object.assign(item, updatedItem)
-    }
+  const { toIdx, item, items: moved } = payload
+  if (isNil(toIdx)) {
+    return
   }
+
+  const previous = toIdx > 0
+    ? rank(moved[toIdx - 1]!)
+    : -Infinity
+  const next = toIdx + 1 < moved.length
+    ? rank(moved[toIdx + 1]!)
+    : Infinity
+  const gap = positionGap.value > 0 && Number.isFinite(positionGap.value)
+    ? positionGap.value
+    : 1000
+
+  let position: number
+  if (toIdx === moved.length - 1) {
+    position = (toIdx ? previous : highestItemPosition.value) + gap
+  } else if (toIdx === 0) {
+    position = next > 1
+      ? Math.round(next / 2)
+      : next - gap
+  } else {
+    position = Math.round((previous + next) / 2)
+  }
+
+  if (Number.isFinite(position) && previous < position && position < next) {
+    setPosition(item, position)
+
+    return
+  }
+
+  // No free integer between neighbours, or the host supplied invalid ranks.
+  // Restore gaps in the destination column in the exact order requested.
+  moved.forEach((row, index) => setPosition(row, (index + 1) * gap))
 }
 
-function getNewPosition(payload: { toIdx: number }) {
-  const { toIdx } = payload
-
-  let newPosition = 0
-
-  // When there are no items in this column, we set the position to the highest position + gap
-  if (!items.value.length) {
-    newPosition = highestItemPosition.value + positionGap.value
+function setPosition(item: IItem, newPosition: number) {
+  if (typeof mapKeyOrFnc.value === 'string') {
+    set(item, positionKey.value, newPosition)
+    set(item, mapKeyOrFnc.value, get(column.value, columnKey.value))
   } else {
-    const _containerEl = unrefElement(containerEl as any) as HTMLElement
-    const children = Array.from(_containerEl.children) as HTMLElement[]
-
-    const preceedingChild = children[toIdx - 1] as HTMLElement
-    const succeedingChild = children[toIdx + 1] as HTMLElement
-
-    // @ts-expect-error
-    const preceedingPosition = preceedingChild?.getItem?.()?.position
-
-    // @ts-expect-error
-    const succeedingPosition = succeedingChild?.getItem?.()?.position
-
-    if (isNil(preceedingPosition)) {
-      newPosition = Math.round((items.value[0]?.position ?? 0) / 2)
-    } else if (isNil(succeedingPosition)) {
-      newPosition = (items.value[items.value.length - 1]?.position ?? 0) + positionGap.value
-    } else {
-      newPosition = Math.round((preceedingPosition + succeedingPosition) / 2)
-    }
+    const updatedItem = mapKeyOrFnc.value.setter(klona(item), column.value, newPosition)
+    Object.assign(item, updatedItem)
   }
-
-  return newPosition
 }
 
 defineExpose({

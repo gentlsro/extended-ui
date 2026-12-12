@@ -21,7 +21,10 @@ async function handleAddImage(files: FileModel[]) {
     onImageInsert = insertFileImageElement,
   } = modifiers.value ?? {}
 
-  onImageInsert({ img, getStore: () => store })
+  onImageInsert({
+    img,
+    getStore: () => store,
+  })
   $hide()
 }
 </script>
@@ -29,7 +32,7 @@ async function handleAddImage(files: FileModel[]) {
 <template>
   <div class="flex">
     <Btn
-      icon="i-ion:image-outline"
+      icon="i-lucide:image"
       :tooltip="{ label: $t('wysiwyg.commands.image'), props: { placement: 'top', delay: [400, 0] } }"
       v-bind="commandBtnProps"
       @mousedown.stop.prevent

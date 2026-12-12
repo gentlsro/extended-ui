@@ -37,7 +37,7 @@ function handleToggleStrikethrough() {
 <template>
   <div class="flex gap-px">
     <WysiwygCommandBtn
-      icon="i-ant-design:bold-outlined"
+      icon="i-lucide:bold"
       :label="$t('wysiwyg.commands.bold')"
       shortcut="mod+b"
       :active="!!isBold"
@@ -53,7 +53,7 @@ function handleToggleStrikethrough() {
     />
 
     <WysiwygCommandBtn
-      icon="i-bi:type-underline !w-4.5 !h-4.5"
+      icon="i-lucide:underline !w-4.5 !h-4.5"
       :label="$t('wysiwyg.commands.underline')"
       shortcut="mod+u"
       :active="!!isUnderline"

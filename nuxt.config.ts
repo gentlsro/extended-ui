@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'pathe'
 
-const uiRevision = 'ff28f14bd95216f4eb12274b486ae2921d845651'
+const uiRevision = '667eb6c92d44b30fb1a01d5d09c7813c9b1d496a'
 const hasUiLib = existsSync(resolve(import.meta.dirname, '../UI/nuxt.config.ts'))
 
 // Monaco is installed by the app (or by this layer when it runs on its own), so resolve it from here.
@@ -40,11 +40,18 @@ function stripMissingMonacoSourceMaps() {
 export default defineNuxtConfig({
   extends: hasUiLib
     ? ['../UI']
-    : [[
-        `github:gentlsro/UI#${uiRevision}`,
-        // Resolve the downloaded layer's packages through the same installation as Extended UI.
-        { giget: { dir: resolve(import.meta.dirname, `./node_modules/.gentl/ui-${uiRevision}`), force: true } },
-      ]],
+    : [
+        [
+          `github:gentlsro/UI#${uiRevision}`,
+          // Resolve the downloaded layer's packages through the same installation as Extended UI.
+          {
+            giget: {
+              dir: resolve(import.meta.dirname, `./.cache/gentl/ui-${uiRevision}`),
+              force: true,
+            },
+          },
+        ],
+      ],
 
   $meta: {
     name: 'extended-ui',
@@ -52,7 +59,11 @@ export default defineNuxtConfig({
 
   components: {
     dirs: [
-      { path: './components', pathPrefix: false },
+      {
+        path: './components',
+        pathPrefix: false,
+        extensions: ['vue'],
+      },
     ],
   },
 
@@ -61,7 +72,9 @@ export default defineNuxtConfig({
   },
 
   vite: {
-    plugins: [stripMissingMonacoSourceMaps()],
+    plugins: [
+      stripMissingMonacoSourceMaps(),
+    ],
     resolve: {
       alias: {
         'monaco-editor/esm/vs': monacoEsmPath,
@@ -124,11 +137,5 @@ export default defineNuxtConfig({
         ],
       },
     ],
-  },
-
-  eslint: {
-    config: {
-      standalone: false,
-    },
   },
 })

@@ -168,7 +168,12 @@ function render() {
 
   const pending = drawing ?? typingShape()
 
-  renderWysiwygImageDrawing({ ctx, shapes: pending ? [...shapes.value, pending] : shapes.value })
+  renderWysiwygImageDrawing({
+    ctx,
+    shapes: pending
+      ? [...shapes.value, pending]
+      : shapes.value,
+  })
 }
 
 // The canvas has the image's own size
@@ -212,7 +217,9 @@ function handlePointerDown(event: PointerEvent) {
     tool: tool.value as IWysiwygImageDrawingTool,
     color: color.value,
     width: getWysiwygImageDrawingWidth({ width: canvasEl.value.width, height: canvasEl.value.height }),
-    points: [toImagePoint(event)],
+    points: [
+      toImagePoint(event),
+    ],
   }
   render()
 }
@@ -227,7 +234,9 @@ function handlePointerMove(event: PointerEvent) {
   const point = toImagePoint(event)
 
   // A pen keeps every sample; an arrow or a rectangle only where it ends
-  drawing.points = drawing.tool === 'pen' ? [...drawing.points, point] : [drawing.points[0]!, point]
+  drawing.points = drawing.tool === 'pen'
+    ? [...drawing.points, point]
+    : [drawing.points[0]!, point]
   requestAnimationFrame(render)
 }
 
@@ -288,7 +297,13 @@ function typingShape(): IWysiwygImageDrawingShape | undefined {
     return
   }
 
-  return { tool: 'text', color: typing.value.color, width: typing.value.width, points: [typing.value.point], text }
+  return {
+    tool: 'text',
+    color: typing.value.color,
+    width: typing.value.width,
+    points: [typing.value.point],
+    text,
+  }
 }
 
 watch(() => typing.value?.value, () => requestAnimationFrame(render))
@@ -352,7 +367,11 @@ async function save() {
 
     canvas.width = image.naturalWidth
     canvas.height = image.naturalHeight
-    renderWysiwygImageDrawing({ ctx: canvas.getContext('2d')!, image, shapes: shapes.value })
+    renderWysiwygImageDrawing({
+      ctx: canvas.getContext('2d')!,
+      image,
+      shapes: shapes.value,
+    })
     emits('save', canvas.toDataURL('image/png'))
     clear()
   } catch {
@@ -451,7 +470,7 @@ async function save() {
         @click.stop
       >
         <Btn
-          icon="i-mingcute:zoom-out-line"
+          icon="i-lucide:zoom-out"
           size="sm"
           round
           class="text-white"
@@ -463,7 +482,7 @@ async function save() {
         />
 
         <Btn
-          icon="i-bx:reset"
+          icon="i-lucide:rotate-ccw"
           size="sm"
           round
           class="text-white"
@@ -475,7 +494,7 @@ async function save() {
         />
 
         <Btn
-          icon="i-mingcute:zoom-in-line"
+          icon="i-lucide:zoom-in"
           size="sm"
           round
           class="text-white"

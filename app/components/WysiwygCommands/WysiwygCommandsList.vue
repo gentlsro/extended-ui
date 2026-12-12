@@ -39,7 +39,7 @@ function handleToggleTaskList() {
     />
 
     <WysiwygCommandBtn
-      icon="i-tabler:checkbox"
+      icon="i-lucide:square-check-big"
       :label="$t('wysiwyg.commands.taskList')"
       shortcut="mod+shift+9"
       :active="!!isTaskList"

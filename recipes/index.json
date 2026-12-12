@@ -1,0 +1,11 @@
+{
+  "kanban-fields": {
+    "description": "Move Kanban cards between columns using custom status, label and sort order fields.",
+    "apis": ["Kanban"],
+    "keywords": ["board", "drag and drop", "reorder", "rank", "mapping", "position"],
+    "notes": [
+      "Each card's status must match a column's code. map-key-or-fnc updates status when the card changes columns.",
+      "When adjacent ranks leave no integer gap, Kanban renumbers the destination column. Persist all changed ranks after move:item."
+    ]
+  }
+}

@@ -17,6 +17,7 @@ type IProps = IFieldProps & {
 }
 
 const props = withDefaults(defineProps<IProps>(), {
+  required: undefined,
   stackLabel: true,
   errorTakesSpace: true,
   minHeight: '120px',
@@ -25,7 +26,22 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const emits = defineEmits<IWysiwygEmits>()
 
-const { el, getFieldProps } = useFieldUtils({ props })
+const { getFieldProps } = useFieldUtils()
+const editor = useTemplateRef('editor')
+const touched = ref(false)
+const isReadonly = computed(() => !!(props.disabled || props.readonly || props.wysiwygProps?.readonly))
+
+function focus() {
+  if (!isReadonly.value) {
+    editor.value?.focus()
+  }
+}
+
+function handleFocus(event: FocusEvent) {
+  if (!isReadonly.value && event.target instanceof HTMLElement && event.target.isContentEditable) {
+    touched.value = true
+  }
+}
 
 const model = defineModel()
 
@@ -34,14 +50,16 @@ const fieldProps = getFieldProps(props)
 const isDrawerOpen = ref(false)
 
 defineExpose({
-  focus: () => {
-    el.value?.focus()
-  },
+  focus,
+  isTouched: () => touched.value,
 })
 </script>
 
 <template>
-  <Field v-bind="fieldProps">
+  <Field
+    v-bind="fieldProps"
+    @focus="focus"
+  >
     <template
       v-if="$slots.label"
       #label="labelProps"
@@ -60,14 +78,17 @@ defineExpose({
     </template>
 
     <Wysiwyg
-      ref="el"
+      ref="editor"
       v-bind="wysiwygProps"
       v-model="model"
+      :readonly="isReadonly"
       :ui="{
         contentClass: () => `relative [&_.tiptap]:grow [&_.tiptap]:p-2 [&_.tiptap]:rounded-custom [&_.tiptap]:rounded-custom`,
         contentStyle: () => ({ minHeight }),
       }"
-      @update:model-value="emits('update:modelValue', $event)"
+      @focusin="handleFocus"
+      @update:files="emits('update:files', $event)"
+      @blur="emits('blur')"
       @submit="emits('submit', $event)"
     >
       <template
@@ -112,12 +133,15 @@ defineExpose({
           <Wysiwyg
             v-bind="wysiwygProps"
             v-model="model"
+            :readonly="isReadonly"
             class="grow"
             :ui="{
               containerClass: ({ defaults }) => `${defaults.all} grow overflow-auto`,
               contentClass: ({ defaults }) => `${defaults.all} grow [&_.tiptap]:bg-white [&_.tiptap]:dark:bg-black`,
             }"
-            @update:model-value="emits('update:modelValue', $event)"
+            @focusin="handleFocus"
+            @update:files="emits('update:files', $event)"
+            @blur="emits('blur')"
             @submit="emits('submit', $event)"
           >
             <template

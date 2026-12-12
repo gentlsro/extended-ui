@@ -35,47 +35,63 @@ const {
   selectionConfig,
   columnsConfig,
   mapKeyOrFnc,
+  positionKey,
+  positionGap,
   draggedItem,
   draggedColumn,
   disabledColumnIds,
 } = storeToRefs(useKanbanStore())
 
 const mergedProps = computed(() => {
-  return getComponentMergedProps('kanban', props) as Partial<IKanbanProps>
+  return getComponentMergedProps('kanban', props)
 })
 
 const columnEls = useTemplateRefsList<InstanceType<typeof KanbanColumn>>()
 const columns = defineModel<IItem[]>('columns', { required: true })
 const items = defineModel<IItem[]>('items', { required: true })
 
-const sortableOptions: Sortable.Options = {
+const selection = defineModel<NonNullable<IKanbanProps['selection']>>('selection', {
+  default: () => [],
+})
+
+const sortableOptions = computed<Sortable.Options>(() => ({
   animation: 150,
   group: 'kanban-columns',
   swapThreshold: 0.75,
   handle: '.handle',
   scroll: false,
+  ...mergedProps.value.columnsConfig?.sortableOptions,
+  onStart(ev) {
+    draggedColumn.value = (ev.item as HTMLElement & { getItem: () => IItem }).getItem()
+    mergedProps.value.columnsConfig?.sortableOptions?.onStart?.(ev)
+  },
+  onEnd(ev) {
+    draggedColumn.value = undefined
 
-  // @ts-expect-error DOM function
-  onStart: ev => draggedColumn.value = ev?.item.getItem?.(),
-}
+    return mergedProps.value.columnsConfig?.sortableOptions?.onEnd?.(ev)
+  },
+}))
 
 syncRef(items, storeItems, { direction: 'both' })
 syncRef(columns, storeColumns, { direction: 'both' })
 syncRefs(toRef(props, 'itemKey'), itemKey)
 syncRefs(toRef(props, 'mapKeyOrFnc'), mapKeyOrFnc)
 syncRefs(toRef(props, 'columnKey'), columnKey)
-syncRef(toRef(props, 'selection', []), selectionStore, { direction: 'both' })
+syncRefs(toRef(props, 'positionKey'), positionKey)
+syncRefs(toRef(props, 'positionGap'), positionGap)
+selectionStore.value = selection.value
+syncRef(selection, selectionStore, { direction: 'both', immediate: false })
 syncRefs(toRef(() => mergedProps.value.selectionConfig), selectionConfig)
 syncRefs(toRef(() => mergedProps.value.columnsConfig), columnsConfig)
 syncRefs(toRef(props, 'disabledColumnIds', []), disabledColumnIds)
 
-watch(draggedItem, item => {
+watch(draggedItem, (item, previous) => {
   const columns = columnEls.value.map(col => col.getKanbanColumn())
 
   if (item) {
     emits('drag:start', { item, columns })
   } else {
-    emits('drag:end', { item, columns })
+    emits('drag:end', { item: previous, columns })
   }
 })
 
