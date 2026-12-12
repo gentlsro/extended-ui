@@ -15,7 +15,6 @@ defineProps<IProps>()
 const kanbanStore = useKanbanStore()
 const {
   itemKey,
-  itemsByColumnId,
   selectionByKey,
   columnsConfig,
   selectionConfig,
@@ -63,13 +62,13 @@ const columnColor = computed(() => {
 })
 
 function handleSelection(value: boolean) {
-  itemsByColumnId.value?.[column.value.id]?.forEach(item => {
-    kanbanStore.toggleItemSelection({
+  return Promise.all(items.value.map(item => {
+    return kanbanStore.toggleItemSelection({
       item,
       useSortableSelect: true,
       value,
     })
-  })
+  }))
 }
 </script>
 
@@ -84,7 +83,7 @@ function handleSelection(value: boolean) {
   >
     <div
       v-if="isReorderable"
-      class="i-akar-icons:drag-vertical handle"
+      class="i-lucide:grip-vertical handle"
     />
 
     <slot

@@ -10,7 +10,7 @@ const props = withDefaults(defineProps<IWysiwygSinkProps>(), {
 })
 
 const mergedProps = computed(() => {
-  return getComponentMergedProps('wysiwygSink', props) as IWysiwygSinkProps
+  return getComponentMergedProps('wysiwygSink', props)
 })
 
 const { isFocused, isEditable, allowFiles, allowImages } = useWysiwygStore()

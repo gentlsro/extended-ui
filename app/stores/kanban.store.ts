@@ -7,7 +7,9 @@ import type { IKanbanSelection } from '../types/kanban-selection.type'
 export const kanbanIdKey = Symbol('__kanbanId')
 
 function getItemKey(itemOrId: any, itemKey: string): string {
-  return typeof itemOrId === 'object' ? get(itemOrId, itemKey) : itemOrId
+  return typeof itemOrId === 'object'
+    ? get(itemOrId, itemKey)
+    : itemOrId
 }
 
 export function useKanbanStore(
@@ -31,7 +33,15 @@ export function useKanbanStore(
     const items = ref<IItem[]>(kanbanProps?.items ?? [])
 
     const highestItemPosition = computed(() => {
-      return items.value.toSorted((a, b) => b.position - a.position)[0]?.position ?? positionGap.value
+      let highest: number | undefined
+      for (const item of items.value) {
+        const position = get(item, positionKey.value)
+        if (Number.isFinite(position) && (isNil(highest) || position > highest)) {
+          highest = position
+        }
+      }
+
+      return highest ?? positionGap.value
     })
 
     const selectionConfig = ref<IKanbanProps['selectionConfig']>(kanbanProps?.selectionConfig)
@@ -44,10 +54,12 @@ export function useKanbanStore(
         agg[selection.itemId] = true
 
         return agg
-      }, {} as Record<string, boolean>)
+      }, Object.create(null) as Record<string, boolean>)
     })
 
-    function toggleItemSelection(payload: {
+    const pendingSelection = new Map<string | number, symbol>()
+
+    async function toggleItemSelection(payload: {
       item: IItem
       el?: HTMLElement
       value?: boolean
@@ -67,18 +79,37 @@ export function useKanbanStore(
       const _itemKey = itemKey.value
       const itemId = getItemKey(item, _itemKey)
 
+      pendingSelection.delete(itemId)
       const selectionIdx = selection.value.findIndex(selectionItem => {
         return itemId === selectionItem.itemId
       })
 
-      const _kanbanEl = unrefElement(kanbanEl as any) as HTMLElement
-      const itemEl = el ?? _kanbanEl?.querySelector(`.kanban__column .dnd-item[data-id="${itemId}"]`) as HTMLElement
+      const itemEl = el ?? kanbanEl.value?.getElement()?.querySelector<HTMLElement>(
+        `.kanban__column .dnd-item[data-id="${CSS.escape(String(itemId))}"]`,
+      ) ?? undefined
 
       if (selectionIdx === -1 && value) {
-        const isSelectable = onSelect?.({ item, selection })
+        let allowed = onSelect?.({ item, selection })
+        if (allowed instanceof Promise) {
+          const request = Symbol('selection')
+          pendingSelection.set(itemId, request)
+          try {
+            allowed = await allowed
+            if (pendingSelection.get(itemId) !== request || selectionByKey.value[itemId]) {
+              return
+            }
+          } finally {
+            if (pendingSelection.get(itemId) === request) {
+              pendingSelection.delete(itemId)
+            }
+          }
+        }
+        if (allowed === false) {
+          if (itemEl) {
+            Sortable.utils.deselect(itemEl)
+          }
 
-        if (isSelectable === false && itemEl) {
-          Sortable.utils.deselect(itemEl)
+          return
         }
 
         selection.value = [
@@ -89,10 +120,7 @@ export function useKanbanStore(
         if (useSortableSelect && itemEl) {
           Sortable.utils.select(itemEl)
         }
-      }
-
-      // Remove item from selection
-      else if (selectionIdx !== -1 && !value) {
+      } else if (selectionIdx !== -1 && !value) {
         selection.value = selection.value.filter((_, idx) => idx !== selectionIdx)
 
         if (useSortableSelect && itemEl) {
@@ -118,7 +146,7 @@ export function useKanbanStore(
         agg[itemColumnId].push(item)
 
         return agg
-      }, {} as Record<string, IItem[]>)
+      }, Object.create(null) as Record<string, IItem[]>)
     })
 
     return {

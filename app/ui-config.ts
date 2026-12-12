@@ -1,10 +1,15 @@
+import { extendUIConfig } from '#layers/ui/app/utils/extend-ui-config'
 import type { IKanbanProps } from './types/kanban-props.type'
 import type { IWysiwygProps } from './types/wysiwyg-props.type'
 import type { IWysiwygSinkProps } from './types/wysiwyg-sink-props.type'
 
-type IConfigItem<T> = {
-  props: Partial<T>
-  merge?: Array<keyof T>
+declare module '#layers/ui/app/types/ui-config.type' {
+  // eslint-disable-next-line ts/consistent-type-definitions
+  interface UIComponentRegistry {
+    kanban: IKanbanProps
+    wysiwyg: IWysiwygProps
+    wysiwygSink: IWysiwygSinkProps
+  }
 }
 
 export default extendUIConfig({
@@ -45,7 +50,7 @@ export default extendUIConfig({
       'columnConfiguration',
       'containerProps',
     ],
-  } satisfies IConfigItem<IKanbanProps>,
+  },
 
   wysiwyg: {
     props: {
@@ -72,7 +77,7 @@ export default extendUIConfig({
       },
     },
     merge: ['ui'],
-  } satisfies IConfigItem<IWysiwygProps>,
+  },
 
   wysiwygSink: {
     props: {
@@ -86,5 +91,5 @@ export default extendUIConfig({
       },
     },
     merge: ['ui'],
-  } satisfies IConfigItem<IWysiwygSinkProps>,
+  },
 })

@@ -6,14 +6,12 @@ import type { IKanbanContainerEmits } from '../types/kanban-container-emits.type
 
 import { useKanbanContainer } from '../composables/useKanbanContainer'
 
-import SortableRevertPlugin from '../constants/revert-last'
-
 const props = withDefaults(defineProps<IKanbanContainerProps>(), {
   itemKey: 'id',
   sortableOptions: () => ({}),
 })
 
-defineEmits<IKanbanContainerEmits>()
+const emit = defineEmits<IKanbanContainerEmits>()
 
 const {
   el,
@@ -24,7 +22,7 @@ const {
   move,
   refresh,
   revert,
-} = useKanbanContainer(props)
+} = useKanbanContainer(props, emit)
 
 const isDisabled = defineModel('disabled', { default: false })
 
@@ -54,7 +52,7 @@ watch([sortable, animation], ([sortable, animation]) => {
 })
 
 onMounted(() => {
-  const _el = unrefElement(el.value) as HTMLElement
+  const _el = el.value!
 
   sortable.value = new Sortable(_el, {
     disabled: isDisabled.value,
@@ -71,12 +69,14 @@ onMounted(() => {
     onEnd,
   })
 
-  SortableRevertPlugin.attachTo(sortable.value)
+  // Preserve the instance method exposed by the original revert plugin.
+  Object.assign(sortable.value, { revertLastMove: revert })
 })
 
 defineExpose({
   refresh,
   revert,
+  getElement: () => el.value,
   getSortableInstance: () => sortable.value,
 })
 </script>

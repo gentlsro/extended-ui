@@ -28,7 +28,10 @@ const language = computed(() => props.node.attrs.language as string | null)
 
 const languages = computed<ILanguage[]>(() => {
   return [
-    { id: PLAIN_TEXT_ID, name: $t('wysiwyg.codeBlock.plainText') },
+    {
+      id: PLAIN_TEXT_ID,
+      name: $t('wysiwyg.codeBlock.plainText'),
+    },
     ...shikiLanguages.value,
   ]
 })
@@ -54,7 +57,11 @@ async function loadLanguages() {
 }
 
 function handleSelectLanguage(id: string) {
-  props.updateAttributes({ language: id === PLAIN_TEXT_ID ? null : id })
+  props.updateAttributes({
+    language: id === PLAIN_TEXT_ID
+      ? null
+      : id,
+  })
   menuEl.value?.hide()
 }
 
@@ -84,7 +91,7 @@ onMounted(loadLanguages)
             v-bind="triggerProps"
             @mousedown.stop.prevent
           >
-            <div class="i-flowbite:chevron-right-outline rotate-90 h-3 w-3" />
+            <div class="i-lucide:chevron-down h-3 w-3" />
           </Btn>
         </template>
 

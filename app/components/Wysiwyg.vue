@@ -15,7 +15,7 @@ const props = withDefaults(defineProps<IWysiwygProps>(), {
 })
 const emits = defineEmits<IWysiwygEmits>()
 const mergedProps = computed(() => {
-  return getComponentMergedProps('wysiwyg', props) as IWysiwygProps
+  return getComponentMergedProps('wysiwyg', props)
 })
 
 const uuid = generateUUID()
@@ -38,6 +38,7 @@ const {
 } = store
 
 storeEmits.value.submit = payload => emits('submit', payload)
+storeEmits.value.blur = () => emits('blur')
 
 const containerClass = computed(() => {
   return mergedProps.value?.ui?.containerClass?.({
@@ -80,7 +81,9 @@ defineExpose({
     editor.value?.commands.focus(position)
   },
   select: () => editor.value?.commands.setTextSelection(0),
-  extractMentions: () => extractMentions({ getStore: () => store }),
+  extractMentions: () => extractMentions({
+    getStore: () => store,
+  }),
 })
 </script>
 

@@ -50,7 +50,7 @@ export const WYSIWYG_MENU_COMMANDS = [
   {
     id: 'taskList',
     label: () => $t('wysiwyg.taskList'),
-    icon: 'i-tabler:checkbox',
+    icon: 'i-lucide:square-check-big',
     group: () => $t('wysiwyg.lists'),
     execute: ({ editor }) => {
       editor.chain().focus().toggleTaskList().run()
@@ -60,7 +60,7 @@ export const WYSIWYG_MENU_COMMANDS = [
   {
     id: 'details',
     label: () => $t('wysiwyg.details'),
-    icon: 'i-pajamas:details-block',
+    icon: 'i-lucide:list-collapse',
     group: () => $t('wysiwyg.blocks'),
     execute: ({ editor }) => {
       if (editor.isActive('details')) {
@@ -73,7 +73,7 @@ export const WYSIWYG_MENU_COMMANDS = [
   {
     id: 'link',
     label: () => $t('wysiwyg.link'),
-    icon: 'i-ph:link',
+    icon: 'i-lucide:link',
     group: () => $t('wysiwyg.blocks'),
     execute: () => {
       // Link insertion requires dialog interaction
@@ -93,7 +93,7 @@ export const WYSIWYG_MENU_COMMANDS = [
   {
     id: 'image',
     label: () => $t('wysiwyg.image'),
-    icon: 'i-ion:image-outline',
+    icon: 'i-lucide:image',
     group: () => $t('wysiwyg.blocks'),
     execute: () => {
       // Image insertion requires dialog interaction, triggering via menu click

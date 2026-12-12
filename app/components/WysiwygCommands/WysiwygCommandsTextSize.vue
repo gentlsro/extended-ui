@@ -21,7 +21,9 @@ const lineHeightPresets = [
 ]
 
 function isActive(level?: number) {
-  return editor.value?.isActive('heading', { ...(level && { level }) })
+  return editor.value?.isActive('heading', {
+    ...(level && { level }),
+  })
 }
 
 const headings = computed(() => {
@@ -29,7 +31,7 @@ const headings = computed(() => {
     // Paragraph
     // {
     //   label: 'Paragraph',
-    //   icon: 'i-mi:text',
+    //   icon: 'i-lucide:type',
     //   isActive: !isActive(),
     // },
 
@@ -92,7 +94,7 @@ const btnProps = computed(() => {
   }
 
   return {
-    icon: 'i-mi:text',
+    icon: 'i-lucide:type',
   }
 })
 
@@ -115,7 +117,9 @@ function handleBeforeShow() {
   fontSize.value = Number(stringToFloat(editor.value?.getAttributes('textStyle').fontSize ?? '14'))
 
   const currentLineHeight = editor.value?.getAttributes('textStyle').lineHeight
-  lineHeight.value = currentLineHeight ? Number(currentLineHeight) : undefined
+  lineHeight.value = currentLineHeight
+    ? Number(currentLineHeight)
+    : undefined
 }
 
 function handleSetFontSize() {
@@ -173,7 +177,7 @@ function handleResetLineHeight() {
           class="gap-x-0! pl-1! text-ca"
           :class="btnProps.class"
         >
-          <div class="i-flowbite:chevron-right-outline rotate-90 h-4 w-4" />
+          <div class="i-lucide:chevron-down h-4 w-4" />
         </Btn>
       </template>
 
@@ -209,7 +213,7 @@ function handleResetLineHeight() {
         <div class="flex items-center gap-1">
           <Btn
             v-bind="commandBtnProps"
-            icon="i-mi:text"
+            icon="i-lucide:type"
             class="mt-[2px]"
             :class="{ 'is-active': !isActive() }"
             @click.stop.prevent="handleSetParagraph"

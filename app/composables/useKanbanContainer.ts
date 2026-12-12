@@ -1,11 +1,16 @@
 import type Sortable from 'sortablejs'
 import type { SortableEvent } from 'sortablejs'
 
+import type { IKanbanContainerEmits } from '../types/kanban-container-emits.type'
 import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 
-export function useKanbanContainer(props: IKanbanContainerProps) {
-  const self = getCurrentInstance()
-  const hasJustBeenCalled = refAutoReset(false, 10)
+import { legacyKanbanEmit } from '../functions/legacy-kanban-emit'
+
+// Only one pending drop may own either end of a move. An unrelated board
+// can continue to drag while this board waits for a decision.
+const pendingDrops = new WeakMap<HTMLElement, () => void>()
+
+export function useKanbanContainer(props: IKanbanContainerProps, emit: IKanbanContainerEmits = legacyKanbanEmit()) {
   let lastX = 0
   let lastY = 0
   let lastHorizontalDirection: 'left' | 'right' | undefined
@@ -14,8 +19,23 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
 
   const sortable = shallowRef<Sortable>()
   const el = ref<HTMLDivElement>()
-  const items = useVModel(props, 'items')
-  const draggedItem = ref<IItem>()
+  const items = computed({
+    get: () => props.items,
+    set: value => emit('update:items', value),
+  })
+  let draggedItem: IItem | undefined
+  let undo: (() => boolean) | undefined
+  let disposed = false
+
+  onBeforeUnmount(() => {
+    disposed = true
+    if (el.value) {
+      pendingDrops.get(el.value)?.()
+    }
+    sortable.value?.destroy()
+    sortable.value = undefined
+    undo = undefined
+  })
 
   // Scroll containers on the page with the ancestors that clip them, collected when a drag starts
   let scrollers: Array<{ el: Element, clippers: Element[] }> = []
@@ -26,15 +46,21 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
    * A function that gets called when the sortable event starts
    */
   function onStart(ev: SortableEvent) {
-    // @ts-expect-error DOM function
-    draggedItem.value = ev.item.getItem()
+    pendingDrops.get(ev.from)?.()
+    undo = undefined
+    draggedItem = (ev.item as HTMLElement & { getItem: () => IItem }).getItem()
 
     props.sortableOptions?.onStart?.(ev)
 
     lastX = x.value
     lastY = y.value
-    scrollers = [...document.getElementsByClassName(props.scrollSelector ?? 'kanban-container')]
-      .map(el => ({ el, clippers: getClippingAncestors(el) }))
+    scrollers = [
+      ...document.getElementsByClassName(props.scrollSelector ?? 'kanban-container'),
+    ]
+      .map(el => ({
+        el,
+        clippers: getClippingAncestors(el),
+      }))
 
     resume()
   }
@@ -46,53 +72,74 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
     pause()
     scrollers = []
 
-    // We are using the `CancelSortPlugin` which may modify the dragEnd event,
-    // for that case, we make sure to ignore the first event
-    // if (!hasJustBeenCalled.value) {
-    //   hasJustBeenCalled.value = true
-
-    //   return
-    // }
-
-    const from = ev.from as any
-    const fromIdx = ev.oldIndex
-
-    const to = ev.to as any
-    const toIdx = ev.newIndex
-
-    // We temporarily set a state before we actually perform/commit the move
-    if (props.sortableOptions?.onEnd) {
-      ev.item?.classList.add('is-intermediate')
+    const item = draggedItem
+    draggedItem = undefined
+    if (!item || disposed) {
+      return
     }
 
-    const res = await props.sortableOptions?.onEnd?.(ev)
+    type Container = HTMLElement & { move: typeof move }
+    const from = ev.from as Container
+    const to = ev.to as Container
+    // Reverting a previous pending drop may have changed Sortable's indices.
+    pendingDrops.get(to)?.()
+    const fromIdx = items.value.indexOf(item)
+    const toIdx = Array.from(to.children).indexOf(ev.item)
+    const changed = from !== to || fromIdx !== toIdx
 
-    if (res === false) {
-      from?.revert?.()
-      to?.revert?.()
+    function release() {
+      pendingDrops.delete(from)
+      pendingDrops.delete(to)
+      ev.item.classList.remove('is-intermediate')
+    }
 
-      ev.item?.classList.remove('is-intermediate')
+    // Give each approval its own identity, even when the same card is moved twice.
+    const cancel = () => revert()
+    undo = () => {
+      if (pendingDrops.get(from) === cancel) {
+        release()
+      }
+      if (!changed || fromIdx < 0 || ev.item.parentElement !== to) {
+        return false
+      }
+
+      ev.item.remove()
+      from.insertBefore(ev.item, from.children.item(fromIdx))
+
+      return true
+    }
+    pendingDrops.set(from, cancel)
+    pendingDrops.set(to, cancel)
+
+    let accepted = false
+    try {
+      if (props.sortableOptions?.onEnd) {
+        ev.item.classList.add('is-intermediate')
+        accepted = await props.sortableOptions.onEnd(ev) !== false
+      } else {
+        accepted = true
+      }
+    } catch (error) {
+      console.error('[Kanban] Drop approval failed', error)
+    }
+
+    if (pendingDrops.get(from) !== cancel) {
+      return
+    }
+    if (!accepted || toIdx < 0 || items.value[fromIdx] !== item) {
+      cancel()
 
       return
     }
 
-    ev.item?.classList.remove('is-intermediate')
-
-    if (from === to && fromIdx === toIdx) {
+    release()
+    if (!changed) {
       refresh()
-
-      return
-    }
-
-    // Moved within the same list
-    if (from === to) {
-      from.move({ fromIdx, toIdx, item: draggedItem.value, from, to })
-    }
-
-    // Moved to different list
-    else {
-      from.move({ fromIdx, item: draggedItem.value, from, to })
-      to.move({ toIdx, item: draggedItem.value, from, to })
+    } else if (from === to) {
+      from.move({ fromIdx, toIdx, item })
+    } else {
+      from.move({ fromIdx, item })
+      to.move({ toIdx, item })
     }
   }
 
@@ -216,32 +263,20 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
   }) {
     const { fromIdx, toIdx, item } = payload
 
-    // If we moved an item within the container
+    // Keep the new order even for controlled columns whose parent derives items from their positions.
+    let moved: IItem[]
     if (!isNil(fromIdx) && !isNil(toIdx)) {
-      items.value = moveItem(items, fromIdx, toIdx)
+      moved = moveItem(items, fromIdx, toIdx)
+    } else if (!isNil(toIdx)) {
+      moved = items.value.toSpliced(toIdx, 0, item)
+    } else if (!isNil(fromIdx)) {
+      moved = items.value.toSpliced(fromIdx, 1)
+    } else {
+      return
     }
 
-    // If we added an item from a different list
-    else if (!isNil(toIdx)) {
-      items.value = items.value.toSpliced(toIdx, 0, item)
-    }
-
-    // If we removed an item from a list
-    else if (!isNil(fromIdx)) {
-      items.value = items.value.toSpliced(fromIdx, 1)
-    }
-
-    requestAnimationFrame(() => {
-      self?.emit(
-        'move:item',
-        {
-          fromIdx,
-          toIdx,
-          item,
-          items: items.value,
-        },
-      )
-    })
+    items.value = moved
+    emit('move:item', { fromIdx, toIdx, item, items: moved })
   }
 
   /**
@@ -250,19 +285,16 @@ export function useKanbanContainer(props: IKanbanContainerProps) {
   function refresh() {
     const itemIds = items.value.map(item => String(get(item, props.itemKey ?? 'id')))
     sortable.value?.sort(itemIds)
-
-    requestAnimationFrame(() => {
-      // @ts-expect-error Sortable method on the DOM element
-      el.value?.update?.()
-    })
   }
 
   /**
    * Reverts the last move
    */
   function revert() {
-    // @ts-expect-error Plugin function
-    sortable.value?.revertLastMove?.()
+    const restore = undo
+    undo = undefined
+
+    return restore?.() ?? false
   }
 
   return {
