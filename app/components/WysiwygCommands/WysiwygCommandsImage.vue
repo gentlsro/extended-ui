@@ -31,54 +31,56 @@ async function handleAddImage(files: FileModel[]) {
 
 <template>
   <div class="flex">
-    <Btn
-      icon="i-lucide:image"
-      :tooltip="{ label: $t('wysiwyg.commands.image'), props: { placement: 'top', delay: [400, 0] } }"
-      v-bind="commandBtnProps"
-      @mousedown.stop.prevent
+    <Dialog
+      :title="$t('wysiwyg.addImage')"
+      class="h-auto w-200"
+      no-transition
     >
-      <Dialog
-        :title="$t('wysiwyg.addImage')"
-        class="h-auto w-200"
-        no-transition
-      >
-        <template v-if="imageFiles.length">
-          <Section
-            :title="$t('wysiwyg.selectImage')"
-            :subtitle="$t('wysiwyg.selectImageSubtitle')"
-          >
-            <div class="img-select-grid">
-              <FilePreview
-                v-for="(file, idx) in imageFiles"
-                :key="idx"
-                :file
-                class="bg-surface cursor-pointer"
-                no-download-button
-                @click.stop.prevent="handleAddImage([file as FileModel])"
-              />
-            </div>
-          </Section>
+      <template #trigger="{ props: triggerProps }">
+        <Btn
+          icon="i-lucide:image"
+          :tooltip="{ label: $t('wysiwyg.commands.image'), props: { placement: 'top', delay: [400, 0] } }"
+          v-bind="{ ...commandBtnProps, ...triggerProps }"
+          @mousedown.stop.prevent
+        />
+      </template>
 
-          <div class="separator my-2">
-            <div class="px-2 bg-white dark:bg-black z-1 rounded-custom">
-              <div class="text-sm tracking-wide text-ca uppercase">
-                {{ $t('queryBuilder.or') }}
-              </div>
+      <template v-if="imageFiles.length">
+        <Section
+          :title="$t('wysiwyg.selectImage')"
+          :subtitle="$t('wysiwyg.selectImageSubtitle')"
+        >
+          <div class="img-select-grid">
+            <FilePreview
+              v-for="(file, idx) in imageFiles"
+              :key="idx"
+              :file
+              class="bg-surface cursor-pointer"
+              no-download-button
+              @click.stop.prevent="handleAddImage([file as FileModel])"
+            />
+          </div>
+        </Section>
+
+        <div class="separator my-2">
+          <div class="px-2 bg-white dark:bg-black z-1 rounded-custom">
+            <div class="text-sm tracking-wide text-ca uppercase">
+              {{ $t('queryBuilder.or') }}
             </div>
           </div>
-        </template>
+        </div>
+      </template>
 
-        <Section
-          :title="$t('wysiwyg.uploadNewImage')"
-        >
-          <FileInput
-            accept="image/*"
-            class="w-80"
-            @files-added="handleAddImage"
-          />
-        </Section>
-      </Dialog>
-    </Btn>
+      <Section
+        :title="$t('wysiwyg.uploadNewImage')"
+      >
+        <FileInput
+          accept="image/*"
+          class="w-80"
+          @files-added="handleAddImage"
+        />
+      </Section>
+    </Dialog>
   </div>
 </template>
 

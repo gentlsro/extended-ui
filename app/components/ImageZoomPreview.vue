@@ -386,7 +386,6 @@ async function save() {
 <template>
   <Dialog
     v-model="isOpen"
-    manual
     dense
     no-transition
     :title="$t('imageZoom.preview')"
