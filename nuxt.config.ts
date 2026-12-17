@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'pathe'
 
-const uiRevision = '41b9ce1eb01fc81ea44767a6e41113b8cadfd769'
+const uiRevision = '5b58743c84f850216df764de80156db43377642b'
 const hasUiLib = existsSync(resolve(import.meta.dirname, '../UI/nuxt.config.ts'))
 
 // Monaco is installed by the app (or by this layer when it runs on its own), so resolve it from here.
@@ -65,10 +65,6 @@ export default defineNuxtConfig({
         extensions: ['vue'],
       },
     ],
-  },
-
-  future: {
-    compatibilityVersion: 5,
   },
 
   vite: {
