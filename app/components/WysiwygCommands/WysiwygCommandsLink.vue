@@ -140,11 +140,12 @@ function handleSubmit() {
       </template>
 
       <TextInput
-        v-model="link.text"
+        :model-value="link.text"
         :label="$t('general.title', 1)"
         placeholder="Google"
         autofocus
         size="sm"
+        @update:model-value="link.text = $event ?? ''"
       />
 
       <TextArea

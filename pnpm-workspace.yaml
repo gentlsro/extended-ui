@@ -1,0 +1,17 @@
+# A host workspace already installs this layer. Avoid a second install when running a script here.
+verifyDepsBeforeRun: false
+
+# These ESLint plugins still load the TypeScript JavaScript API.
+packageExtensions:
+  "@antfu/eslint-config@10.0.0":
+    dependencies:
+      "@typescript-eslint/typescript-estree": ^8.75.0
+      "@typescript-eslint/utils": ^8.75.0
+      typescript: 6.0.3
+  "@nuxt/eslint-config@1.17.0":
+    dependencies:
+      "@typescript-eslint/utils": ^8.75.0
+      typescript: 6.0.3
+  "@nuxt/eslint@1":
+    dependencies:
+      typescript: 6.0.3

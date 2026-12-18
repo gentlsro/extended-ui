@@ -6,13 +6,13 @@ type IProps = {
 
 defineProps<IProps>()
 
-function handlePointerUp(ev: PointerEvent) {
+function handlePointerUp(_ev: PointerEvent) {
   // This might be necesssary for `multiDrag`
   // const isDragging = !!document.querySelector('.dnd-item.drag')
 
   // if (!isDragging) {
-  //   ev.preventDefault()
-  //   ev.stopPropagation()
+  //   _ev.preventDefault()
+  //   _ev.stopPropagation()
   // }
 }
 </script>
@@ -21,7 +21,7 @@ function handlePointerUp(ev: PointerEvent) {
   <div
     class="dnd-item"
     :class="{ 'dnd-item--selected': selected }"
-    .getItem="() => item"
+    v-bind="{ '.getItem': () => item }"
     @pointerup="handlePointerUp"
   >
     <slot>

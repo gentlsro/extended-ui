@@ -87,9 +87,7 @@ defineExpose({
     class="dnd-container"
     :class="[ui?.contentClass, { 'is-disabled': disabled }, `direction--${direction}`]"
     :style="ui?.contentStyle"
-    .move="move"
-    .refresh="refresh"
-    .revert="revert"
+    v-bind="{ '.move': move, '.refresh': refresh, '.revert': revert }"
   >
     <KanbanItem
       v-for="(item, index) in items"

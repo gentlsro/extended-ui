@@ -56,10 +56,8 @@ function handleSelection(item: IItem) {
     nextTick(() => {
       onReplace?.(editor.value?.view.dom.innerHTML ?? '')
     })
-  }
-
-  // Otherwise, insert a proper mention node
-  else {
+  } else {
+    // Otherwise, insert a proper mention node
     editor.value.commands.insertMention({
       id: item.id,
       label: item.label ?? item.id,
@@ -73,7 +71,13 @@ function handleSelection(item: IItem) {
 // Floating UI
 // Opens above the caret when there is no room below (e.g. an editor at the bottom of the window)
 const OFFSET = 4
-const middleware = ref([offset(OFFSET), flip({ fallbackPlacements: ['top-start', 'bottom'] }), shift()])
+const middleware = ref([
+  offset(OFFSET),
+  flip({
+    fallbackPlacements: ['top-start', 'bottom'],
+  }),
+  shift(),
+])
 
 const virtualEl = computed(() => {
   return { getBoundingClientRect: mentionRect.value! }
@@ -84,7 +88,12 @@ const virtualEl = computed(() => {
 const { floatingStyles, placement, x } = useFloating(
   virtualEl,
   mentionEl,
-  { placement: 'bottom-start', middleware, strategy: 'fixed', whileElementsMounted: autoUpdate },
+  {
+    placement: 'bottom-start',
+    middleware,
+    strategy: 'fixed',
+    whileElementsMounted: autoUpdate,
+  },
 )
 
 const { height: windowHeight } = useWindowSize()
@@ -150,7 +159,7 @@ const searchConfig = computed(() => {
       v-if="mentionActive"
       ref="mentionEl"
       :style="{ ...pickerStyle, ...(mentionActive.sections ? SECTIONS_SIZE : LIST_SIZE) }"
-      :placement
+      :data-placement="placement"
       class="mention-items floating-element"
       :class="{ 'has-sections': mentionActive.sections }"
       @mousedown.prevent

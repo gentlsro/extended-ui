@@ -71,6 +71,37 @@ export default defineNuxtConfig({
     compatibilityVersion: 5,
   },
 
+  hooks: {
+    ready(nuxt) {
+      // Consuming apps choose their own compiler and mapper.
+      if (nuxt.options.rootDir !== import.meta.dirname) {
+        return
+      }
+
+      // Vue still needs the JS compiler to resolve imported prop types.
+      const require = createRequire(import.meta.url)
+
+      require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+
+      const appTsConfig = {
+        ...nuxt.options.typescript.appTsConfig,
+        contentMappers: [
+          {
+            package: '@vue/content-mapper',
+            include: ['../../UI/app/components/Table/Table.vue'],
+            options: { inferTemplateDollarSlots: true },
+          },
+          {
+            package: '@vue/content-mapper',
+            include: ['../**/*', '../../UI/**/*', '../../Utilities/**/*'],
+          },
+        ],
+      }
+
+      nuxt.options.typescript.appTsConfig = appTsConfig
+    },
+  },
+
   vite: {
     plugins: [
       stripMissingMonacoSourceMaps(),
