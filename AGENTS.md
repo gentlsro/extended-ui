@@ -24,5 +24,5 @@ This layer has 34 components (including internal files) and 57 callable or const
 
 - `bun run catalog --recipe extended-ui/kanban-fields` — Move Kanban cards between columns using custom status, label and sort order fields.
 
-<!-- API digest 7445da9b38f7f13ea6bf4f40412c8cb72c82952912c18f9d42fa45b206b39961 -->
+<!-- API digest 2478d9e46fc4c4df9e61f7d10b0ed7f25e31fa035f7d879d95c2ebfc3cbf91d1 -->
 <!-- gentl-catalog:end -->
