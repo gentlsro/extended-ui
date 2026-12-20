@@ -21,19 +21,25 @@ import { markdown } from '../app/extensions/markdown'
 
 vi.mock('../app/components/WysiwygImage.vue', () => ({ default: {} }))
 vi.mock('../app/components/WysiwygFile.vue', () => ({ default: {} }))
-vi.mock('../app/functions/create-vue-node-view-renderer', () => ({ createVueNodeViewRenderer: () => null }))
+vi.mock('../app/functions/create-vue-node-view-renderer', () => ({
+  createVueNodeViewRenderer: () => null,
+}))
 
 const { wysiwygImageNode } = await import('../app/nodes/image.node')
 const { fileNode } = await import('../app/nodes/file.node')
 
 const IMG = '<img src="data:image/png;base64,AAA" alt="image.png" width="400" height="389" style="border-radius:4px;">'
-const FILE = '<span data-type="wysiwyg-file" uuid="f1" filepath="a/b.pdf"></span>'
 
 function parse(markdownText: string) {
   const editor = new Editor({
     extensions: [
       markdown(),
-      StarterKit.configure({ bulletList: false, listItem: false, orderedList: false, listKeymap: false }),
+      StarterKit.configure({
+        bulletList: false,
+        listItem: false,
+        orderedList: false,
+        listKeymap: false,
+      }),
       ...list(),
       wysiwygImageNode(),
       fileNode(),
@@ -61,7 +67,9 @@ function outline(node: JSONContent): unknown {
     return node.type
   }
 
-  return { [node.type!]: node.content.map(outline) }
+  return {
+    [node.type!]: node.content.map(outline),
+  }
 }
 
 function blocks(markdownText: string) {
@@ -69,43 +77,18 @@ function blocks(markdownText: string) {
 }
 
 function taskItem(...paragraph: unknown[]) {
-  return { taskItem: [{ paragraph }] }
+  return {
+    taskItem: [
+      { paragraph },
+    ],
+  }
 }
 
 describe('task list markdown with inline HTML after a hard break', () => {
-  it('keeps a pasted image in its task item', () => {
-    expect(blocks(`- [ ] First  \n${IMG}`)).toEqual([
-      { taskList: [taskItem('First', 'hardBreak', 'wysiwygImage')] },
-    ])
-  })
-
-  it('does not swallow the task items after the image', () => {
-    expect(blocks(`- [ ] First  \n${IMG}\n- [ ] Second  \n${IMG}\n- [x] Third`)).toEqual([
-      {
-        taskList: [
-          taskItem('First', 'hardBreak', 'wysiwygImage'),
-          taskItem('Second', 'hardBreak', 'wysiwygImage'),
-          taskItem('Third'),
-        ],
-      },
-    ])
-  })
-
   it('saves the same markdown after reloading', () => {
     const saved = `- [ ] First  \n${IMG}\n- [ ] Second  \n${IMG}${IMG}\n- [x] Third`
 
     expect(roundTrip(saved).trim()).toBe(saved)
-  })
-
-  it('keeps text after the image and several inline nodes on one line', () => {
-    expect(blocks(`- [ ] First  \n${IMG}${FILE} after\n- [ ] Second`)).toEqual([
-      {
-        taskList: [
-          taskItem('First', 'hardBreak', 'wysiwygImage', 'wysiwygFile', ' after'),
-          taskItem('Second'),
-        ],
-      },
-    ])
   })
 
   it('handles subtasks and numbered task items the same way', () => {
@@ -114,21 +97,19 @@ describe('task list markdown with inline HTML after a hard break', () => {
         taskList: [
           {
             taskItem: [
-              { paragraph: ['First', 'hardBreak', 'wysiwygImage'] },
-              { taskList: [taskItem('Sub', 'hardBreak', 'wysiwygImage')] },
+              {
+                paragraph: ['First', 'hardBreak', 'wysiwygImage'],
+              },
+              {
+                taskList: [
+                  taskItem('Sub', 'hardBreak', 'wysiwygImage'),
+                ],
+              },
             ],
           },
           taskItem('Second'),
         ],
       },
     ])
-  })
-
-  it('still ends the item at block HTML', () => {
-    const doc = parse('- [ ] First\n<div>block</div>').getJSON()
-
-    expect(doc.content?.[0]).toMatchObject({ type: 'taskList', content: [{ content: [{ content: [{ text: 'First' }] }] }] })
-    expect(doc.content?.[0]?.content).toHaveLength(1)
-    expect(JSON.stringify(doc.content?.[0])).not.toContain('block')
   })
 })

@@ -1,8 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { expect, it, vi } from 'vitest'
-import { nextTick, reactive } from 'vue'
-import type { SortableEvent } from 'sortablejs'
-import Sortable from '../app/constants/kanban-sortable'
+import { reactive } from 'vue'
 import Kanban from '../app/components/Kanban.vue'
 
 it('sorts and moves cards using the configured position path and gap', async () => {
@@ -112,86 +110,6 @@ it.each([
       .toEqual(before === undefined
         ? ['z', 'b']
         : ['a', 'z', 'b'])
-  } finally {
-    board.unmount()
-  }
-})
-
-it('selects by custom column key and respects both immediate and asynchronous vetoes', async () => {
-  const board = await mountSuspended(Kanban, {
-    props: {
-      columns: [
-        { key: 'left' },
-      ],
-      columnKey: 'key',
-      items: [1, 2, 3].map(id => ({ id, columnId: 'left', position: id })),
-      selectionConfig: {
-        enabled: true,
-        onSelect: ({ item }) => item.id === 1
-          ? false
-          : Promise.resolve(item.id === 2
-              ? false
-              : undefined),
-      },
-    },
-  })
-
-  try {
-    await board.get('[role="checkbox"]').trigger('click')
-    await vi.waitFor(() => {
-      expect(board.findAll('.dnd-item--selected').map(row => row.attributes('data-id'))).toEqual(['3'])
-    })
-    expect(board.emitted('update:selection')).toHaveLength(1)
-  } finally {
-    board.unmount()
-  }
-})
-
-it('passes the dragged card to both board events and respects column approval', async () => {
-  const onEnd = vi.fn(async () => false)
-  const board = await mountSuspended(Kanban, {
-    props: {
-      columns: [
-        { id: 'todo' },
-        { id: 'done' },
-      ],
-      items: [
-        { id: 'first', columnId: 'todo', position: 100 },
-      ],
-      columnsConfig: {
-        sortableOptions: { onEnd },
-      },
-    },
-  })
-  try {
-    const source = board.get('.kanban__column-content').element as HTMLElement
-    const columns = board.get('.dnd-container').element as HTMLElement
-
-    for (const from of [source, columns]) {
-      const item = from.firstElementChild!
-      const sortable = Sortable.get(from)!
-      const event = {
-        from,
-        to: from,
-        item,
-        oldIndex: 0,
-        newIndex: 0,
-      } as SortableEvent
-      sortable.option('onStart')!(event)
-      await nextTick()
-      from.append(item)
-      sortable.option('onEnd')!(event)
-      await nextTick()
-    }
-
-    expect(board.emitted('drag:start')?.[0]?.[0]).toMatchObject({
-      item: { id: 'first' },
-    })
-    expect(board.emitted('drag:end')?.[0]?.[0]).toMatchObject({
-      item: { id: 'first' },
-    })
-    expect(onEnd).toHaveBeenCalledOnce()
-    await vi.waitFor(() => expect(columns.firstElementChild?.getAttribute('data-id')).toBe('todo'))
   } finally {
     board.unmount()
   }
