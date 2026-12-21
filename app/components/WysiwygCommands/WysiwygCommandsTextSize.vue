@@ -6,7 +6,7 @@ import { useWysiwygStore } from '../../stores/wysiwyg.store'
 
 const { editor, commandBtnProps } = useWysiwygStore()
 
-const fontSize = ref(14)
+const fontSize = ref<number | null | undefined>(14)
 const lineHeight = ref<number | undefined>()
 const currentSelection = ref<Selection>()
 const fontSizeInputEl = useTemplateRef('fontSizeInputEl')
@@ -123,6 +123,10 @@ function handleBeforeShow() {
 }
 
 function handleSetFontSize() {
+  if (isNil(fontSize.value)) {
+    return
+  }
+
   editor.value
     ?.chain()
     .focus()

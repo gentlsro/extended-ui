@@ -37,8 +37,12 @@ let requestId = 0
 async function loadRows() {
   const search = (mentionSearch.value ?? '').trim()
   const isAll = activeType.value === ALL
-  const shownSections = isAll ? sections.value : sections.value.filter(section => section.type === activeType.value)
-  const limit = isAll ? (search ? SEARCH_LIMIT : OVERVIEW_LIMIT) : SECTION_LIMIT
+  const shownSections = isAll
+    ? sections.value
+    : sections.value.filter(section => section.type === activeType.value)
+  const limit = isAll
+    ? (search ? SEARCH_LIMIT : OVERVIEW_LIMIT)
+    : SECTION_LIMIT
   const id = ++requestId
 
   isLoading.value = true
@@ -67,13 +71,16 @@ async function loadRows() {
     const hasMore = isAll && items.length > limit
 
     return hasMore
-      ? [...shown, {
-          id: `${section.type}:more`,
-          label: section.moreLabel ?? section.label,
-          sectionLabel: section.label,
-          section,
-          isMore: true,
-        }]
+      ? [
+          ...shown,
+          {
+            id: `${section.type}:more`,
+            label: section.moreLabel ?? section.label,
+            sectionLabel: section.label,
+            section,
+            isMore: true,
+          },
+        ]
       : shown
   })
 }
@@ -84,7 +91,9 @@ watch(mentionSearch, () => loadRowsDebounced())
 watch(activeType, () => loadRows())
 loadRows()
 
-const groupBy = [new GroupItem<IRow>({ field: 'sectionLabel' })]
+const groupBy = [
+  new GroupItem<IRow>({ field: 'sectionLabel' }),
+]
 
 function handleSelect(listItem: IListItem<IRow>) {
   const row = listItem.ref
@@ -162,14 +171,13 @@ function handleSelect(listItem: IListItem<IRow>) {
       item-label="label"
       :group-by
       :scroller-config="{ rowHeight: ROW_MIN_HEIGHT }"
-      :search-config="{ enabled: false }"
+      :search-config="{ enabled: false, inputProps: { autofocus: false } }"
       :sorting-config="{ enabled: false }"
       :selection-config="{ enabled: true }"
       :ui="{
         row: 'flex items-center rounded-custom w-full cursor-pointer px-0! data-[highlighted]:bg-slate-100 dark:data-[highlighted]:bg-slate-800',
         group: 'flex items-end w-full px-1.5 pt-1.5 pb-0.5 cursor-default select-none',
       }"
-      no-autofocus
       dense
       class="wysiwyg-mention-sections__list"
       data-testid="wysiwyg-mention-sections"
