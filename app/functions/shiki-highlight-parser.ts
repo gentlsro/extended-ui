@@ -1,5 +1,5 @@
 import type { Parser } from 'prosemirror-highlight'
-import type { HighlighterCore, LanguageInput } from 'shiki'
+import type { HighlighterCore, LanguageInput } from '@shikijs/core'
 
 let highlighter: HighlighterCore | undefined
 let highlighterPromise: Promise<void> | undefined
@@ -12,8 +12,9 @@ const failedLanguages = new Set<string>()
 
 function loadHighlighter() {
   highlighterPromise ??= Promise.all([
-    import('shiki/core'),
-    import('shiki/engine/javascript'),
+    // Not `shiki/core`: in Nitro's build it also loads the WebAssembly engine, which this highlighter never uses
+    import('@shikijs/core'),
+    import('@shikijs/engine-javascript'),
     import('shiki/langs'),
     import('@shikijs/themes/one-light'),
     import('@shikijs/themes/one-dark-pro'),
