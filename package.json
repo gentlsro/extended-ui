@@ -2,8 +2,13 @@
   "name": "@gentl/extended-ui",
   "type": "module",
   "private": true,
+  "description": "Nuxt layer with a rich text editor, a Monaco code editor and a Kanban board",
   "author": "Jakub Kylian <jacob.kylian@gmail.com>",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gentlsro/extended-ui.git"
+  },
   "main": "./nuxt.config.ts",
   "gentl": {
     "nuxtLayer": {
@@ -38,6 +43,8 @@
     "@nuxtjs/device": "4.0.0",
     "@nuxtjs/i18n": "10.8.0",
     "@pinia/nuxt": "1.0.4",
+    "@shikijs/core": "4.3.1",
+    "@shikijs/engine-javascript": "4.3.1",
     "@shikijs/themes": "4.3.1",
     "@tailwindcss/vite": "4.3.5",
     "@tiptap/core": "3.30.6",
