@@ -1,0 +1,15 @@
+{
+  "name": "@gentl/extended-ui-eslint",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": {
+    "@antfu/eslint-config": "10.0.0",
+    "@nuxt/eslint-config": "1.17.0",
+    "eslint-plugin-format": "2.0.1",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "eslint": "^10.0.0"
+  }
+}

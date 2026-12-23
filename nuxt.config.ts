@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { defu } from 'defu'
 import { dirname, resolve } from 'pathe'
 
 const uiRevision = 'f54b4aed4c2dac72da6952f8727ad7f5c494deb6'
@@ -65,6 +66,42 @@ export default defineNuxtConfig({
         extensions: ['vue'],
       },
     ],
+  },
+
+  hooks: {
+    ready(nuxt) {
+      // Consuming apps choose their own compiler and mapper.
+      if (nuxt.options.rootDir !== import.meta.dirname) {
+        return
+      }
+
+      // Vue still needs the JS compiler to resolve imported prop types.
+      const require = createRequire(import.meta.url)
+
+      require('vue/compiler-sfc').registerTS(() => require('typescript-browser'))
+
+      // Share Vue's type augmentations across Bun's TypeScript 6 and 7 peer installations.
+      const vuePath = dirname(require.resolve('vue/package.json'))
+
+      nuxt.options.typescript.appTsConfig = defu({
+        compilerOptions: {
+          paths: {
+            vue: [vuePath],
+          },
+        },
+        contentMappers: [
+          {
+            package: '@vue/content-mapper',
+            include: ['../../UI/app/components/Table/Table.vue'],
+            options: { inferTemplateDollarSlots: true },
+          },
+          {
+            package: '@vue/content-mapper',
+            include: ['../**/*', '../../UI/**/*', '../../Utilities/**/*'],
+          },
+        ],
+      }, nuxt.options.typescript.appTsConfig)
+    },
   },
 
   vite: {

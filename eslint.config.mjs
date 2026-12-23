@@ -1,7 +1,6 @@
 // @ts-check
 
-import antfu from '@antfu/eslint-config'
-import { createConfigForNuxt } from '@nuxt/eslint-config'
+import { antfu, createConfigForNuxt } from '@gentl/extended-ui-eslint'
 
 export default createConfigForNuxt({
   features: { standalone: false },

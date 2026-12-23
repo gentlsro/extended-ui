@@ -141,7 +141,7 @@ defineExpose({
     class="kanban__column"
     :class="[columnConfiguration?.ui?.containerClass, { 'is-disabled': isDisabled }]"
     :style="columnConfiguration?.ui?.containerStyle"
-    .getColumn="() => column"
+    v-bind="{ '.getColumn': () => column }"
   >
     <slot
       name="header"

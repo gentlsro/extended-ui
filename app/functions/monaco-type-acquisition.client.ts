@@ -90,11 +90,12 @@ async function acquirePackageTypes(
     import('typescript-browser'),
   ])
 
-  // ATA only requires preProcessFile. Its peer type can include native host extensions.
-  const compiler: Pick<ATABootstrapConfig['typescript'], 'preProcessFile'> = typescript
+  // ATA calls preProcessFile on the browser compiler. Its declared peer can be native TS 7,
+  // which only exports version information.
+  const compiler: Pick<typeof typescript, 'preProcessFile'> = typescript
   acquireTypes ??= setupTypeAcquisition({
     projectName: 'gentl-monaco',
-    typescript: compiler as ATABootstrapConfig['typescript'],
+    typescript: compiler as typeof compiler & ATABootstrapConfig['typescript'],
     fetcher: fetchTypePackage,
     delegate: {
       finished(files) {
