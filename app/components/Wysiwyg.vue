@@ -93,6 +93,9 @@ defineExpose({
     :class="containerClass"
     :style="containerStyle"
   >
+    <!-- Above the text and under a toolbar on top, e.g. a document's title -->
+    <slot name="content-prepend" />
+
     <EditorContent
       v-if="editor"
       :editor

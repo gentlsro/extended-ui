@@ -83,7 +83,7 @@ defineExpose({
       v-model="model"
       :readonly="isReadonly"
       :ui="{
-        contentClass: () => `relative [&_.tiptap]:grow [&_.tiptap]:p-2 [&_.tiptap]:rounded-custom [&_.tiptap]:rounded-custom`,
+        contentClass: () => `relative [&_.tiptap]:grow [&_.tiptap]:p-2 [&_.tiptap]:rounded-custom ${withDrawer ? '[&_.tiptap]:pr-9' : ''}`,
         contentStyle: () => ({ minHeight }),
       }"
       @focusin="handleFocus"
@@ -116,8 +116,9 @@ defineExpose({
     <template v-if="withDrawer">
       <Btn
         icon="i-material-symbols:expand-content-rounded"
-        class="absolute! top-1 right-1 bg-white dark:bg-black border border-ca"
+        class="absolute! top-1.5 right-1.5 bg-surface text-muted hover:text-ink"
         size="xs"
+        :aria-label="$t('general.expand')"
         @click="isDrawerOpen = !isDrawerOpen"
       />
 
@@ -128,7 +129,7 @@ defineExpose({
         v-bind="drawerProps"
       >
         <div
-          class="flex flex-col flex-grow overflow-auto bg-surface-muted p-1 rounded-custom mx-1"
+          class="flex min-h-0 grow flex-col p-3"
         >
           <Wysiwyg
             v-bind="wysiwygProps"
@@ -136,8 +137,8 @@ defineExpose({
             :readonly="isReadonly"
             class="grow"
             :ui="{
-              containerClass: ({ defaults }) => `${defaults.all} grow overflow-auto`,
-              contentClass: ({ defaults }) => `${defaults.all} grow [&_.tiptap]:bg-white [&_.tiptap]:dark:bg-black`,
+              containerClass: ({ defaults }) => `${defaults.all} min-h-0 grow overflow-auto rounded-custom border border-field-border bg-surface transition-colors hover:border-field-border-hover focus-within:border-primary-ink focus-within:ring-3 focus-within:ring-focus-halo`,
+              contentClass: ({ defaults }) => `${defaults.base} grow [&_.tiptap]:grow [&_.tiptap]:p-3`,
             }"
             @focusin="handleFocus"
             @update:files="emits('update:files', $event)"
