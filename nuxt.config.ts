@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'pathe'
 
-const uiRevision = 'f1acbe4576f904f12b82959d2a75e91e33e54d9c'
+const uiRevision = 'f32d8415ff5ab1e010450f882eac414268717ce0'
 const hasUiLib = existsSync(resolve(import.meta.dirname, '../UI/nuxt.config.ts'))
 
 // Monaco is installed by the app (or by this layer when it runs on its own), so resolve it from here.
