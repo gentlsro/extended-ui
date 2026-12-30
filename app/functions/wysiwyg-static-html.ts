@@ -229,6 +229,9 @@ function toElementLike(element: ElementNode) {
     innerHTML: '',
     querySelector: () => null,
     querySelectorAll: () => [],
+    // (a table cell looks for its column's width there)
+    parentElement: null,
+    closest: () => null,
     children: [],
     childNodes: [],
     firstChild: null,
