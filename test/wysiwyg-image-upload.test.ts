@@ -210,6 +210,7 @@ it('stops the save when the editor closes during the wait; the next one goes thr
   expect(onSubmit).not.toHaveBeenCalled()
   await submit()
   await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+  expect(wrapper.text()).not.toContain('The editor closed before')
 })
 
 it('saves an image that is uploaded after the blur of a save-on-blur editor', async () => {
