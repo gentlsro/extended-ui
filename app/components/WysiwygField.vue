@@ -28,6 +28,7 @@ const emits = defineEmits<IWysiwygEmits>()
 
 const { getFieldProps } = useFieldUtils()
 const editor = useTemplateRef('editor')
+const drawerEditor = useTemplateRef('drawerEditor')
 const touched = ref(false)
 const isReadonly = computed(() => !!(props.disabled || props.readonly || props.wysiwygProps?.readonly))
 
@@ -52,6 +53,15 @@ const isDrawerOpen = ref(false)
 defineExpose({
   focus,
   isTouched: () => touched.value,
+  /** See `Wysiwyg`: resolves with `false` when an image failed to upload */
+  waitForUploads: async () => {
+    const results = await Promise.all([
+      editor.value?.waitForUploads(),
+      drawerEditor.value?.waitForUploads(),
+    ])
+
+    return !results.includes(false)
+  },
 })
 </script>
 
@@ -132,6 +142,7 @@ defineExpose({
           class="flex min-h-0 grow flex-col p-3"
         >
           <Wysiwyg
+            ref="drawerEditor"
             v-bind="wysiwygProps"
             v-model="model"
             :readonly="isReadonly"

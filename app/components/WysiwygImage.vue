@@ -7,13 +7,15 @@ import {
   registerWysiwygImageUpload,
   uploadWysiwygImage,
   wysiwygImageUploads,
-} from '../functions/insert-file-image'
+} from '../functions/wysiwyg-image-uploads'
 import { isInlineSizeImage, wysiwygImageFloat } from '../functions/wysiwyg-image-layout'
 
 const props = defineProps(nodeViewProps)
 const { node } = props
 
-const { editor, files, modifiers } = useWysiwygStore()
+// (taken in setup: event handlers cannot inject it)
+const store = useWysiwygStore()
+const { editor, files, modifiers } = store
 
 // Utils
 // Counts how many times a file is referenced in the editor
@@ -131,7 +133,7 @@ watchEffect(() => {
 })
 
 function retryUpload() {
-  uploadWysiwygImage(props.node.attrs.dataId, () => useWysiwygStore())
+  uploadWysiwygImage(props.node.attrs.dataId)
 }
 
 const fileSrc = computed(() => {
@@ -183,10 +185,14 @@ async function handleDrawSave(dataUrl: string) {
   // Uploaded like a dropped image, so the drawing does not go in the model as a data URL
   const blob = await (await fetch(dataUrl)).blob()
   const name = `${(props.node.attrs.alt || 'image').replace(/\.\w+$/, '')}-drawing.png`
-  const { dataId } = registerWysiwygImageUpload(new File([blob], name, { type: blob.type || 'image/png' }))
+  const { dataId } = registerWysiwygImageUpload(
+    new File([blob], name, { type: blob.type || 'image/png' }),
+    () => store,
+    props.node.attrs.src || upload.value?.previousSrc || originalSrc,
+  )
 
   props.updateAttributes({ src: '', dataId, originalSrc })
-  uploadWysiwygImage(dataId, () => useWysiwygStore())
+  uploadWysiwygImage(dataId)
 }
 
 function revertDrawing() {
@@ -299,7 +305,7 @@ function handleRemove() {
 
   modifiers.value?.onFileRemoved?.({
     file: file.value,
-    getStore: () => useWysiwygStore(),
+    getStore: () => store,
     isStillReferenced,
   })
 

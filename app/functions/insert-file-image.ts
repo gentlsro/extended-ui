@@ -1,5 +1,7 @@
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
+import { registerWysiwygImageUpload, uploadWysiwygImage } from './wysiwyg-image-uploads'
+
 /**
  * Calculates the display size for an image, capped at maxSize while preserving aspect ratio
  */
@@ -25,93 +27,6 @@ function getConstrainedImageSize(
       height: maxSize,
     }
   }
-}
-
-/**
- * Inline images being uploaded, by the image node's `dataId`. They stay out of the `files` model, as the data URLs
- * they replace did; the node shows the local file and its progress until the uploaded address is in its `src`
- */
-export type IWysiwygImageUpload = {
-  file: FileModel
-  previewUrl: string
-  /** The uploaded address, kept to restore it when undo/redo brings back the node from before it was uploaded */
-  uploadedSrc?: string
-}
-
-export const wysiwygImageUploads = reactive(new Map<string, IWysiwygImageUpload>())
-
-type IEditor = NonNullable<ReturnType<typeof useWysiwygStore>['editor']['value']>
-
-/**
- * Puts the uploaded address in every image node of that upload; it does not go in the undo history, so undoing
- * removes the image instead of bringing back the local preview
- */
-export function applyUploadedImageSrc(editor: IEditor | undefined, dataId: string, src: string) {
-  if (!editor || editor.isDestroyed) {
-    return
-  }
-
-  const { tr } = editor.state
-
-  editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === 'wysiwygImage' && node.attrs.dataId === dataId && node.attrs.src !== src) {
-      tr.setNodeMarkup(pos, undefined, { ...node.attrs, src })
-    }
-  })
-
-  if (tr.docChanged) {
-    editor.view.dispatch(tr.setMeta('addToHistory', false))
-  }
-}
-
-/**
- * Uploads an inline image; the address goes in once the browser has it, so the image does not blink
- */
-export function uploadWysiwygImage(dataId: string, getStore: () => ReturnType<typeof useWysiwygStore>) {
-  const upload = wysiwygImageUploads.get(dataId)
-
-  if (!upload || upload.file.isUploading) {
-    return
-  }
-
-  upload.file.upload({
-    onComplete: res => {
-      const path = (res?.data?.uploadedFiles?.[0] as IFile | undefined)?.path ?? upload.file.path
-      const src = getLocalImageUrl(path)
-
-      if (!src) {
-        return
-      }
-
-      const preload = new Image()
-
-      preload.onload = preload.onerror = () => {
-        upload.uploadedSrc = src
-        applyUploadedImageSrc(getStore().editor.value, dataId, src)
-        URL.revokeObjectURL(upload.previewUrl)
-      }
-      preload.src = src
-    },
-    onError: error => console.error('[Wysiwyg] Image upload failed', error),
-  })
-}
-
-/**
- * Registers a local image file for upload under a new `dataId` and returns it with its preview
- */
-export function registerWysiwygImageUpload(file: File) {
-  const dataId = generateUUID()
-  const previewUrl = URL.createObjectURL(file)
-
-  wysiwygImageUploads.set(dataId, {
-    file: new FileModel({
-      file,
-      customData: { uuid: dataId },
-    }),
-    previewUrl,
-  })
-
-  return { dataId, previewUrl }
 }
 
 function loadImageSize(src: string) {
@@ -160,11 +75,11 @@ export function insertFileImageElement(payload: {
 
   // Uploaded right away: the model gets the file's address, never the image's bytes
   if (img instanceof FileModel && modifiers.value?.uploadFilesImmediately) {
-    const { dataId, previewUrl } = registerWysiwygImageUpload(img.file)
+    const { dataId, previewUrl } = registerWysiwygImageUpload(img.file, getStore)
 
     loadImageSize(previewUrl).then(size => {
       insertImage({ src: '', dataId, ...size })
-      uploadWysiwygImage(dataId, getStore)
+      uploadWysiwygImage(dataId)
     })
 
     return

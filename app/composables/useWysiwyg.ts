@@ -28,6 +28,7 @@ import { liveDrag } from '../extensions/live-drag'
 import { documentSearch } from '../extensions/document-search'
 import { freeWrap } from '../extensions/free-wrap'
 import { details } from '../extensions/details'
+import { table } from '../extensions/table'
 import { inlinePreset } from '../extensions/inline-preset'
 import { inlineRichTextStyle } from '../extensions/inline-rich-text-style'
 import { inlineRichSelection } from '../extensions/inline-rich-selection'
@@ -39,6 +40,7 @@ import {
   wysiwygMentionTextToInlineContent,
 } from '../functions/wysiwyg-mention-text'
 import { getWysiwygHtmlWithMentionText } from '../functions/wysiwyg-mention-html'
+import { getDocWithoutPendingImages, releaseImageUploads } from '../functions/wysiwyg-image-uploads'
 import {
   canonicalizeInlineRichText,
   inlineRichContentToText,
@@ -201,6 +203,11 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
       ...details(),
 
+      // An app that brings its own table replaces this one
+      ...(payload?.extensions?.some(({ name }) => name === 'table' || name === 'tableKit')
+        ? []
+        : table()),
+
       ...(payload?.extensions || []),
     ]
   })
@@ -272,6 +279,9 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       updateModel(editor.value)
     }
   })
+
+  // After the editor is destroyed, so nothing redraws an image whose preview is gone
+  onUnmounted(() => releaseImageUploads(payload.getWysiwygStore))
 
   // The model can change before Tiptap creates the editor. The watcher cannot apply those changes yet,
   // so retain the initial value to detect them in onCreate.
@@ -350,20 +360,21 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
 
   // Sync value from parent
   function getCurrentContent(_editor: NonUndefined<typeof editor.value>) {
+    const doc = getDocWithoutPendingImages(_editor)
     let value
 
     try {
       if (contentType.value === 'text') {
         value = isInlineRich
-          ? inlineRichContentToText(_editor.getJSON(), getMentions())
-          : wysiwygContentToMentionText(_editor.getJSON(), getMentions())
+          ? inlineRichContentToText(doc.toJSON(), getMentions())
+          : wysiwygContentToMentionText(doc.toJSON(), getMentions())
       } else if (contentType.value === 'html') {
         // The editor keeps an empty paragraph after a last list or heading to type into; it is not content
-        value = getWysiwygHtmlWithMentionText(_editor, getMentions()).replace(/(?:<p><\/p>)+$/, '')
+        value = getWysiwygHtmlWithMentionText(_editor, getMentions(), doc).replace(/(?:<p><\/p>)+$/, '')
       } else if (contentType.value === 'json') {
-        value = _editor.getJSON()
+        value = doc.toJSON()
       } else if (contentType.value === 'markdown') {
-        value = _editor.getMarkdown().replace(/(?:\s*\n&nbsp;)*\s*$/, '')
+        value = _editor.storage.markdown.manager.serialize(doc.toJSON()).replace(/(?:\s*\n&nbsp;)*\s*$/, '')
       }
     } catch {
       value = _editor.getText()

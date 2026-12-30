@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
-import type { DOMOutputSpec } from '@tiptap/pm/model'
+import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model'
 
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
@@ -12,8 +12,12 @@ import { getWysiwygMentionStoredText } from './wysiwyg-mention-text'
  *
  * The editor view itself keeps the `<span>`, as ProseMirror needs an element there
  */
-export function getWysiwygHtmlWithMentionText(editor: Editor, mentions: IWysiwygMention[]): string {
-  if (!mentions.some(mention => mention.text)) {
+export function getWysiwygHtmlWithMentionText(
+  editor: Editor,
+  mentions: IWysiwygMention[],
+  doc: ProseMirrorNode = editor.state.doc,
+): string {
+  if (doc === editor.state.doc && !mentions.some(mention => mention.text)) {
     return editor.getHTML()
   }
 
@@ -35,7 +39,7 @@ export function getWysiwygHtmlWithMentionText(editor: Editor, mentions: IWysiwyg
   const serializer = new DOMSerializer(nodes, base.marks)
 
   const container = document.createElement('div')
-  container.appendChild(serializer.serializeFragment(editor.state.doc.content))
+  container.appendChild(serializer.serializeFragment(doc.content))
 
   return container.innerHTML
 }

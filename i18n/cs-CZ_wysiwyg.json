@@ -1,5 +1,6 @@
 {
   "wysiwyg": {
+    "imageUploadFailed": "Obrázek se nepodařilo nahrát. Zkuste to znovu nebo ho odeberte a pak znovu uložte.",
     "imageFloatLeft": "Obrázek vlevo, text obtéká zprava",
     "imageInline": "V řádku textu",
     "imageFree": "Kdekoli v textu, text z obou stran",

@@ -6,6 +6,8 @@ import type { IWysiwygEmits } from '../types/wysiwyg-emits.type'
 
 import { extractMentions } from '../functions/extract-mentions'
 
+import { formBeforeSubmitKey } from '#layers/ui/app/components/Form/provide/form.provide'
+
 import { useWysiwygStore, WYSIWYG_INJECTION_KEY } from '../stores/wysiwyg.store'
 
 import { WYSIWYG_DEFAULT_PROPS } from '../constants/wysiwyg-default-props.constant'
@@ -73,8 +75,21 @@ const mentionStyle = computed(() => {
 syncRefs(mentionClass, mentionClassStore)
 syncRefs(mentionStyle, mentionStyleStore)
 
+// A Form around the editor waits for the images still uploading and shows an error when one failed
+const removeSubmitCheck = inject(formBeforeSubmitKey, undefined)?.(() => {
+  return store.settleUploads()?.then(isUploaded => isUploaded
+    ? undefined
+    : $t('wysiwyg.imageUploadFailed'))
+})
+onBeforeUnmount(() => removeSubmitCheck?.())
+
 defineExpose({
   getEditor: () => editor.value,
+  /**
+   * For a save outside a Form, which waits by itself: resolves with `true` once the model holds every image,
+   * with `false` when an upload failed
+   */
+  waitForUploads: async () => (await store.settleUploads()) ?? true,
   focus: (args?: { position?: 'start' | 'end' | number }) => {
     const { position = 'end' } = args ?? {}
 

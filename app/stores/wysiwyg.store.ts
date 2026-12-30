@@ -6,6 +6,8 @@ import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 import type { IWysiwygEmitsFncs } from '../types/wysiwyg-emits-fncs.type'
 import type { IWysiwygMention } from '../types/wysiwyg-mention.type'
 
+import { waitForImageUploads } from '../functions/wysiwyg-image-uploads'
+
 import type { IListExposed } from '#layers/ui/app/components/List/functions/list-get-exposed'
 
 type IPayload = {
@@ -115,12 +117,51 @@ function createStore(injectionKey?: string) {
         ...wysiwygProps,
         model,
         getWysiwygStore: () => returnedData,
-        onSubmit: () => emits.value.submit({ content: model.value }),
+        onSubmit: submit,
         onBlur: event => emits.value.blur(event),
       } as IUseWysiwygPayload
     })
 
     const { editor, staticHtml, commit } = useWysiwyg(wysiwygPayload.value)
+
+    /** `undefined` when no image is uploading. The model holds the uploaded images once it resolves with `true` */
+    function settleUploads() {
+      const uploaded = editor.value && waitForImageUploads(editor.value)
+
+      return uploaded?.then(isUploaded => {
+        if (isUploaded) {
+          commit()
+        }
+
+        return isUploaded
+      })
+    }
+
+    let isSubmitting = false
+
+    // Not sent when an image failed: the image says so and offers a retry
+    async function submit() {
+      if (isSubmitting) {
+        return
+      }
+
+      const uploaded = settleUploads()
+
+      if (uploaded) {
+        isSubmitting = true
+        const isUploaded = await uploaded
+        isSubmitting = false
+
+        if (!isUploaded || editor.value?.isDestroyed) {
+          return
+        }
+
+        // (the parent's model follows the committed value)
+        await nextTick()
+      }
+
+      emits.value.submit({ content: model.value })
+    }
 
     watch(readonly, newVal => {
       if (editor.value) {
@@ -160,6 +201,7 @@ function createStore(injectionKey?: string) {
       editor,
       staticHtml,
       commit,
+      settleUploads,
       emitOnBlur: wysiwygProps?.emitOnBlur,
 
       emits,
