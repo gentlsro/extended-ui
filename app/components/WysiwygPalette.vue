@@ -180,8 +180,10 @@ const textCommands = computed<Item[]>(() => [
   },
 ])
 
+const filterText = computed(() => (props.slash?.query ?? query.value).trim().toLocaleLowerCase())
+
 const results = computed(() => {
-  const filter = (props.slash?.query ?? query.value).trim().toLocaleLowerCase()
+  const filter = filterText.value
   const items = outline.value
     ? summary.value.headings
     : commands.value.filter(item => !item.disabled)
@@ -203,7 +205,13 @@ const results = computed(() => {
     || (item.hint?.startsWith('#') && filter === `h${item.hint.length}`))
 })
 
-watch(results, () => {
+// The commands are rebuilt whenever the editor's reactive state catches up, two frames after a keystroke. Watch the
+// rows themselves, so an arrow key pressed in between keeps its row
+watch([
+  filterText,
+  outline,
+  () => results.value.map(item => item.label).join('\n'),
+], () => {
   selected.value = 0
   list.value?.scrollTo(0, 0)
 })
