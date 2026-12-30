@@ -101,3 +101,14 @@ it.each([
 
   expect(html).toMatch(/<table[^>]*>.*<td[^>]*><p>Jana<\/p><\/td>/)
 })
+
+it('keeps the alignment of a Markdown table cell', async () => {
+  const { editor, edit } = await mountEditor({
+    modelValue: '| Name | Sum |\n| --- | --- |\n| Jana | {align:right}Total |',
+    contentType: 'markdown',
+  })
+
+  expect(editor.getText()).not.toContain('{align')
+  expect(editor.getHTML()).toMatch(/<p style="text-align: right;?">Total/)
+  expect(await edit()).toContain('{align:right}Total')
+})

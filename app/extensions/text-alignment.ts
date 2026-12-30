@@ -9,7 +9,8 @@ export const TEXT_ALIGN_MARKER_RE = /^\{align:(left|center|right|justify)\}/
 
 const MARKER_TOKEN = 'textAlignMarker'
 
-function alignmentOf(token: { tokens?: Array<{ type: string, align?: string }> }) {
+/** The alignment marker a block starts with, and its token without it */
+export function alignmentOf(token: { tokens?: Array<{ type: string, align?: string }> }) {
   const first = token.tokens?.[0]
 
   return first?.type === MARKER_TOKEN
