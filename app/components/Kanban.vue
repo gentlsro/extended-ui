@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import type Sortable from 'sortablejs'
-
 import type { IKanbanEmits } from '../types/kanban-emits.type'
+import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 import type { IKanbanProps } from '../types/kanban-props.type'
 
 import { kanbanIdKey, useKanbanStore } from '../stores/kanban.store'
@@ -54,7 +53,7 @@ const selection = defineModel<NonNullable<IKanbanProps['selection']>>('selection
   default: () => [],
 })
 
-const sortableOptions = computed<Sortable.Options>(() => ({
+const sortableOptions = computed<IKanbanContainerProps['sortableOptions']>(() => ({
   animation: 150,
   group: 'kanban-columns',
   swapThreshold: 0.75,
@@ -69,6 +68,10 @@ const sortableOptions = computed<Sortable.Options>(() => ({
     draggedColumn.value = undefined
 
     return mergedProps.value.columnsConfig?.sortableOptions?.onEnd?.(ev)
+  },
+  onCancel(ev) {
+    draggedColumn.value = undefined
+    mergedProps.value.columnsConfig?.sortableOptions?.onCancel?.(ev)
   },
 }))
 

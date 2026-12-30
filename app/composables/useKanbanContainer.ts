@@ -27,8 +27,13 @@ export function useKanbanContainer(props: IKanbanContainerProps, emit: IKanbanCo
   let undo: (() => boolean) | undefined
   let disposed = false
 
+  // Set when the drag in progress was called off, so its end is no drop
+  let isCancelled = false
+  let stopDragListeners: (() => void) | undefined
+
   onBeforeUnmount(() => {
     disposed = true
+    stopDragListeners?.()
     if (el.value) {
       pendingDrops.get(el.value)?.()
     }
@@ -50,6 +55,9 @@ export function useKanbanContainer(props: IKanbanContainerProps, emit: IKanbanCo
     undo = undefined
     draggedItem = (ev.item as HTMLElement & { getItem: () => IItem }).getItem()
 
+    isCancelled = false
+    listenForCancel(ev)
+
     props.sortableOptions?.onStart?.(ev)
 
     lastX = x.value
@@ -66,6 +74,75 @@ export function useKanbanContainer(props: IKanbanContainerProps, emit: IKanbanCo
   }
 
   /**
+   * Escape and a card released outside the board put the item back. Both are caught before Sortable ends the drag,
+   * so for Sortable nothing has moved
+   */
+  function listenForCancel({ from, item }: SortableEvent) {
+    stopDragListeners?.()
+
+    function cancel() {
+      const fromIdx = draggedItem
+        ? items.value.indexOf(draggedItem)
+        : -1
+      isCancelled = true
+
+      if (fromIdx >= 0) {
+        item.remove()
+        from.insertBefore(item, from.children.item(fromIdx))
+      }
+    }
+
+    const stopKeydown = useEventListener(window, 'keydown', ev => {
+      if (ev.key !== 'Escape') {
+        return
+      }
+
+      // Escape is for the drag, not for a dialog around the board
+      ev.preventDefault()
+      ev.stopImmediatePropagation()
+      cancel()
+      // Sortable has no public way to end a drag. Without an event it would leave the clone on the page
+      ;(sortable.value as Sortable & { _onDrop: (ev: Event) => void } | undefined)?._onDrop(new Event('cancel'))
+    }, { capture: true })
+
+    const stopRelease = useEventListener(window, ['pointerup', 'mouseup', 'touchend'], ev => {
+      if (isReleasedOutside(ev, [from, item])) {
+        cancel()
+      }
+    }, { capture: true })
+
+    stopDragListeners = () => {
+      stopKeydown()
+      stopRelease()
+      stopDragListeners = undefined
+    }
+  }
+
+  /**
+   * Whether a card was released outside the boards of the elements. Columns only move sideways, so they may be
+   * released anywhere; so may the cards of a container without a board
+   */
+  function isReleasedOutside(ev: MouseEvent | TouchEvent, els: Element[]) {
+    const boards = els
+      .map(el => el.closest('.kanban-container.direction--horizontal'))
+      .filter(board => !isNil(board))
+    const pointer = 'changedTouches' in ev
+      ? ev.changedTouches[0]
+      : ev
+
+    if (props.direction === 'horizontal' || !boards.length || !pointer) {
+      return false
+    }
+
+    return boards.every(board => {
+      const rect = board.getBoundingClientRect()
+
+      return pointer.clientX < rect.left || pointer.clientX > rect.right
+        || pointer.clientY < rect.top || pointer.clientY > rect.bottom
+    })
+  }
+
+  /**
    * A function that gets called when the sortable event finishes
    */
   async function onEnd(ev: SortableEvent) {
@@ -74,7 +151,13 @@ export function useKanbanContainer(props: IKanbanContainerProps, emit: IKanbanCo
 
     const item = draggedItem
     draggedItem = undefined
+    stopDragListeners?.()
     if (!item || disposed) {
+      return
+    }
+    if (isCancelled) {
+      props.sortableOptions?.onCancel?.(ev)
+
       return
     }
 

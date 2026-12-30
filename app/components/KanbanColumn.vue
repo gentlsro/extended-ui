@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { klona } from 'klona/full'
-import type Sortable from 'sortablejs'
+import type { IKanbanContainerProps } from '../types/kanban-container-props.type'
 import type { IKanbanProps } from '../types/kanban-props.type'
 import type { IKanbanColumn } from '../types/kanban-column.type'
 
@@ -72,7 +72,12 @@ const sortableOptions = computed(() => {
 
       return props.columnConfiguration?.sortableOptions?.onEnd?.(ev)
     },
-  } as Sortable.SortableOptions
+
+    onCancel: ev => {
+      draggedItem.value = undefined
+      props.columnConfiguration?.sortableOptions?.onCancel?.(ev)
+    },
+  } as IKanbanContainerProps['sortableOptions']
 })
 
 function handleMoveItem(payload: {

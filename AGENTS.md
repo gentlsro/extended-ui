@@ -9,6 +9,7 @@ This Nuxt layer extends UI, which extends Utilities. Application-specific behavi
 - Preserve the Wysiwyg content format, cursor and focus across model updates. Test both typing and blur timing. Tiptap node views have renderer-specific constraints. Keep shared helpers independent of Vue instance internals.
 - For Kanban, use the configured keys and gap. Pass `emit` explicitly to `useKanbanContainer(props, emit)`. Test reordering within a column and moving between columns.
 - Bind `v-model:selection` to observe Kanban selection. A new drag involving a pending drop's source or destination cancels that drop. After approval, `move:item` fires synchronously. When neighboring positions leave no free integer, persist the updated positions for the whole destination column. A custom mapper receives the unwrapped column and may run once per card.
+- Escape during a Kanban drag, or a card released outside the board, puts the item back and calls `sortableOptions.onCancel` instead of `onEnd`. Put cleanup needed after every drag in both, or listen to `drag:end`.
 - In app-playground, run `bun run catalog Kanban` to discover a component contract, `bun run test:run packages/ExtendedUI/test` for regressions and `bun run typecheck` from the root. Verify browser interactions with the host's Playwright scenarios.
 
 <!-- gentl-catalog:start -->
@@ -24,5 +25,5 @@ This layer has 34 components (including internal files) and 62 callable or const
 
 - `bun run catalog --recipe extended-ui/kanban-fields` — Move Kanban cards between columns using custom status, label and sort order fields.
 
-<!-- API digest f4b72c9228b82063f5bf0bfbc0e23d82b131b3b9ccc69dce1c56f49e446f68b9 -->
+<!-- API digest 20e511b082260079b143ee4affcb4967d9f24f5b5fd40199d68f607464b0255e -->
 <!-- gentl-catalog:end -->

@@ -43,6 +43,12 @@ export type IKanbanContainerProps = {
    */
   sortableOptions?: Omit<SortableOptions, 'onEnd'> & {
     onEnd?: (ev: SortableEvent) => any | Promise<any>
+
+    /**
+     * Called instead of `onEnd` when the drag is called off: with Escape, or by a release outside the board.
+     * The item is already back in its place
+     */
+    onCancel?: (ev: SortableEvent) => void
   }
 
   /**

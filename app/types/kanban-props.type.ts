@@ -1,5 +1,3 @@
-import type { SortableOptions } from 'sortablejs'
-
 import type { IKanbanSelection } from './kanban-selection.type'
 import type { IKanbanContainerProps } from './kanban-container-props.type'
 
@@ -127,7 +125,7 @@ export type IKanbanProps = {
      * The `onEnd` hook can be used to revert the last move. To revert the last move,
      * the `onEnd` hook should return `false`. It can be a Promise.
      */
-    sortableOptions?: SortableOptions
+    sortableOptions?: IKanbanContainerProps['sortableOptions']
   }
 
   /**
