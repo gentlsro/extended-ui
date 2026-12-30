@@ -124,16 +124,16 @@ function createStore(injectionKey?: string) {
 
     const { editor, staticHtml, commit } = useWysiwyg(wysiwygPayload.value)
 
-    /** `undefined` when no image is uploading. The model holds the uploaded images once it resolves with `true` */
+    /** `undefined` when no image is uploading. The model holds the images once it resolves with `uploaded` */
     function settleUploads() {
       const uploaded = editor.value && waitForImageUploads(editor.value)
 
-      return uploaded?.then(isUploaded => {
-        if (isUploaded) {
+      return uploaded?.then(result => {
+        if (result === 'uploaded') {
           commit()
         }
 
-        return isUploaded
+        return result
       })
     }
 
@@ -149,10 +149,10 @@ function createStore(injectionKey?: string) {
 
       if (uploaded) {
         isSubmitting = true
-        const isUploaded = await uploaded
+        const result = await uploaded
         isSubmitting = false
 
-        if (!isUploaded || editor.value?.isDestroyed) {
+        if (result !== 'uploaded') {
           return
         }
 

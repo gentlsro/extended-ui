@@ -1,6 +1,7 @@
 {
   "wysiwyg": {
     "imageUploadFailed": "Obrázek se nepodařilo nahrát. Zkuste to znovu nebo ho odeberte a pak znovu uložte.",
+    "imageUploadLost": "Editor se zavřel dřív, než se obrázek nahrál, takže obrázek chybí. Dalším uložením uložíte obsah bez něj.",
     "imageFloatLeft": "Obrázek vlevo, text obtéká zprava",
     "imageInline": "V řádku textu",
     "imageFree": "Kdekoli v textu, text z obou stran",

@@ -40,7 +40,7 @@ import {
   wysiwygMentionTextToInlineContent,
 } from '../functions/wysiwyg-mention-text'
 import { getWysiwygHtmlWithMentionText } from '../functions/wysiwyg-mention-html'
-import { getDocWithoutPendingImages, releaseImageUploads } from '../functions/wysiwyg-image-uploads'
+import { getDocWithoutPendingImages, IMAGE_UPLOADED, releaseImageUploads } from '../functions/wysiwyg-image-uploads'
 import {
   canonicalizeInlineRichText,
   inlineRichContentToText,
@@ -307,8 +307,11 @@ export function useWysiwyg(payload: IUseWysiwygPayload) {
       }
     },
 
-    onUpdate: ({ editor }) => {
-      if (payload.emitOnBlur) {
+    onUpdate: ({ editor, transaction }) => {
+      // An upload that ends after the blur has no other moment to be saved
+      const isUploadedAfterBlur = transaction.getMeta(IMAGE_UPLOADED) && !editor.isFocused
+
+      if (payload.emitOnBlur && !isUploadedAfterBlur) {
         return
       }
 

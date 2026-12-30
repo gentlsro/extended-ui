@@ -3,6 +3,7 @@ import type { IFieldProps } from '#layers/ui/app/components/Field/types/field-pr
 import type { IWysiwygEmits } from '../types/wysiwyg-emits.type'
 import type { IWysiwygProps } from '../types/wysiwyg-props.type'
 
+import { moveImageUploads } from '../functions/wysiwyg-image-uploads'
 import { useFieldUtils } from '#layers/ui/app/components/Field/functions/useFieldUtils'
 
 type IProps = IFieldProps & {
@@ -50,6 +51,13 @@ const fieldProps = getFieldProps(props)
 
 const isDrawerOpen = ref(false)
 
+// The drawer's editor is still there: its uploads go on in the field
+watch(isDrawerOpen, isOpen => {
+  if (!isOpen && editor.value && drawerEditor.value) {
+    moveImageUploads(drawerEditor.value.getStore, editor.value.getStore)
+  }
+}, { flush: 'sync' })
+
 defineExpose({
   focus,
   isTouched: () => touched.value,
@@ -60,7 +68,8 @@ defineExpose({
       drawerEditor.value?.waitForUploads(),
     ])
 
-    return !results.includes(false)
+    // (a drawer closed meanwhile left its uploads to the field)
+    return !results.includes(false) && await editor.value?.waitForUploads() !== false
   },
 })
 </script>

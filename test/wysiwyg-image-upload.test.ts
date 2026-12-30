@@ -4,6 +4,8 @@ import { createVNode, defineComponent, h, ref } from 'vue'
 
 import Form from '#layers/ui/app/components/Form/Form.vue'
 import Wysiwyg from '../app/components/Wysiwyg.vue'
+import WysiwygField from '../app/components/WysiwygField.vue'
+import { insertFileImageElement } from '../app/functions/insert-file-image'
 import { wysiwygImageUploads } from '../app/functions/wysiwyg-image-uploads'
 
 // The drawing itself needs a canvas; only what is saved of it matters here
@@ -57,7 +59,8 @@ function uploadedAs(path: string) {
   }
 }
 
-async function mountEditor() {
+async function mountEditor(props: Record<string, unknown> = {}) {
+  const isShown = ref(true)
   const model = ref('Text')
   const onSubmit = vi.fn()
   const wrapper = await mountSuspended(defineComponent({
@@ -65,7 +68,8 @@ async function mountEditor() {
       onSubmit: () => onSubmit(model.value),
     }, {
       // As a template compiles `v-model`: the store reads the bound props from the VNode
-      default: () => createVNode(Wysiwyg, {
+      default: () => isShown.value && createVNode(Wysiwyg, {
+        ...props,
         'contentType': 'markdown',
         'image': true,
         'allowFiles': true,
@@ -81,6 +85,7 @@ async function mountEditor() {
   const editor = component.getEditor()!
 
   return {
+    isShown,
     wrapper,
     model,
     editor,
@@ -173,6 +178,16 @@ it('keeps the image a drawing replaces until the drawing is uploaded', async () 
   uploads[0]!.onComplete!(uploadedAs('https://files.example/drawing.png'))
   await vi.waitFor(() => expect(model.value).toContain(' src="https://files.example/drawing.png"'))
   expect(model.value).toContain(`data-original-src="${src}"`)
+
+  // Reverted before the next drawing is uploaded: that one does not come back
+  await wrapper.get('.zoom-btn').trigger('click')
+  await vi.waitFor(() => expect(wrapper.find('.save-drawing').exists()).toBe(true))
+  await wrapper.get('.save-drawing').trigger('click')
+  await vi.waitFor(() => expect(uploads).toHaveLength(2))
+  await wrapper.get('[data-testid="wysiwyg-image-draw-revert"]').trigger('mousedown')
+  uploads[1]!.onComplete!(uploadedAs('https://files.example/second.png'))
+  await new Promise(resolve => setTimeout(resolve, 50))
+  expect(model.value).toContain(` src="${src}"`)
 })
 
 it('forgets the uploads of a closed editor', async () => {
@@ -181,4 +196,92 @@ it('forgets the uploads of a closed editor', async () => {
   expect(wysiwygImageUploads.size).toBeGreaterThan(0)
   wrapper.unmount()
   expect(wysiwygImageUploads.size).toBe(0)
+})
+
+it('stops the save when the editor closes during the wait; the next one goes through', async () => {
+  const { isShown, wrapper, component, onSubmit, submit, insert } = await mountEditor()
+  await insert()
+  const uploaded = component.waitForUploads()
+  await submit()
+  isShown.value = false
+
+  await vi.waitFor(() => expect(wrapper.text()).toContain('The editor closed before'), { timeout: 10_000 })
+  expect(await uploaded).toBe(false)
+  expect(onSubmit).not.toHaveBeenCalled()
+  await submit()
+  await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+})
+
+it('saves an image that is uploaded after the blur of a save-on-blur editor', async () => {
+  const { model, insert } = await mountEditor({ emitOnBlur: true })
+  const upload = await insert()
+  upload.onComplete!(uploadedAs('https://files.example/photo.png'))
+  await vi.waitFor(() => expect(model.value).toContain('https://files.example/photo.png'))
+})
+
+it('waits for a pasted image whose size is still loading', async () => {
+  const loads: Array<() => void> = []
+  const { onSubmit, submit, insert } = await mountEditor()
+  vi.stubGlobal('Image', class {
+    naturalWidth = 100
+    naturalHeight = 100
+    onload?: () => void
+    get src() {
+      return ''
+    }
+
+    set src(_: string) {
+      loads.push(() => this.onload?.())
+    }
+  })
+  const inserted = insert()
+  await submit()
+  expect(onSubmit).not.toHaveBeenCalled()
+
+  loads.shift()!()
+  const upload = await inserted
+  upload.onComplete!(uploadedAs('https://files.example/photo.png'))
+  loads.shift()!()
+  await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+  expect(onSubmit.mock.calls[0]![0]).toContain('https://files.example/photo.png')
+})
+
+it('goes on in the field with an image still uploading when the drawer closes', async () => {
+  const model = ref<unknown>('Text')
+  const onSubmit = vi.fn()
+  const wrapper = await mountSuspended(defineComponent({
+    setup: () => () => h(Form, {
+      onSubmit: () => onSubmit(model.value),
+    }, {
+      default: () => h(WysiwygField, {
+        'withDrawer': true,
+        'wysiwygProps': {
+          contentType: 'markdown',
+          image: true,
+          modifiers: { uploadFilesImmediately: true, preferInlineImage: true },
+        } as any,
+        'modelValue': model.value,
+        'onUpdate:modelValue': (value: unknown) => model.value = value,
+      }),
+    }),
+  }))
+  onTestFinished(() => wrapper.unmount())
+  await wrapper.get('[aria-label="Expand"]').trigger('click')
+  await vi.waitFor(() => expect(wrapper.findAllComponents(Wysiwyg)).toHaveLength(2), { timeout: 10_000 })
+  const drawer = wrapper.findAllComponents(Wysiwyg)[1]!
+  await vi.waitFor(() => expect(drawer.vm.getEditor()).toBeDefined())
+  insertFileImageElement({
+    img: new FileModel({
+      file: new File(['photo'], 'photo.png', { type: 'image/png' }),
+    }),
+    getStore: drawer.vm.getStore,
+  })
+  await vi.waitFor(() => expect(uploads).toHaveLength(1))
+
+  wrapper.getComponent({ name: 'Drawer' }).vm.$emit('update:modelValue', false)
+  await wrapper.get('form').trigger('submit')
+  expect(onSubmit).not.toHaveBeenCalled()
+  uploads[0]!.onComplete!(uploadedAs('https://files.example/photo.png'))
+  await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+  expect(onSubmit.mock.calls[0]![0]).toContain('https://files.example/photo.png')
 })

@@ -1,6 +1,7 @@
 {
   "wysiwyg": {
     "imageUploadFailed": "An image could not be uploaded. Retry or remove it, then save again.",
+    "imageUploadLost": "The editor closed before an image was uploaded, so the image is missing. Save again to save without it.",
     "imageFloatLeft": "Image on the left, text wraps on the right",
     "imageInline": "In the line of text",
     "imageFree": "Anywhere in the text, the text on both sides",

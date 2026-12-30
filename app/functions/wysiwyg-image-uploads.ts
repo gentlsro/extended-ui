@@ -18,6 +18,9 @@ export type IWysiwygImageUpload = {
   uploadedSrc?: string
 }
 
+/** On the transaction that puts an uploaded address in the document */
+export const IMAGE_UPLOADED = 'imageUploaded'
+
 export const wysiwygImageUploads = reactive(new Map<string, IWysiwygImageUpload>())
 
 // The editor each upload was started in (outside the reactive map: a store must not become deeply reactive)
@@ -57,7 +60,7 @@ export function releaseImageUploads(getStore: IGetStore) {
 }
 
 /**
- * Puts the uploaded address in every image node of that upload; it does not go in the undo history, so undoing
+ * Puts the uploaded address in the image nodes that wait for it (a reverted drawing does not); it does not go in the undo history, so undoing
  * removes the image instead of bringing back the local preview
  */
 export function applyUploadedImageSrc(editor: Editor | undefined, dataId: string, src: string) {
@@ -68,13 +71,13 @@ export function applyUploadedImageSrc(editor: Editor | undefined, dataId: string
   const { tr } = editor.state
 
   editor.state.doc.descendants((node, pos) => {
-    if (node.type.name === 'wysiwygImage' && node.attrs.dataId === dataId && node.attrs.src !== src) {
+    if (node.type.name === 'wysiwygImage' && node.attrs.dataId === dataId && !node.attrs.src) {
       tr.setNodeMarkup(pos, undefined, { ...node.attrs, src })
     }
   })
 
   if (tr.docChanged) {
-    editor.view.dispatch(tr.setMeta('addToHistory', false))
+    editor.view.dispatch(tr.setMeta('addToHistory', false).setMeta(IMAGE_UPLOADED, true))
   }
 }
 
@@ -168,40 +171,108 @@ export function getDocWithoutPendingImages(editor: Editor) {
   return tr.doc
 }
 
+type IUploadResult = 'uploaded' | 'failed' | 'closed'
+
+// The waits of each editor, and its images on their way into the document (their size loads first)
+const waiting = new WeakMap<Editor, Set<() => void>>()
+const insertions = new WeakMap<Editor, number>()
+
 /**
- * Waits for the images still uploading: `true` once each has its address or was removed, `false` as soon as one
- * failed. `undefined` when there is nothing to wait for, so that a save without uploads stays synchronous
+ * Makes `waitForImageUploads` wait for an image that is not in the document yet
  */
-export function waitForImageUploads(editor: Editor): Promise<boolean> | undefined {
+export async function trackImageInsertion(editor: Editor | undefined, insertion: Promise<void>) {
+  const key = toRaw(editor)
+
+  if (!key) {
+    return insertion
+  }
+
+  insertions.set(key, (insertions.get(key) ?? 0) + 1)
+
+  try {
+    await insertion
+  } finally {
+    insertions.set(key, insertions.get(key)! - 1)
+    waiting.get(key)?.forEach(check => check())
+  }
+}
+
+/**
+ * Waits for the images still uploading: `uploaded` once each has its address or was removed, `failed` as soon as one
+ * failed, `closed` when the editor closed first and they are lost. `undefined` when there is nothing to wait for, so
+ * that a save without uploads stays synchronous
+ */
+export function waitForImageUploads(_editor: Editor): Promise<IUploadResult> | undefined {
+  const editor = toRaw(_editor)
   const getPending = () => editor.isDestroyed
     ? []
     : getPendingUploads(editor.state.doc)
 
-  if (!getPending().length) {
+  if (!insertions.get(editor) && !getPending().length) {
     return
   }
 
   return new Promise(resolve => {
     const scope = effectScope(true)
+    const checks = waiting.get(editor) ?? new Set()
+    waiting.set(editor, checks)
+
+    function settle(result: IUploadResult) {
+      scope.stop()
+      checks.delete(check)
+      editor.off('transaction', check)
+      editor.off('destroy', close)
+      resolve(result)
+    }
 
     function check() {
       const pending = getPending()
-      const hasFailed = pending.some(upload => upload.file.hasError)
 
-      if (pending.length && !hasFailed) {
-        return
+      if (pending.some(upload => upload.file.hasError)) {
+        settle('failed')
+      } else if (!pending.length && !insertions.get(editor)) {
+        settle('uploaded')
       }
-
-      scope.stop()
-      editor.off('update', check)
-      editor.off('destroy', check)
-      resolve(!hasFailed)
     }
 
-    editor.on('update', check)
-    editor.on('destroy', check)
+    // Tiptap says so before it marks the editor as destroyed
+    function close() {
+      settle('closed')
+    }
+
+    checks.add(check)
+    editor.on('transaction', check)
+    editor.on('destroy', close)
     // An upload handler may report a failure on the file only
-    scope.run(() => watch(() => getPending().some(upload => upload.file.hasError), check))
+    scope.run(() => {
+      watch(() => [
+        ...wysiwygImageUploads.values(),
+      ].filter(upload => upload.file.hasError).length, check)
+    })
     check()
   })
+}
+
+/**
+ * Hands the images still uploading to another editor of the same content, before the first one closes
+ */
+export function moveImageUploads(from: IGetStore, to: IGetStore) {
+  const fromEditor = from().editor.value
+  const toEditor = to().editor.value
+
+  if (!fromEditor || !toEditor || !getPendingUploads(fromEditor.state.doc).length) {
+    return
+  }
+
+  const content = fromEditor.getJSON()
+  const saved = getDocWithoutPendingImages(fromEditor as Editor).toJSON()
+
+  for (const [dataId, getStore] of uploadStores) {
+    if (getStore() === from()) {
+      uploadStores.set(dataId, to)
+    }
+  }
+
+  toEditor.commands.setContent(content, { emitUpdate: false })
+  fromEditor.commands.setContent(saved, { emitUpdate: false })
 }

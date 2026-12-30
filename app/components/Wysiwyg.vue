@@ -77,19 +77,25 @@ syncRefs(mentionStyle, mentionStyleStore)
 
 // A Form around the editor waits for the images still uploading and shows an error when one failed
 const removeSubmitCheck = inject(formBeforeSubmitKey, undefined)?.(() => {
-  return store.settleUploads()?.then(isUploaded => isUploaded
-    ? undefined
-    : $t('wysiwyg.imageUploadFailed'))
+  return store.settleUploads()?.then(result => {
+    if (result !== 'uploaded') {
+      return result === 'closed'
+        ? $t('wysiwyg.imageUploadLost')
+        : $t('wysiwyg.imageUploadFailed')
+    }
+  })
 })
 onBeforeUnmount(() => removeSubmitCheck?.())
 
 defineExpose({
   getEditor: () => editor.value,
+  /** For `WysiwygField`, which takes over the uploads of its closing drawer */
+  getStore: () => store,
   /**
    * For a save outside a Form, which waits by itself: resolves with `true` once the model holds every image,
-   * with `false` when an upload failed
+   * with `false` when an upload failed or the editor closed
    */
-  waitForUploads: async () => (await store.settleUploads()) ?? true,
+  waitForUploads: async () => ((await store.settleUploads()) ?? 'uploaded') === 'uploaded',
   focus: (args?: { position?: 'start' | 'end' | number }) => {
     const { position = 'end' } = args ?? {}
 

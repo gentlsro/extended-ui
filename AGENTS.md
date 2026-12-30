@@ -18,11 +18,11 @@ From a prepared Nuxt host, run `bun run catalog Kanban` or `bun run catalog --se
 If the host has no catalog script, run `bun <Utilities directory>/scripts/catalog.mjs` with the same arguments.
 Check `propDetails`, `models`, `eventSignatures`, `slots` and `uiCallbacks` before composing a component. Defaults are source expressions before host overrides. Inspect the source for any `unresolved` entries.
 
-This layer has 34 components (including internal files) and 60 callable or constructable exports. Pass several names in one command to share compiler work.
+This layer has 34 components (including internal files) and 62 callable or constructable exports. Pass several names in one command to share compiler work.
 
 - `Kanban` requires `columns`, `items` ([source](app/components/Kanban.vue))
 
 - `bun run catalog --recipe extended-ui/kanban-fields` — Move Kanban cards between columns using custom status, label and sort order fields.
 
-<!-- API digest 8224b8a4c95d3a0652bbedd30d3404804abed55e64609a2a87c03e35ad096007 -->
+<!-- API digest f4b72c9228b82063f5bf0bfbc0e23d82b131b3b9ccc69dce1c56f49e446f68b9 -->
 <!-- gentl-catalog:end -->

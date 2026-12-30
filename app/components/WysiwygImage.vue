@@ -114,7 +114,8 @@ const upload = computed(() => {
 const uploadState = computed(() => {
   const _file = upload.value?.file
 
-  if (!_file || upload.value?.uploadedSrc) {
+  // (a reverted drawing has its address back)
+  if (!_file || props.node.attrs.src || upload.value?.uploadedSrc) {
     return undefined
   }
 

@@ -1,6 +1,6 @@
 import type { useWysiwygStore } from '../stores/wysiwyg.store'
 
-import { registerWysiwygImageUpload, uploadWysiwygImage } from './wysiwyg-image-uploads'
+import { registerWysiwygImageUpload, trackImageInsertion, uploadWysiwygImage } from './wysiwyg-image-uploads'
 
 /**
  * Calculates the display size for an image, capped at maxSize while preserving aspect ratio
@@ -77,10 +77,10 @@ export function insertFileImageElement(payload: {
   if (img instanceof FileModel && modifiers.value?.uploadFilesImmediately) {
     const { dataId, previewUrl } = registerWysiwygImageUpload(img.file, getStore)
 
-    loadImageSize(previewUrl).then(size => {
+    trackImageInsertion(editor.value, loadImageSize(previewUrl).then(size => {
       insertImage({ src: '', dataId, ...size })
       uploadWysiwygImage(dataId)
-    })
+    }))
 
     return
   }
@@ -89,16 +89,17 @@ export function insertFileImageElement(payload: {
   if (img instanceof FileModel) {
     const reader = new FileReader()
 
-    reader.onload = async e => {
-      const dataUrl = e.target?.result as string
+    trackImageInsertion(editor.value, new Promise(resolve => {
+      reader.onload = async e => {
+        const dataUrl = e.target?.result as string
+        const size = await loadImageSize(dataUrl)
 
-      insertImage({
-        src: dataUrl,
-        ...await loadImageSize(dataUrl),
-      })
-    }
-
-    reader.readAsDataURL(img.file)
+        insertImage({ src: dataUrl, ...size })
+        resolve()
+      }
+      reader.onerror = () => resolve()
+      reader.readAsDataURL(img.file)
+    }))
 
     return
   }
@@ -109,5 +110,5 @@ export function insertFileImageElement(payload: {
     return
   }
 
-  loadImageSize(src).then(size => insertImage({ src, ...size }))
+  trackImageInsertion(editor.value, loadImageSize(src).then(size => insertImage({ src, ...size })))
 }
