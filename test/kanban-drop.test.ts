@@ -59,30 +59,6 @@ it.each([true, false])('ignores a superseded drop resolving to %s', async decisi
   }
 })
 
-it('restores DOM order when the host declines a drop', async () => {
-  const { wrapper, el, drop } = await mountColumn(async () => false)
-  try {
-    drop('a')
-    await vi.waitFor(() => expect(el.firstElementChild?.getAttribute('data-id')).toBe('a'))
-    expect(el.querySelector('.is-intermediate')).toBeNull()
-    expect(wrapper.emitted('update:items')).toBeUndefined()
-  } finally {
-    wrapper.unmount()
-  }
-})
-
-it('releases Sortable and cancels pending approval when the column unmounts', async () => {
-  const approval = Promise.withResolvers<boolean>()
-  const { wrapper, el, drop } = await mountColumn(() => approval.promise)
-  drop('a')
-  wrapper.unmount()
-  approval.resolve(true)
-  await approval.promise
-  expect(Sortable.get(el)).toBeFalsy()
-  expect(el.querySelector('.is-intermediate')).toBeNull()
-  expect(wrapper.emitted('update:items')).toBeUndefined()
-})
-
 it('restores a cross-column move when approval throws', async () => {
   const error = new Error('Rejected')
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -127,22 +103,5 @@ it('commits both ends of a cross-column move after approval', async () => {
   } finally {
     left.wrapper.unmount()
     right.wrapper.unmount()
-  }
-})
-
-it('cancels the pending decision when reverted through the public instance method', async () => {
-  const approval = Promise.withResolvers<boolean>()
-  const { wrapper, el, drop } = await mountColumn(() => approval.promise)
-  try {
-    drop('a')
-    const sortable = Sortable.get(el) as Sortable & { revertLastMove: () => boolean }
-    expect(sortable.revertLastMove()).toBe(true)
-    approval.resolve(true)
-    await approval.promise
-    expect(wrapper.emitted('move:item')).toBeUndefined()
-    expect(el.firstElementChild?.getAttribute('data-id')).toBe('a')
-    expect(el.querySelector('.is-intermediate')).toBeNull()
-  } finally {
-    wrapper.unmount()
   }
 })

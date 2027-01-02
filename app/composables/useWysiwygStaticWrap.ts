@@ -12,6 +12,19 @@ export function useWysiwygStaticWrap() {
         continue
       }
 
+      // The live editor aligns the image to the first text rect. Its inset
+      // depends on the system font, even with an explicit line-height.
+      const range = document.createRange()
+      if (image === block.firstChild && image.nextSibling) {
+        image.style.display = 'none'
+        range.selectNodeContents(block)
+        const first = range.getClientRects()[0]
+        if (first) {
+          image.style.marginTop = `${first.top - block.getBoundingClientRect().top}px`
+        }
+        image.style.display = ''
+      }
+
       const bounds = block.getBoundingClientRect()
       const box = image.getBoundingClientRect()
       const left = box.left - 8
@@ -26,7 +39,7 @@ export function useWysiwygStaticWrap() {
         image.style.display = 'block'
         image.style.margin = '0 0 8px'
         image.style.marginLeft = `${box.left - bounds.left}px`
-        image.style.transform = 'translateY(2px)'
+        image.style.transform = `translateY(${box.top - bounds.top}px)`
       }
 
       if (!fitsLeft || !fitsRight || !box.height || image !== block.firstChild
@@ -39,7 +52,6 @@ export function useWysiwygStaticWrap() {
       image.style.shapeOutside = 'inset(100% 0 0 0)'
       const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
       walker.currentNode = image
-      const range = document.createRange()
       const gaps: HTMLElement[] = []
       let line = -Infinity
 
@@ -75,6 +87,10 @@ export function useWysiwygStaticWrap() {
       if (block.getBoundingClientRect().bottom < image.getBoundingClientRect().bottom) {
         image.style.shapeOutside = ''
         gaps.forEach(gap => gap.remove())
+      } else {
+        // A contained float needs no extra clearance. Its bottom margin
+        // would otherwise push the next paragraph's float below its text.
+        image.style.marginBottom = '0'
       }
     }
   })
